@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:simulation_core/simulation_core.dart';
 
 import '../../theme/hardwood_command_theme.dart';
+import 'archived_season_game_results_screen.dart';
 import 'career_controller.dart';
 import 'widgets/hardwood_components.dart';
 
@@ -134,7 +135,7 @@ class _CareerSeasonDetailScreenState extends State<CareerSeasonDetailScreen> {
                               fontSize: 12.5,
                             ),
                           )
-                        else if (_archive != null)
+                        else if (_archive != null) ...[
                           Text(
                             'Verified Archive: ${_archive!.regularSeasonState.completedGames} '
                             'regular-season games • Play-In (${_archive!.playInState.gameResults.length} games) • '
@@ -144,8 +145,45 @@ class _CareerSeasonDetailScreenState extends State<CareerSeasonDetailScreen> {
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
                             ),
-                          )
-                        else if (_archiveNote != null)
+                          ),
+                          SizedBox(height: t.space200),
+                          AppPressable(
+                            key: ValueKey(
+                              'archive-game-results-${record.seasonYear}',
+                            ),
+                            minHeight: t.touchMin,
+                            semanticLabel:
+                                'Browse all ${record.seasonYear} archived game results',
+                            onPressed: () => Navigator.of(context).push<void>(
+                              MaterialPageRoute<void>(
+                                builder: (_) => ArchivedSeasonGameResultsScreen(
+                                  archive: _archive!,
+                                ),
+                              ),
+                            ),
+                            child: Container(
+                              padding: EdgeInsets.all(t.space200),
+                              decoration: BoxDecoration(
+                                color: t.bgElevated,
+                                borderRadius: BorderRadius.circular(t.radiusSm),
+                                border: Border.all(color: t.borderSubtle),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.scoreboard_outlined,
+                                    color: t.accentPrimary,
+                                  ),
+                                  SizedBox(width: t.space200),
+                                  const Expanded(
+                                    child: Text('BROWSE ARCHIVED GAME RESULTS'),
+                                  ),
+                                  const Icon(Icons.chevron_right),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ] else if (_archiveNote != null)
                           Text(
                             _archiveNote!,
                             style: TextStyle(

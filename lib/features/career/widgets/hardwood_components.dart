@@ -490,3 +490,117 @@ class HardwoodSecondaryButton extends StatelessWidget {
     );
   }
 }
+
+/// Groups digits with commas and an optional explicit sign: `-1,130`, `+250`.
+String formatMoneyAmount(int amount, {bool signed = false}) {
+  final digits = amount.abs().toString();
+  final buffer = StringBuffer();
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(',');
+    buffer.write(digits[i]);
+  }
+  final sign = amount < 0 ? '-' : (signed && amount > 0 ? '+' : '');
+  return '$sign$buffer';
+}
+
+/// Inline money: a gold coin glyph followed by the grouped amount.
+///
+/// The coin replaces the visible "CU" suffix; screen readers still hear the
+/// currency name ("1,130 Credit Units"). Amounts are never converted.
+InlineSpan moneySpan(
+  BuildContext context,
+  int amount, {
+  TextStyle? style,
+  bool signed = false,
+}) {
+  final t = context.tokens;
+  final size =
+      style?.fontSize ?? DefaultTextStyle.of(context).style.fontSize ?? 14;
+  final text = formatMoneyAmount(amount, signed: signed);
+  return TextSpan(
+    style: style,
+    children: [
+      WidgetSpan(
+        alignment: PlaceholderAlignment.middle,
+        child: ExcludeSemantics(
+          child: Padding(
+            padding: EdgeInsets.only(right: size * 0.2),
+            child: Icon(
+              Icons.monetization_on,
+              size: size * 1.05,
+              color: t.accentPrimary,
+            ),
+          ),
+        ),
+      ),
+      TextSpan(text: text, semanticsLabel: '$text Credit Units'),
+    ],
+  );
+}
+
+/// `before → after` money change, e.g. for payroll and cash previews.
+InlineSpan moneyChangeSpan(
+  BuildContext context,
+  int before,
+  int after, {
+  TextStyle? style,
+}) => TextSpan(
+  style: style,
+  children: [
+    moneySpan(context, before, style: style),
+    const TextSpan(text: '  →  ', semanticsLabel: ' to '),
+    moneySpan(context, after, style: style),
+  ],
+);
+
+/// Standalone money value; see [moneySpan].
+class MoneyAmount extends StatelessWidget {
+  const MoneyAmount(this.amount, {super.key, this.style, this.signed = false});
+
+  final int amount;
+  final TextStyle? style;
+  final bool signed;
+
+  @override
+  Widget build(BuildContext context) =>
+      Text.rich(moneySpan(context, amount, style: style, signed: signed));
+}
+
+/// Labelled money line: `Label  [coin]before → [coin]after` or a single value.
+class MoneyLine extends StatelessWidget {
+  const MoneyLine({
+    super.key,
+    required this.label,
+    required this.amount,
+    this.after,
+    this.style,
+  });
+
+  final String label;
+  final int amount;
+  final int? after;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final value = after == null
+        ? moneySpan(context, amount, style: style)
+        : moneyChangeSpan(context, amount, after!, style: style);
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: t.space100 / 2),
+      child: Text.rich(
+        TextSpan(
+          style: style ?? TextStyle(color: t.textSecondary, fontSize: 12.5),
+          children: [
+            TextSpan(
+              text: '$label  ',
+              style: TextStyle(color: t.textSecondary),
+            ),
+            value,
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:simulation_core/simulation_core.dart';
 
 import 'career_controller.dart';
+import 'widgets/hardwood_components.dart';
 
 const _gate = OffseasonReadinessGate();
 const _market = FreeAgentMarketValueService();
@@ -96,10 +97,10 @@ class GmOffseasonClearanceScreen extends StatelessWidget {
               for (final offer in clearance.humanOffers)
                 ListTile(
                   dense: true,
-                  title: Text(
-                    '${_playerName(career, offer.playerId)} • '
-                    '${offer.firstYearSalary} CU',
-                  ),
+                  title: _moneyText(context, [
+                    '${_playerName(career, offer.playerId)} • ',
+                    offer.firstYearSalary,
+                  ]),
                 ),
               const SizedBox(height: 8),
               FilledButton(
@@ -113,12 +114,14 @@ class GmOffseasonClearanceScreen extends StatelessWidget {
               for (final entry in career.freeAgentPool.entries.take(20))
                 ListTile(
                   dense: true,
-                  title: Text(
+                  title: _moneyText(context, [
                     '${entry.player.fullName} • '
-                    '${entry.player.position.shortName} • OVR '
-                    '${entry.player.attributes.overallRating} • est '
-                    '${_market.estimate(entry.toPublicView()).estimatedAnnualSalary} CU',
-                  ),
+                        '${entry.player.position.shortName} • OVR '
+                        '${entry.player.attributes.overallRating} • est ',
+                    _market
+                        .estimate(entry.toPublicView())
+                        .estimatedAnnualSalary,
+                  ]),
                   trailing: TextButton(
                     key: ValueKey('clearance-offer-${entry.id.value}'),
                     onPressed: () => _confirmOffer(context, career, entry),
@@ -172,18 +175,23 @@ class GmOffseasonClearanceScreen extends StatelessWidget {
                 'ordinary minimum relief must be insufficient.',
               ),
               if (humanHardship.eligible) ...[
-                Text(
+                _moneyText(context, [
                   '${humanHardship.missingPlayers} missing standard player(s) • '
-                  'payroll ${humanHardship.currentPayroll} CU • '
-                  'ordinary exception ${humanHardship.ordinaryRelief} CU',
-                ),
-                Text(
-                  'Additional authority ${humanHardship.additionalAuthority} CU • '
-                  'combined overage ${humanHardship.combinedOverage} CU • '
-                  'cash after offers ${humanHardship.projectedCashAfterOffers} CU',
-                ),
+                      'payroll ',
+                  humanHardship.currentPayroll,
+                  ' • ordinary exception ',
+                  humanHardship.ordinaryRelief,
+                ]),
+                _moneyText(context, [
+                  'Additional authority ',
+                  humanHardship.additionalAuthority,
+                  ' • combined overage ',
+                  humanHardship.combinedOverage,
+                  ' • cash after offers ',
+                  humanHardship.projectedCashAfterOffers,
+                ]),
                 for (final offer in humanHardship.proposedOffers)
-                  _hardshipOfferTile(career, offer),
+                  _hardshipOfferTile(context, career, offer),
                 FilledButton(
                   key: const ValueKey('confirm-human-hardship'),
                   onPressed: controller.isLoading
@@ -266,21 +274,28 @@ class GmOffseasonClearanceScreen extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              _moneyText(context, [
                 '${assessment.missingPlayers} mandatory roster spot(s). '
-                'Current payroll ${assessment.currentPayroll} CU.',
-              ),
-              Text(
-                'Existing exception ${assessment.ordinaryRelief} CU; '
-                'additional authority ${assessment.additionalAuthority} CU; '
-                'combined overage ${assessment.combinedOverage} CU.',
-              ),
-              Text(
-                'Projected cash after offers: '
-                '${assessment.projectedCashAfterOffers} CU.',
-              ),
+                    'Current payroll ',
+                assessment.currentPayroll,
+                '.',
+              ]),
+              _moneyText(context, [
+                'Existing exception ',
+                assessment.ordinaryRelief,
+                '; additional authority ',
+                assessment.additionalAuthority,
+                '; combined overage ',
+                assessment.combinedOverage,
+                '.',
+              ]),
+              _moneyText(context, [
+                'Projected cash after offers: ',
+                assessment.projectedCashAfterOffers,
+                '.',
+              ]),
               for (final offer in assessment.proposedOffers)
-                _hardshipOfferTile(career, offer),
+                _hardshipOfferTile(context, career, offer),
             ],
           ),
         ),
@@ -323,23 +338,33 @@ class GmOffseasonClearanceScreen extends StatelessWidget {
               Text('Allocation: ${plan.status.name}'),
               for (final blocker in plan.blockers) Text(blocker),
               for (final team in plan.teams) ...[
-                Text(
+                _moneyText(context, [
                   '${team.teamId.value}: standard ${team.standardBefore} → '
-                  '${team.standardAfter}; payroll ${team.payrollBefore} → '
-                  '${team.payrollAfter} CU; cash ${team.cashBefore} → '
-                  '${team.cashAfter} CU; restricted relief ${team.relief} CU.',
-                ),
+                      '${team.standardAfter}; payroll ',
+                  team.payrollBefore,
+                  ' → ',
+                  team.payrollAfter,
+                  '; cash ',
+                  team.cashBefore,
+                  ' → ',
+                  team.cashAfter,
+                  '; restricted relief ',
+                  team.relief,
+                  '.',
+                ]),
                 Text(
                   'Missing positions: ${team.missingPositionsBefore.join(', ')}'
                   ' → ${team.missingPositionsAfter.join(', ')}',
                 ),
               ],
               for (final offer in plan.offers)
-                Text(
-                  '${offer.teamId.value}: ${_playerName(career, offer.playerId)} • '
-                  '${offer.salary} CU for one year • ${offer.relief} CU '
-                  'restricted relief',
-                ),
+                _moneyText(context, [
+                  '${offer.teamId.value}: ${_playerName(career, offer.playerId)} • ',
+                  offer.salary,
+                  ' for one year • ',
+                  offer.relief,
+                  ' restricted relief',
+                ]),
             ],
           ),
         ),
@@ -364,7 +389,11 @@ class GmOffseasonClearanceScreen extends StatelessWidget {
     );
   }
 
-  Widget _hardshipOfferTile(GmCareer career, HardshipOffer offer) {
+  Widget _hardshipOfferTile(
+    BuildContext context,
+    GmCareer career,
+    HardshipOffer offer,
+  ) {
     final entry = career.freeAgentPool.byId(offer.playerId);
     final player = entry?.player;
     final name = player?.fullName ?? offer.playerId.value;
@@ -376,11 +405,16 @@ class GmOffseasonClearanceScreen extends StatelessWidget {
     return ListTile(
       dense: true,
       title: Text('$name$publicDetails'),
-      subtitle: Text(
-        '${offer.durationYears}-year contract • '
-        '${offer.salarySchedule.join(' / ')} CU per year • '
-        '$future CU future commitment',
-      ),
+      subtitle: _moneyText(context, [
+        '${offer.durationYears}-year contract • ',
+        for (var i = 0; i < offer.salarySchedule.length; i++) ...[
+          if (i > 0) ' / ',
+          offer.salarySchedule[i],
+        ],
+        ' per year • ',
+        future,
+        ' future commitment',
+      ]),
     );
   }
 
@@ -469,3 +503,13 @@ class GmOffseasonClearanceScreen extends StatelessWidget {
     return id.value;
   }
 }
+
+/// Sentence of `String` text and `int` money parts (shown via [moneySpan]).
+Text _moneyText(BuildContext context, List<Object> parts) => Text.rich(
+  TextSpan(
+    children: [
+      for (final part in parts)
+        part is int ? moneySpan(context, part) : TextSpan(text: part as String),
+    ],
+  ),
+);

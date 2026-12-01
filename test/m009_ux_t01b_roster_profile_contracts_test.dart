@@ -206,7 +206,7 @@ void main() {
           find.byKey(const ValueKey('team-multiyear-commitments-card')),
           findsOneWidget,
         );
-        expect(find.text('41,000 CU'), findsOneWidget);
+        expect(find.textContaining('41,000'), findsOneWidget);
         expect(find.textContaining('EXPIRING CONTRACTS'), findsOneWidget);
         await tester.scrollUntilVisible(
           find.textContaining('ACTIVE CONTRACT COMMITMENTS'),
@@ -297,9 +297,23 @@ void main() {
             .firstWhere((p) => p.position == Position.pg);
         final rawProspect = career.draftClass.byId(pgProspect.id)!;
 
-        await tester.tap(
-          find.byKey(ValueKey('prospect-profile-${pgProspect.projectedRank}')),
+        // ALPHA-01's draft clock panel is taller; scroll the lazy list first.
+        final profileButton = find.byKey(
+          ValueKey('prospect-profile-${pgProspect.projectedRank}'),
         );
+        await tester.scrollUntilVisible(
+          profileButton,
+          200,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const ValueKey('prospect-list')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        await tester.ensureVisible(profileButton);
+        await tester.pumpAndSettle();
+        await tester.tap(profileButton);
         await tester.pumpAndSettle();
 
         expect(
@@ -314,6 +328,16 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('player-profile-back')));
         await tester.pumpAndSettle();
 
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('prospect-filter-pg')),
+          -200,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const ValueKey('prospect-list')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
         // FilterChip PG remains selected on return
         final pgChip = tester.widget<FilterChip>(
           find.byKey(const ValueKey('prospect-filter-pg')),

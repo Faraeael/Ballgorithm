@@ -94,18 +94,4 @@ abstract final class CareerUiLabels {
     StaffRejectionCode.renewalExceedsMaximum =>
       'Total contract length cannot exceed 5 years.',
   };
-
-  static String formatCu(int amount) {
-    final negative = amount < 0;
-    final abs = amount.abs().toString();
-    final buffer = StringBuffer();
-    for (var i = 0; i < abs.length; i++) {
-      final remaining = abs.length - i;
-      if (i > 0 && remaining % 3 == 0) {
-        buffer.write(',');
-      }
-      buffer.write(abs[i]);
-    }
-    return '${negative ? '-' : ''}$buffer CU';
-  }
 }

@@ -7,6 +7,8 @@ import 'career_player_profile_screen.dart';
 import 'career_rotation_screen.dart';
 import 'widgets/hardwood_components.dart';
 
+/// Three-step Trade Center: choose a partner, build a package, read the
+/// AI response. The trade engine, quotes and save safeguards are unchanged.
 class CareerTradeScreen extends StatefulWidget {
   const CareerTradeScreen({super.key, required this.controller});
 
@@ -83,11 +85,20 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
         _TradeAsset(
           key: key,
           title: player.fullName,
+          summary:
+              '${player.position.shortName} • ${age == null ? 'Age unknown' : 'Age $age'} • '
+              'OVR ${player.attributes.overallRating} • ${contract.category.jsonValue}',
+          salary: schedule.salaryForYear(career.currentYear),
           detail:
-              '${player.position.shortName} • ${age == null ? 'Age unknown' : 'Age $age'} • OVR ${player.attributes.overallRating} • ${contract.category.jsonValue} • '
-              'Year ${career.currentYear}: ${schedule.salaryForYear(career.currentYear)} CU • '
-              'expires Year ${contract.startYear + contract.durationYears - 1} • ${schedule.guaranteedYears} guaranteed years • '
-              'salary schedule: ${[for (var i = 0; i < schedule.annualSalaries.length; i++) 'Year ${schedule.signedYear + i}: ${schedule.annualSalaries[i]} CU'].join(', ')}',
+              'Expires Year ${contract.startYear + contract.durationYears - 1} • '
+              '${schedule.guaranteedYears} guaranteed years',
+          schedule: [
+            for (var i = 0; i < schedule.annualSalaries.length; i++)
+              (
+                year: schedule.signedYear + i,
+                salary: schedule.annualSalaries[i],
+              ),
+          ],
           player: player,
           contract: contract,
           unavailable: previouslyTraded.contains(key),
@@ -101,7 +112,7 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
           _TradeAsset(
             key: key,
             title: 'Year ${career.currentYear} pick #${pick.overallPick}',
-            detail:
+            summary:
                 'Round ${pick.round} • original owner ${_teamName(career, pick.originalOwnerTeamId)}',
             pick: pick,
             unavailable: previouslyTraded.contains(key),
@@ -130,7 +141,7 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
         _TradeAsset(
           key: key,
           title: '$name draft rights',
-          detail:
+          summary:
               'Year ${right.seasonYear} • pick #${right.overallPick} • no roster slot'
               '${prospect != null
                   ? ' • ${prospect.position.shortName}, age ${prospect.age}, public grade ${prospect.estimatedPotentialGrade}'
@@ -148,6 +159,9 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
   String _teamName(GmCareer career, TeamId id) =>
       career.league.teams.where((t) => t.id == id).firstOrNull?.name ??
       id.value;
+
+  Team? _team(GmCareer career, TeamId? id) =>
+      career.league.teams.where((t) => t.id == id).firstOrNull;
 
   PlayerTradeProposal _makeProposal(GmCareer career, Team other) {
     final first = _assets(
@@ -234,43 +248,56 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
     ).where((a) => _selected.contains(a.key));
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Confirm trade'),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Year ${career.currentYear} • YOU SEND (${career.userTeam.name}):',
-              ),
-              for (final asset in first)
-                Text('• ${asset.title} — ${asset.detail}'),
-              const SizedBox(height: 12),
-              Text('YOU RECEIVE (${other.name} sends):'),
-              for (final asset in second)
-                Text('• ${asset.title} — ${asset.detail}'),
-              const SizedBox(height: 12),
-              const Text(
-                'Existing contracts and their guaranteed salaries transfer with the players.',
-              ),
-              for (final team in [career.userTeam, other])
-                if (quote.teamPreviews[team.id] case final preview?)
-                  _teamPreview(career, team, preview),
-            ],
+      builder: (dialogContext) {
+        final t = dialogContext.tokens;
+        return AlertDialog(
+          backgroundColor: t.bgSurface,
+          title: const Text('Confirm trade'),
+          content: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _sectionLabel('YOU SEND • ${career.userTeam.name}'),
+                for (final asset in first) _assetLine(asset),
+                SizedBox(height: t.space300),
+                _sectionLabel('YOU RECEIVE • ${other.name}'),
+                for (final asset in second) _assetLine(asset),
+                SizedBox(height: t.space300),
+                Text(
+                  'Existing contracts and their guaranteed salaries transfer with the players.',
+                  style: TextStyle(color: t.textSecondary, fontSize: 12),
+                ),
+                for (final team in [career.userTeam, other])
+                  if (quote.teamPreviews[team.id] case final preview?) ...[
+                    SizedBox(height: t.space300),
+                    _sectionLabel(team.name),
+                    MoneyLine(
+                      label: 'Cap payroll:',
+                      amount: preview.capPayrollBefore,
+                      after: preview.capPayrollAfter,
+                    ),
+                    MoneyLine(
+                      label: 'Projected cash after debt:',
+                      amount: preview.projectedCashAfterDebtBefore,
+                      after: preview.projectedCashAfterDebtAfter,
+                    ),
+                  ],
+              ],
+            ),
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Confirm trade'),
-          ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Confirm trade'),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed != true || !mounted) return;
     if (!identical(career, controller.career) ||
@@ -323,124 +350,295 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
           controller.draftRecoveryRequired;
       final stale = _quote != null && !identical(_quotedCareer, career);
       final quote = stale ? null : _quote;
+      final step = other == null ? 1 : (quote == null ? 2 : 3);
       return Scaffold(
+        backgroundColor: t.bgCanvas,
         appBar: AppBar(title: const Text('Trade Center')),
         body: SafeArea(
           child: ListView(
             key: const ValueKey('trade-center-scroll'),
             padding: EdgeInsets.all(t.space300),
             children: [
+              _StepStrip(current: step),
+              SizedBox(height: t.space300),
               if (reason != null)
-                Text(reason, key: const ValueKey('trade-window-reason')),
-              if (controller.draftRecoveryRequired) ...[
-                Text(
-                  controller.errorMessage ??
-                      'Save failed or its outcome is uncertain. Reload and check trade history before retrying.',
+                _Banner(
+                  kind: _BannerKind.info,
+                  icon: Icons.lock_clock,
+                  child: Text(
+                    reason,
+                    key: const ValueKey('trade-window-reason'),
+                  ),
                 ),
-                HardwoodSecondaryButton(
-                  label: 'Reload saved career',
-                  onPressed: controller.isLoading
-                      ? null
-                      : () => controller.loadCareer(),
+              if (controller.draftRecoveryRequired)
+                _Banner(
+                  kind: _BannerKind.danger,
+                  icon: Icons.sync_problem,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        controller.errorMessage ??
+                            'Save failed or its outcome is uncertain. Reload and check trade history before retrying.',
+                      ),
+                      SizedBox(height: t.space200),
+                      HardwoodSecondaryButton(
+                        label: 'Reload saved career',
+                        onPressed: controller.isLoading
+                            ? null
+                            : () => controller.loadCareer(),
+                      ),
+                    ],
+                  ),
                 ),
-              ],
               if (controller.isLoading) const LinearProgressIndicator(),
               if (_message != null)
-                Text(_message!, key: const ValueKey('trade-message')),
-              if (stale)
-                const Text(
-                  'Trade quote is stale. Preview again before confirming.',
-                  key: ValueKey('trade-stale'),
+                _Banner(
+                  kind: _BannerKind.info,
+                  icon: Icons.info_outline,
+                  child: Text(_message!, key: const ValueKey('trade-message')),
                 ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<TeamId>(
-                initialValue: other?.id,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Trade partner'),
-                items: [
-                  for (final team in teams)
-                    DropdownMenuItem(
-                      value: team.id,
-                      child: Text(team.name, overflow: TextOverflow.ellipsis),
+              if (stale)
+                const _Banner(
+                  kind: _BannerKind.warning,
+                  icon: Icons.history,
+                  child: Text(
+                    'Trade quote is stale. Preview again before confirming.',
+                    key: ValueKey('trade-stale'),
+                  ),
+                ),
+              _Section(
+                number: 1,
+                title: 'TRADE PARTNER',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    DropdownButtonFormField<TeamId>(
+                      initialValue: other?.id,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Trade partner',
+                      ),
+                      items: [
+                        for (final team in teams)
+                          DropdownMenuItem(
+                            value: team.id,
+                            child: Text(
+                              team.name,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: blocked
+                          ? null
+                          : (id) => setState(() {
+                              _partner = id;
+                              _selected.clear();
+                              _invalidate();
+                            }),
                     ),
-                ],
-                onChanged: blocked
-                    ? null
-                    : (id) => setState(() {
-                        _partner = id;
-                        _selected.clear();
-                        _invalidate();
-                      }),
+                    if (other != null) ...[
+                      SizedBox(height: t.space300),
+                      _TeamIdentityRow(career: career, team: other),
+                    ],
+                  ],
+                ),
               ),
               if (other != null) ...[
-                const SizedBox(height: 16),
-                _assetSection(career, career.userTeam, blocked),
-                _assetSection(career, other, blocked),
-                HardwoodSecondaryButton(
-                  key: const ValueKey('trade-preview'),
-                  label: 'Preview trade',
-                  onPressed: blocked ? null : () => _preview(career, other),
+                _Section(
+                  number: 2,
+                  title: 'BUILD THE PACKAGE',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _assetSection(career, career.userTeam, blocked),
+                      _assetSection(career, other, blocked),
+                      _packageTray(career, other),
+                      SizedBox(height: t.space200),
+                      HardwoodSecondaryButton(
+                        key: const ValueKey('trade-preview'),
+                        label: 'Preview trade',
+                        icon: Icons.balance,
+                        onPressed: blocked
+                            ? null
+                            : () => _preview(career, other),
+                      ),
+                    ],
+                  ),
                 ),
-                if (quote != null) ...[
-                  const SizedBox(height: 16),
-                  _quoteView(career, other, quote),
-                  if (quote.status == TradeOfferStatus.legalAccepted)
-                    HardwoodSecondaryButton(
-                      key: const ValueKey('trade-confirm'),
-                      label: 'Review and confirm trade',
-                      onPressed: blocked ? null : () => _confirm(career, other),
-                    ),
-                ],
-              ],
-              const SizedBox(height: 16),
-              const Text(
-                'Trades can leave manual rotation assignments unassigned. Review your plan before playing.',
-              ),
-              HardwoodSecondaryButton(
-                key: const ValueKey('trade-rotation-repair'),
-                label: 'Open Lineup & Rotation',
-                onPressed: controller.isLoading
-                    ? null
-                    : () => openCareerRotationEditor(context, controller),
-              ),
-              const SizedBox(height: 24),
-              Text(
-                'TRADE HISTORY',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              if (career.tradeHistory.isEmpty)
-                const Text('No completed trades yet.'),
-              for (final receipt in career.tradeHistory.reversed)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
+                if (quote != null)
+                  _Section(
+                    number: 3,
+                    title: 'AI RESPONSE',
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(
-                          'Year ${receipt.seasonYear} • ${receipt.id}',
-                          style: Theme.of(context).textTheme.titleSmall,
-                        ),
-                        Text(
-                          '${_teamName(career, receipt.firstTeam)} / ${_teamName(career, receipt.secondTeam)}',
-                        ),
-                        Text(
-                          '${_teamName(career, receipt.firstTeam)} recorded payroll impact: cap ${receipt.firstTeamImpact.capPayrollDelta} CU; cash ${receipt.firstTeamImpact.cashPayrollDelta} CU',
-                        ),
-                        for (final asset in receipt.assets)
-                          Text(
-                            '${_receiptAsset(career, asset.kind.name, asset.playerId, asset.draftYear, asset.overallPick, asset.contractId, asset.startYear, asset.endYear)}: ${_teamName(career, asset.from)} → ${_teamName(career, asset.to)}',
+                        _quoteView(career, other, quote),
+                        if (quote.status == TradeOfferStatus.legalAccepted)
+                          HardwoodPrimaryCta(
+                            key: const ValueKey('trade-confirm'),
+                            label: 'Review and confirm trade',
+                            icon: Icons.handshake,
+                            onPressed: blocked
+                                ? null
+                                : () => _confirm(career, other),
                           ),
                       ],
                     ),
                   ),
+              ],
+              _Banner(
+                kind: _BannerKind.info,
+                icon: Icons.groups_2,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Trades can leave manual rotation assignments unassigned. Review your plan before playing.',
+                    ),
+                    SizedBox(height: t.space200),
+                    HardwoodSecondaryButton(
+                      key: const ValueKey('trade-rotation-repair'),
+                      label: 'Open Lineup & Rotation',
+                      onPressed: controller.isLoading
+                          ? null
+                          : () => openCareerRotationEditor(context, controller),
+                    ),
+                  ],
                 ),
+              ),
+              SizedBox(height: t.space400),
+              _sectionLabel('TRADE HISTORY'),
+              SizedBox(height: t.space200),
+              if (career.tradeHistory.isEmpty)
+                Text(
+                  'No completed trades yet.',
+                  style: TextStyle(color: t.textSecondary),
+                ),
+              for (var i = career.tradeHistory.length - 1; i >= 0; i--)
+                _historyCard(career, i),
             ],
           ),
         ),
       );
     },
   );
+
+  Widget _sectionLabel(String text) {
+    final t = context.tokens;
+    return Text(
+      text,
+      style: TextStyle(
+        color: t.textSecondary,
+        fontSize: 11,
+        fontWeight: FontWeight.w800,
+        letterSpacing: 0.6,
+      ),
+    );
+  }
+
+  Widget _assetLine(_TradeAsset asset) {
+    final t = context.tokens;
+    return Padding(
+      padding: EdgeInsets.only(top: t.space100),
+      child: Text.rich(
+        TextSpan(
+          style: TextStyle(color: t.textPrimary, fontSize: 13),
+          children: [
+            TextSpan(
+              text: '• ${asset.title}',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            TextSpan(text: ' — ${asset.summary}'),
+            if (asset.salary case final salary?) ...[
+              const TextSpan(text: ' • '),
+              moneySpan(context, salary),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _historyCard(GmCareer career, int index) {
+    final receipt = career.tradeHistory[index];
+    final t = context.tokens;
+    final first = _team(career, receipt.firstTeam);
+    final second = _team(career, receipt.secondTeam);
+    return Container(
+      margin: EdgeInsets.only(bottom: t.space200),
+      padding: EdgeInsets.all(t.space300),
+      decoration: BoxDecoration(
+        color: t.bgSurface,
+        borderRadius: BorderRadius.circular(t.radiusMd),
+        border: Border.all(color: t.borderSubtle),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              if (first != null)
+                FranchiseCrestBadge(abbreviation: first.abbreviation, size: 30),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: t.space200),
+                child: Icon(Icons.swap_horiz, color: t.accentPrimary, size: 20),
+              ),
+              if (second != null)
+                FranchiseCrestBadge(
+                  abbreviation: second.abbreviation,
+                  size: 30,
+                ),
+              SizedBox(width: t.space200),
+              Expanded(
+                child: Text(
+                  'Year ${receipt.seasonYear} • ${receipt.id}',
+                  style: TextStyle(
+                    color: t.textSecondary,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: t.space200),
+          Text(
+            '${_teamName(career, receipt.firstTeam)} / ${_teamName(career, receipt.secondTeam)}',
+            style: TextStyle(color: t.textPrimary, fontWeight: FontWeight.w700),
+          ),
+          for (final asset in receipt.assets)
+            Text(
+              '${_receiptAsset(career, asset.kind.name, asset.playerId, asset.draftYear, asset.overallPick, asset.contractId, asset.startYear, asset.endYear)}: ${_teamName(career, asset.from)} → ${_teamName(career, asset.to)}',
+              style: TextStyle(color: t.textSecondary, fontSize: 12.5),
+            ),
+          SizedBox(height: t.space100),
+          Text.rich(
+            TextSpan(
+              style: TextStyle(color: t.textSecondary, fontSize: 12),
+              children: [
+                TextSpan(
+                  text:
+                      '${_teamName(career, receipt.firstTeam)} recorded payroll impact: cap ',
+                ),
+                moneySpan(
+                  context,
+                  receipt.firstTeamImpact.capPayrollDelta,
+                  signed: true,
+                ),
+                const TextSpan(text: '; cash '),
+                moneySpan(
+                  context,
+                  receipt.firstTeamImpact.cashPayrollDelta,
+                  signed: true,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   String _receiptAsset(
     GmCareer career,
@@ -473,136 +671,406 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
         : '$name (contract $contractId, Years $startYear–$endYear)';
   }
 
+  Widget _packageTray(GmCareer career, Team other) {
+    final t = context.tokens;
+    final sending = _assets(
+      career,
+      career.userTeam,
+    ).where((a) => _selected.contains(a.key)).length;
+    final receiving = _assets(
+      career,
+      other,
+    ).where((a) => _selected.contains(a.key)).length;
+    final ready = sending > 0 && receiving > 0;
+    return Container(
+      key: const ValueKey('trade-package-summary'),
+      padding: EdgeInsets.all(t.space300),
+      decoration: BoxDecoration(
+        color: t.bgElevated,
+        borderRadius: BorderRadius.circular(t.radiusMd),
+        border: Border.all(color: ready ? t.borderActive : t.borderSubtle),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            ready ? Icons.inventory_2 : Icons.pending_actions,
+            color: ready ? t.accentPrimary : t.textMuted,
+            size: 20,
+          ),
+          SizedBox(width: t.space200),
+          Expanded(
+            child: Text(
+              ready
+                  ? 'You send $sending • You receive $receiving. Preview to ask ${other.name}.'
+                  : 'Pick at least one asset on each side to build an offer.',
+              style: TextStyle(color: t.textPrimary, fontSize: 12.5),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _assetSection(GmCareer career, Team team, bool blocked) {
+    final t = context.tokens;
     final assets = _assets(career, team);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          '${team.id == career.userFranchiseId ? 'YOU SEND' : 'YOU RECEIVE'} • ${team.name}',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        if (assets.isEmpty) const Text('No available trade assets.'),
-        for (final asset in assets)
-          Card(
-            child: Column(
-              children: [
-                CheckboxListTile(
-                  key: ValueKey('trade-asset-${asset.key}'),
-                  value: _selected.contains(asset.key),
-                  title: Text(asset.title),
-                  subtitle: Text(
-                    '${asset.detail}${asset.unavailable ? ' • Already traded this offseason' : ''}',
+    final userSide = team.id == career.userFranchiseId;
+    final picked = assets.where((a) => _selected.contains(a.key)).length;
+    return Padding(
+      padding: EdgeInsets.only(bottom: t.space300),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                userSide ? Icons.north_east : Icons.south_west,
+                size: 16,
+                color: userSide ? t.statusWarningFg : t.statusSuccessFg,
+              ),
+              SizedBox(width: t.space100),
+              Expanded(
+                child: Text(
+                  '${userSide ? 'YOU SEND' : 'YOU RECEIVE'} • ${team.name}',
+                  style: TextStyle(
+                    color: t.textPrimary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.3,
                   ),
-                  onChanged: blocked || asset.unavailable
-                      ? null
-                      : (value) => setState(() {
-                          if (value == true) {
-                            _selected.add(asset.key);
-                          } else {
-                            _selected.remove(asset.key);
-                          }
-                          _invalidate();
-                        }),
                 ),
-                if (asset.player != null)
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: () => Navigator.of(context).push<void>(
-                        MaterialPageRoute<void>(
-                          builder: (_) => CareerPlayerProfileScreen(
-                            dossier: RosteredPlayerDossier(
-                              player: asset.player!,
-                              team: team,
-                              category: asset.contract!.category,
-                              currentYear: career.currentYear,
-                              isUserTeam: team.id == career.userFranchiseId,
-                              profile: career.careerProfiles.forPlayer(
-                                asset.player!.id,
-                              ),
-                              contract: asset.contract,
-                              schedule: career.finances.scheduleFor(
-                                asset.contract!.id,
-                              ),
+              ),
+              Text(
+                '$picked selected',
+                style: TextStyle(color: t.textMuted, fontSize: 11.5),
+              ),
+            ],
+          ),
+          SizedBox(height: t.space100),
+          if (assets.isEmpty)
+            Text(
+              'No available trade assets.',
+              style: TextStyle(color: t.textSecondary),
+            ),
+          for (final asset in assets) _assetTile(career, team, asset, blocked),
+        ],
+      ),
+    );
+  }
+
+  Widget _assetTile(
+    GmCareer career,
+    Team team,
+    _TradeAsset asset,
+    bool blocked,
+  ) {
+    final t = context.tokens;
+    final selected = _selected.contains(asset.key);
+    return Padding(
+      padding: EdgeInsets.only(top: t.space100),
+      // ListTile paints on the nearest Material; give each tile its own.
+      child: Material(
+        color: selected ? t.accentPrimaryTint : t.bgElevated,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(t.radiusMd),
+          side: BorderSide(color: selected ? t.borderActive : t.borderSubtle),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: CheckboxListTile(
+                key: ValueKey('trade-asset-${asset.key}'),
+                value: selected,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text(
+                  asset.title,
+                  style: TextStyle(
+                    color: t.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                subtitle: Text.rich(
+                  TextSpan(
+                    style: TextStyle(color: t.textSecondary, fontSize: 12),
+                    children: [
+                      TextSpan(text: asset.summary),
+                      if (asset.salary case final salary?) ...[
+                        const TextSpan(text: ' • '),
+                        moneySpan(context, salary),
+                      ],
+                      if (asset.unavailable)
+                        const TextSpan(
+                          text: ' • Already traded this offseason',
+                        ),
+                    ],
+                  ),
+                ),
+                onChanged: blocked || asset.unavailable
+                    ? null
+                    : (value) => setState(() {
+                        if (value == true) {
+                          _selected.add(asset.key);
+                        } else {
+                          _selected.remove(asset.key);
+                        }
+                        _invalidate();
+                      }),
+              ),
+            ),
+            if (asset.player != null)
+              IconButton(
+                key: ValueKey('trade-asset-info-${asset.key}'),
+                tooltip: 'Contract and player details',
+                icon: Icon(Icons.info_outline, color: t.accentSecondary),
+                onPressed: () => _showAssetDetails(career, team, asset),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showAssetDetails(GmCareer career, Team team, _TradeAsset asset) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: context.tokens.bgSurface,
+      builder: (sheetContext) {
+        final t = sheetContext.tokens;
+        return SafeArea(
+          child: Padding(
+            padding: EdgeInsets.all(t.space400),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  asset.title,
+                  style: TextStyle(
+                    color: t.textPrimary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(asset.summary, style: TextStyle(color: t.textSecondary)),
+                if (asset.detail != null) ...[
+                  SizedBox(height: t.space200),
+                  Text(asset.detail!, style: TextStyle(color: t.textSecondary)),
+                ],
+                SizedBox(height: t.space200),
+                _sectionLabel('SALARY SCHEDULE'),
+                for (final entry in asset.schedule)
+                  MoneyLine(label: 'Year ${entry.year}', amount: entry.salary),
+                SizedBox(height: t.space300),
+                HardwoodSecondaryButton(
+                  label: 'Inspect player and contract',
+                  icon: Icons.person_search,
+                  onPressed: () {
+                    Navigator.pop(sheetContext);
+                    Navigator.of(context).push<void>(
+                      MaterialPageRoute<void>(
+                        builder: (_) => CareerPlayerProfileScreen(
+                          dossier: RosteredPlayerDossier(
+                            player: asset.player!,
+                            team: team,
+                            category: asset.contract!.category,
+                            currentYear: career.currentYear,
+                            isUserTeam: team.id == career.userFranchiseId,
+                            profile: career.careerProfiles.forPlayer(
+                              asset.player!.id,
+                            ),
+                            contract: asset.contract,
+                            schedule: career.finances.scheduleFor(
+                              asset.contract!.id,
                             ),
                           ),
                         ),
                       ),
-                      child: const Text('Inspect player and contract'),
-                    ),
-                  ),
+                    );
+                  },
+                ),
               ],
             ),
           ),
-        const SizedBox(height: 16),
-      ],
+        );
+      },
     );
   }
 
   Widget _quoteView(GmCareer career, Team other, TradeOfferQuote quote) {
-    final decision = switch (quote.status) {
-      TradeOfferStatus.illegal =>
+    final t = context.tokens;
+    final (
+      _BannerKind kind,
+      IconData icon,
+      String headline,
+      String decision,
+      String guidance,
+    ) = switch (quote.status) {
+      TradeOfferStatus.illegal => (
+        _BannerKind.danger,
+        Icons.gavel,
+        'BREAKS LEAGUE RULES',
         'Illegal trade: ${_legalReason(quote.legalReason)}',
-      TradeOfferStatus.legalRejected =>
+        'No team can accept this package. Change the assets.',
+      ),
+      TradeOfferStatus.legalRejected => (
+        _BannerKind.warning,
+        Icons.thumb_down_alt_outlined,
+        '${other.name.toUpperCase()} SAYS NO',
         'Legal trade, rejected: ${_valuationReason(quote.valuation!.reason)}',
-      TradeOfferStatus.legalAccepted =>
+        'The trade follows league rules. Improve the offer to change their mind.',
+      ),
+      TradeOfferStatus.legalAccepted => (
+        _BannerKind.success,
+        Icons.handshake,
+        'DEAL AGREED',
         'Legal trade, accepted by ${other.name}.',
+        'Review the financial impact, then confirm to make it official.',
+      ),
     };
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          decision,
-          key: const ValueKey('trade-quote-status'),
-          style: Theme.of(context).textTheme.titleMedium,
+        Semantics(
+          liveRegion: true,
+          child: _Banner(
+            kind: kind,
+            icon: icon,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  headline,
+                  key: const ValueKey('trade-quote-headline'),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+                SizedBox(height: t.space100),
+                Text(
+                  decision,
+                  key: const ValueKey('trade-quote-status'),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                SizedBox(height: t.space100),
+                Text(guidance, style: const TextStyle(fontSize: 12)),
+              ],
+            ),
+          ),
         ),
         for (final team in [career.userTeam, other])
           if (quote.teamPreviews[team.id] case final preview?)
             _teamPreview(career, team, preview),
-        const Text(
-          'Projected cash includes operating commitments; cap payroll does not.',
-        ),
-        const SizedBox(height: 12),
+        SizedBox(height: t.space300),
       ],
     );
   }
 
-  Widget _teamPreview(
-    GmCareer career,
-    Team team,
-    TradeTeamPreview preview,
-  ) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      const SizedBox(height: 12),
-      Text(team.name, style: Theme.of(context).textTheme.titleSmall),
-      Text(
-        'Cap payroll: ${preview.capPayrollBefore} → ${preview.capPayrollAfter} CU',
+  Widget _teamPreview(GmCareer career, Team team, TradeTeamPreview preview) {
+    final t = context.tokens;
+    String key(String name) => 'trade-finance-${team.id.value}-$name';
+    int missingSlots(int standard) =>
+        (FinancialRules.minimumStandardRoster - standard).clamp(
+          0,
+          FinancialRules.minimumStandardRoster,
+        );
+    return Container(
+      margin: EdgeInsets.only(top: t.space200),
+      padding: EdgeInsets.all(t.space300),
+      decoration: BoxDecoration(
+        color: t.bgSurface,
+        borderRadius: BorderRadius.circular(t.radiusMd),
+        border: Border.all(color: t.borderSubtle),
       ),
-      Text(
-        'Cap room: ${FinancialRules.salaryCap - preview.capPayrollBefore} → ${FinancialRules.salaryCap - preview.capPayrollAfter} CU',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              FranchiseCrestBadge(abbreviation: team.abbreviation, size: 28),
+              SizedBox(width: t.space200),
+              Expanded(
+                child: Text(
+                  team.name,
+                  style: TextStyle(
+                    color: t.textPrimary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: t.space200),
+          MoneyLine(
+            key: ValueKey(key('cap-room')),
+            label: 'Cap room:',
+            amount: FinancialRules.salaryCap - preview.capPayrollBefore,
+            after: FinancialRules.salaryCap - preview.capPayrollAfter,
+          ),
+          MoneyLine(
+            key: ValueKey(key('projected-cash')),
+            label: 'Projected cash after debt:',
+            amount: preview.projectedCashAfterDebtBefore,
+            after: preview.projectedCashAfterDebtAfter,
+          ),
+          Theme(
+            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+            // Transparent Material so the tile's ink paints on this card.
+            child: Material(
+              type: MaterialType.transparency,
+              child: ExpansionTile(
+                key: ValueKey(key('details')),
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: EdgeInsets.only(bottom: t.space200),
+                expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                title: Text(
+                  'More financial and roster detail',
+                  style: TextStyle(color: t.accentSecondary, fontSize: 12.5),
+                ),
+                children: [
+                  MoneyLine(
+                    key: ValueKey(key('cap-payroll')),
+                    label: 'Cap payroll:',
+                    amount: preview.capPayrollBefore,
+                    after: preview.capPayrollAfter,
+                  ),
+                  MoneyLine(
+                    key: ValueKey(key('cash-payroll')),
+                    label: 'Cash payroll (including guarantees):',
+                    amount: preview.cashPayrollBefore,
+                    after: preview.cashPayrollAfter,
+                  ),
+                  MoneyLine(
+                    key: ValueKey(key('roster-reserve')),
+                    label: 'Minimum roster reserve:',
+                    amount: preview.minimumRosterReserveBefore,
+                    after: preview.minimumRosterReserveAfter,
+                  ),
+                  Text(
+                    'Standard slots: ${preview.standardPlayersBefore} → ${preview.standardPlayersAfter}; two-way: ${preview.twoWayPlayersBefore} → ${preview.twoWayPlayersAfter}',
+                    style: TextStyle(color: t.textSecondary, fontSize: 12.5),
+                  ),
+                  Text(
+                    'Missing standard slots: ${missingSlots(preview.standardPlayersBefore)} → ${missingSlots(preview.standardPlayersAfter)}',
+                    style: TextStyle(color: t.textSecondary, fontSize: 12.5),
+                  ),
+                  _positions(career, team),
+                  Text(
+                    'Projected cash includes operating commitments; cap payroll does not.',
+                    style: TextStyle(color: t.textMuted, fontSize: 11.5),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
-      Text(
-        'Cash payroll (including guarantees): ${preview.cashPayrollBefore} → ${preview.cashPayrollAfter} CU',
-      ),
-      Text(
-        'Projected cash after debt: ${preview.projectedCashAfterDebtBefore} → ${preview.projectedCashAfterDebtAfter} CU',
-      ),
-      Text(
-        'Minimum roster reserve: ${preview.minimumRosterReserveBefore} → ${preview.minimumRosterReserveAfter} CU',
-      ),
-      Text(
-        'Standard slots: ${preview.standardPlayersBefore} → ${preview.standardPlayersAfter}; two-way: ${preview.twoWayPlayersBefore} → ${preview.twoWayPlayersAfter}',
-      ),
-      Text(
-        'Missing standard slots: ${(FinancialRules.minimumStandardRoster - preview.standardPlayersBefore).clamp(0, FinancialRules.minimumStandardRoster)} → ${(FinancialRules.minimumStandardRoster - preview.standardPlayersAfter).clamp(0, FinancialRules.minimumStandardRoster)}',
-      ),
-      _positions(career, team),
-    ],
-  );
+    );
+  }
 
   Widget _positions(GmCareer career, Team team) {
+    final t = context.tokens;
     final otherId = team.id == career.userFranchiseId
         ? _partner
         : career.userFranchiseId;
@@ -629,11 +1097,9 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
       return absent.isEmpty ? 'none' : absent;
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Missing positions: ${missing(before)} → ${missing(after)}'),
-      ],
+    return Text(
+      'Missing positions: ${missing(before)} → ${missing(after)}',
+      style: TextStyle(color: t.textSecondary, fontSize: 12.5),
     );
   }
 
@@ -678,8 +1144,11 @@ class _TradeAsset {
   const _TradeAsset({
     required this.key,
     required this.title,
-    required this.detail,
+    required this.summary,
     required this.unavailable,
+    this.salary,
+    this.detail,
+    this.schedule = const [],
     this.player,
     this.contract,
     this.pick,
@@ -687,10 +1156,247 @@ class _TradeAsset {
   });
   final String key;
   final String title;
-  final String detail;
+
+  /// One-line basketball context shown on the tile.
+  final String summary;
+
+  /// Current-season salary, shown with the money icon.
+  final int? salary;
+
+  /// Contract terms shown only in the details sheet.
+  final String? detail;
+  final List<({int year, int salary})> schedule;
   final bool unavailable;
   final Player? player;
   final PlayerContract? contract;
   final DraftPick? pick;
   final DraftRights? rights;
+}
+
+/// Partner identity: crest, name, roster count and cap room.
+class _TeamIdentityRow extends StatelessWidget {
+  const _TeamIdentityRow({required this.career, required this.team});
+
+  final GmCareer career;
+  final Team team;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final capRoom =
+        FinancialRules.salaryCap -
+        career.finances.capPayrollFor(team.id, career.currentYear);
+    return Row(
+      key: const ValueKey('trade-partner-identity'),
+      children: [
+        FranchiseCrestBadge(abbreviation: team.abbreviation, size: 44),
+        SizedBox(width: t.space300),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                team.name,
+                style: TextStyle(
+                  color: t.textPrimary,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text.rich(
+                TextSpan(
+                  style: TextStyle(color: t.textSecondary, fontSize: 12),
+                  children: [
+                    TextSpan(
+                      text:
+                          '${team.roster.standardCount} standard players • cap room ',
+                    ),
+                    moneySpan(context, capRoom),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Numbered workflow section in Hardwood Command styling.
+class _Section extends StatelessWidget {
+  const _Section({
+    required this.number,
+    required this.title,
+    required this.child,
+  });
+
+  final int number;
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Container(
+      margin: EdgeInsets.only(bottom: t.space300),
+      padding: EdgeInsets.all(t.space300),
+      decoration: BoxDecoration(
+        color: t.bgSurface,
+        borderRadius: BorderRadius.circular(t.radiusLg),
+        border: Border.all(color: t.borderSubtle),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 24,
+                height: 24,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: t.accentPrimary,
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  '$number',
+                  style: TextStyle(
+                    color: t.accentPrimaryFg,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+              SizedBox(width: t.space200),
+              Text(
+                title,
+                style: TextStyle(
+                  color: t.textPrimary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.7,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: t.space300),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+/// Partner → Package → Response progress strip.
+class _StepStrip extends StatelessWidget {
+  const _StepStrip({required this.current});
+
+  final int current;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    const labels = ['Partner', 'Package', 'Response'];
+    return Semantics(
+      label: 'Trade step $current of 3: ${labels[current - 1]}',
+      child: ExcludeSemantics(
+        child: Row(
+          children: [
+            for (var i = 0; i < labels.length; i++) ...[
+              if (i > 0)
+                Expanded(
+                  child: Container(
+                    height: 2,
+                    color: i < current ? t.accentPrimary : t.borderSubtle,
+                  ),
+                ),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    i + 1 < current
+                        ? Icons.check_circle
+                        : (i + 1 == current
+                              ? Icons.radio_button_checked
+                              : Icons.radio_button_unchecked),
+                    size: 18,
+                    color: i < current ? t.accentPrimary : t.textMuted,
+                  ),
+                  Text(
+                    labels[i],
+                    style: TextStyle(
+                      color: i < current ? t.textPrimary : t.textMuted,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+enum _BannerKind { info, success, warning, danger }
+
+/// Status message with icon and tinted surface; color is never the only cue.
+class _Banner extends StatelessWidget {
+  const _Banner({required this.kind, required this.icon, required this.child});
+
+  final _BannerKind kind;
+  final IconData icon;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final (Color bg, Color fg, Color border) = switch (kind) {
+      _BannerKind.info => (
+        t.accentSecondaryBg,
+        t.accentSecondaryFg,
+        t.accentSecondary,
+      ),
+      _BannerKind.success => (
+        t.statusSuccessBg,
+        t.statusSuccessFg,
+        t.statusSuccess,
+      ),
+      _BannerKind.warning => (
+        t.statusWarningBg,
+        t.statusWarningFg,
+        t.statusWarning,
+      ),
+      _BannerKind.danger => (
+        t.statusDangerBg,
+        t.statusDangerFg,
+        t.statusDanger,
+      ),
+    };
+    return Container(
+      margin: EdgeInsets.only(bottom: t.space300),
+      padding: EdgeInsets.all(t.space300),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(t.radiusMd),
+        border: Border.all(color: border),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: fg, size: 22),
+          SizedBox(width: t.space300),
+          Expanded(
+            child: DefaultTextStyle.merge(
+              style: TextStyle(color: fg, fontSize: 13),
+              child: child,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

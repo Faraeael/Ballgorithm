@@ -407,7 +407,7 @@ class _OverviewTab extends StatelessWidget {
                     _statTile(
                       t,
                       'Est. Market Value',
-                      CareerUiLabels.formatCu(valuation.estimatedAnnualSalary),
+                      moneySpan(context, valuation.estimatedAnnualSalary),
                     ),
                     _statTile(
                       t,
@@ -745,6 +745,7 @@ class _ContractTab extends StatelessWidget {
         :final currentYear,
       ) =>
         _buildRosteredContract(
+          context,
           t,
           contract: contract,
           schedule: schedule,
@@ -783,15 +784,18 @@ class _ContractTab extends StatelessWidget {
                         _statTile(
                           t,
                           'Est. Annual Salary',
-                          CareerUiLabels.formatCu(
-                            valuation.estimatedAnnualSalary,
-                          ),
+                          moneySpan(context, valuation.estimatedAnnualSalary),
                         ),
                         _statTile(
                           t,
                           'Acceptable Range',
-                          '${CareerUiLabels.formatCu(valuation.acceptableMinimum)} – '
-                              '${CareerUiLabels.formatCu(valuation.acceptableMaximum)}',
+                          TextSpan(
+                            children: [
+                              moneySpan(context, valuation.acceptableMinimum),
+                              const TextSpan(text: ' – '),
+                              moneySpan(context, valuation.acceptableMaximum),
+                            ],
+                          ),
                         ),
                         _statTile(
                           t,
@@ -842,6 +846,7 @@ class _ContractTab extends StatelessWidget {
   }
 
   Widget _buildRosteredContract(
+    BuildContext context,
     HardwoodCommandTokens t, {
     required PlayerContract? contract,
     required ContractFinancials? schedule,
@@ -891,7 +896,7 @@ class _ContractTab extends StatelessWidget {
                 'Season $currentYear Salary',
                 currentSalary == null
                     ? 'N/A'
-                    : CareerUiLabels.formatCu(currentSalary),
+                    : moneySpan(context, currentSalary),
               ),
               _statTile(
                 t,
@@ -976,8 +981,8 @@ class _ContractTab extends StatelessWidget {
                 ),
               ),
               SizedBox(width: t.space200),
-              Text(
-                CareerUiLabels.formatCu(salary),
+              MoneyAmount(
+                salary,
                 style: TextStyle(
                   color: isCurrentYear ? t.accentPrimary : t.textPrimary,
                   fontSize: 14,
@@ -1032,7 +1037,8 @@ Widget _sectionCard(
   );
 }
 
-Widget _statTile(HardwoodCommandTokens t, String label, String value) {
+/// [value] is a plain `String` or an [InlineSpan] (money via [moneySpan]).
+Widget _statTile(HardwoodCommandTokens t, String label, Object value) {
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -1046,8 +1052,8 @@ Widget _statTile(HardwoodCommandTokens t, String label, String value) {
         ),
       ),
       const SizedBox(height: 2),
-      Text(
-        value,
+      Text.rich(
+        value is InlineSpan ? value : TextSpan(text: value as String),
         style: TextStyle(
           color: t.textPrimary,
           fontSize: 14,

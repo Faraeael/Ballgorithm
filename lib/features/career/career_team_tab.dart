@@ -325,7 +325,7 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
               _metric(
                 t,
                 capRoom >= 0 ? 'Cap Room' : 'Over Cap',
-                '${capRoom >= 0 ? '+' : ''}${CareerUiLabels.formatCu(capRoom)}',
+                moneySpan(context, capRoom, signed: true),
                 valueColor: capRoom >= 0
                     ? t.statusSuccessFg
                     : t.statusWarningFg,
@@ -619,10 +619,22 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
                       ],
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      'Age ${profile?.age ?? '-'} • POT ${profile?.potential ?? '-'} • '
-                      '${salary == null ? 'N/A' : CareerUiLabels.formatCu(salary)} '
-                      '(${yearsLeft == null || yearsLeft <= 0 ? 'Exp' : '${yearsLeft}y'})',
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text:
+                                'Age ${profile?.age ?? '-'} • POT ${profile?.potential ?? '-'} • ',
+                          ),
+                          salary == null
+                              ? const TextSpan(text: 'N/A')
+                              : moneySpan(context, salary),
+                          TextSpan(
+                            text:
+                                ' (${yearsLeft == null || yearsLeft <= 0 ? 'Exp' : '${yearsLeft}y'})',
+                          ),
+                        ],
+                      ),
                       style: TextStyle(
                         color: t.textSecondary,
                         fontSize: 13.5,
@@ -691,26 +703,22 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
               _metric(
                 t,
                 'Salary Cap',
-                CareerUiLabels.formatCu(FinancialRules.salaryCap),
+                moneySpan(context, FinancialRules.salaryCap),
               ),
-              _metric(t, 'Cap Payroll', CareerUiLabels.formatCu(capPayroll)),
+              _metric(t, 'Cap Payroll', moneySpan(context, capPayroll)),
               _metric(
                 t,
                 capRoom >= 0 ? 'Cap Room' : 'Over Cap',
-                '${capRoom >= 0 ? '+' : ''}${CareerUiLabels.formatCu(capRoom)}',
+                moneySpan(context, capRoom, signed: true),
                 valueColor: capRoom >= 0
                     ? t.statusSuccessFg
                     : t.statusWarningFg,
               ),
-              _metric(
-                t,
-                'Two-Way Payroll',
-                CareerUiLabels.formatCu(twoWayPayroll),
-              ),
+              _metric(t, 'Two-Way Payroll', moneySpan(context, twoWayPayroll)),
               _metric(
                 t,
                 'Team Cash',
-                CareerUiLabels.formatCu(finances.cash),
+                moneySpan(context, finances.cash),
                 valueColor: finances.cash >= 0
                     ? t.textPrimary
                     : t.statusDangerFg,
@@ -718,7 +726,7 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
               _metric(
                 t,
                 'Projected End Cash',
-                CareerUiLabels.formatCu(projectedCash),
+                moneySpan(context, projectedCash),
                 valueColor: projectedCash >= 0
                     ? t.textPrimary
                     : t.statusWarningFg,
@@ -726,25 +734,25 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
               _metric(
                 t,
                 'Operating Commitments',
-                CareerUiLabels.formatCu(operatingCommitments),
+                moneySpan(context, operatingCommitments),
               ),
               _metric(
                 t,
                 'Guaranteed Liabilities',
-                CareerUiLabels.formatCu(guaranteedTotal),
+                moneySpan(context, guaranteedTotal),
               ),
               if (debt > 0)
                 _metric(
                   t,
                   'Franchise Debt',
-                  CareerUiLabels.formatCu(debt),
+                  moneySpan(context, debt),
                   valueColor: t.statusDangerFg,
                 ),
               _metric(
                 t,
                 'Cap Exception',
                 finances.capException > 0
-                    ? CareerUiLabels.formatCu(finances.capException)
+                    ? moneySpan(context, finances.capException)
                     : 'None',
               ),
               if (finances.capGrandfathered)
@@ -828,8 +836,8 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
                     ),
                   ),
                   SizedBox(width: t.space200),
-                  Text(
-                    CareerUiLabels.formatCu(totalForYear(years[i])),
+                  Text.rich(
+                    moneySpan(context, totalForYear(years[i])),
                     style: TextStyle(
                       color: i == 0 ? t.accentPrimary : t.textPrimary,
                       fontSize: 14,
@@ -1001,8 +1009,10 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
                 ),
               ),
               SizedBox(width: t.space200),
-              Text(
-                salary == null ? 'N/A' : CareerUiLabels.formatCu(salary),
+              Text.rich(
+                salary == null
+                    ? const TextSpan(text: 'N/A')
+                    : moneySpan(context, salary),
                 style: TextStyle(
                   color: t.accentPrimary,
                   fontSize: 14.5,
@@ -1063,10 +1073,11 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
     );
   }
 
+  /// [value] is a plain `String` or an [InlineSpan] (money via [moneySpan]).
   Widget _metric(
     HardwoodCommandTokens t,
     String label,
-    String value, {
+    Object value, {
     Color? valueColor,
   }) {
     return Column(
@@ -1081,8 +1092,8 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
           ),
         ),
         const SizedBox(height: 2),
-        Text(
-          value,
+        Text.rich(
+          value is InlineSpan ? value : TextSpan(text: value as String),
           style: TextStyle(
             color: valueColor ?? t.textPrimary,
             fontSize: 14,

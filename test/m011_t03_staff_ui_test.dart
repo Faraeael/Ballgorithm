@@ -4,6 +4,7 @@ import 'package:basketball_manager/features/career/career_shell_scaffold.dart';
 import 'package:basketball_manager/features/career/career_staff_view.dart';
 import 'package:basketball_manager/features/career/career_storage.dart';
 import 'package:basketball_manager/features/career/career_ui_labels.dart';
+import 'package:basketball_manager/features/career/widgets/hardwood_components.dart';
 import 'package:basketball_manager/theme/hardwood_command_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -132,7 +133,12 @@ String _rowText(WidgetTester tester, String key) {
           matching: find.byType(Text),
         ),
       )
-      .map((t) => t.data ?? '')
+      // Money values render as Text.rich with a coin WidgetSpan placeholder.
+      .map(
+        (t) =>
+            (t.data ?? t.textSpan!.toPlainText(includeSemanticsLabels: false))
+                .replaceAll('\uFFFC', ''),
+      )
       .toList();
   return texts.last;
 }
@@ -159,11 +165,11 @@ void main() {
     final s = StaffFinanceSnapshot.of(career, user);
     expect(
       _rowText(tester, 'staff-budget-commitments'),
-      CareerUiLabels.formatCu(career.finances.operatingCommitmentsFor(user)),
+      formatMoneyAmount(career.finances.operatingCommitmentsFor(user)),
     );
     expect(
       _rowText(tester, 'staff-budget-cash'),
-      CareerUiLabels.formatCu(
+      formatMoneyAmount(
         career.finances.projectedEndOfSeasonCash(user, career.currentYear),
       ),
     );
@@ -250,10 +256,7 @@ void main() {
       await _tapKey(tester, 'staff-candidate-${candidate.id}');
       expect(find.byKey(const ValueKey('staff-hire-sheet')), findsOneWidget);
       await _tapKey(tester, 'staff-years-3');
-      expect(
-        _rowText(tester, 'staff-hire-total'),
-        CareerUiLabels.formatCu(7500),
-      );
+      expect(_rowText(tester, 'staff-hire-total'), formatMoneyAmount(7500));
       final expected = const StaffMarketService().replaceHeadCoach(
         enabled,
         teamId: user,
@@ -262,9 +265,9 @@ void main() {
       );
       expect(
         _rowText(tester, 'staff-preview-cash'),
-        '${CareerUiLabels.formatCu(enabled.finances.projectedEndOfSeasonCash(user, 1))}'
-        ' → '
-        '${CareerUiLabels.formatCu(expected.finances.projectedEndOfSeasonCash(user, 1))}',
+        '${formatMoneyAmount(enabled.finances.projectedEndOfSeasonCash(user, 1))}'
+        '  →  '
+        '${formatMoneyAmount(expected.finances.projectedEndOfSeasonCash(user, 1))}',
       );
 
       // Failed save: nothing changes, recovery offered.
@@ -292,7 +295,7 @@ void main() {
       );
       expect(
         _rowText(tester, 'staff-budget-dismissed'),
-        CareerUiLabels.formatCu(2500),
+        formatMoneyAmount(2500),
       );
     },
   );

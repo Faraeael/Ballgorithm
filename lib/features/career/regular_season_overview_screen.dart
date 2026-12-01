@@ -4,6 +4,7 @@ import 'career_controller.dart';
 import 'regular_season_results_screen.dart';
 import 'regular_season_round_screen.dart';
 import 'regular_season_schedule_screen.dart';
+import 'widgets/hardwood_components.dart';
 
 class RegularSeasonOverviewScreen extends StatelessWidget {
   const RegularSeasonOverviewScreen({super.key, required this.controller});
@@ -208,9 +209,12 @@ class RegularSeasonOverviewScreen extends StatelessWidget {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
-                  Text('Current cash: ${finances.cash} CU'),
-                  Text('Season payroll: $payroll CU'),
-                  Text('Projected year-end cash: $projectedCash CU'),
+                  MoneyLine(label: 'Current cash', amount: finances.cash),
+                  MoneyLine(label: 'Season payroll', amount: payroll),
+                  MoneyLine(
+                    label: 'Projected year-end cash',
+                    amount: projectedCash,
+                  ),
                 ],
               ),
             ),

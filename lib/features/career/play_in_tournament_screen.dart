@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:simulation_core/simulation_core.dart';
+import '../game/game_center_adapters.dart';
+import '../game/game_center_view.dart';
 
 import 'career_controller.dart';
 
@@ -323,61 +325,18 @@ class PlayInBoxScoreScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = career.playInState!;
     final result = state.gameResults[gameId]!;
-    final evidence = result.inputEvidence!;
-    final historicalLeague = RegularSeasonGameInputEvidence.parseLeagueSnapshot(
-      snapshotId: evidence.leagueSnapshotId,
-      leagueSnapshotJson: state.gameInputSnapshots[evidence.leagueSnapshotId]!,
-      openingTeamIds: {
-        for (final team in career.regularSeasonState!.openingTeams)
-          team.teamId.value,
-      },
+    final gameNumber =
+        state.gameIdentities.indexWhere((identity) => identity.id == gameId) +
+        1;
+    final data = GameCenterAdapters.careerResult(
+      result: result,
+      openingTeams: career.regularSeasonState!.openingTeams,
+      gameInputSnapshots: state.gameInputSnapshots,
+      contextLabel: 'PLAY-IN · GAME $gameNumber',
     );
-    final players = {
-      for (final team in historicalLeague.teams)
-        for (final player in team.players) player.id.value: player,
-    };
-    final names = {
-      for (final team in career.regularSeasonState!.openingTeams)
-        team.teamId.value: team.name,
-    };
-    final summary = result.summary;
     return Scaffold(
       appBar: AppBar(title: const Text('Play-In Box Score')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(
-            '${names[result.homeTeamId.value]} ${summary.homeScore} — ${summary.awayScore} ${names[result.awayTeamId.value]}',
-          ),
-          const SizedBox(height: 12),
-          for (final teamId in [
-            result.homeTeamId.value,
-            result.awayTeamId.value,
-          ]) ...[
-            Text(
-              names[teamId] ?? teamId,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            for (final line in summary.playerLines.values.where(
-              (line) => line.teamId == teamId,
-            ))
-              ListTile(
-                dense: true,
-                title: Text(players[line.playerId]?.fullName ?? line.playerId),
-                subtitle: Text(
-                  'PTS ${line.points} · REB ${line.rebounds} · AST ${line.assists}',
-                ),
-                trailing: Text('${line.secondsPlayed ~/ 60} min'),
-              ),
-          ],
-          const SizedBox(height: 8),
-          const Text('Period totals'),
-          for (final period in summary.periodScoresHome.keys)
-            Text(
-              '$period · ${summary.periodScoresHome[period]} — ${summary.periodScoresAway[period]}',
-            ),
-        ],
-      ),
+      body: GameCenterView(data: data),
     );
   }
 }

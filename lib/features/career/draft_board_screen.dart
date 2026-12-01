@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:simulation_core/simulation_core.dart';
 
+import '../../theme/hardwood_command_theme.dart';
 import 'career_controller.dart';
 import 'career_player_profile_screen.dart';
 import 'rookie_signing_status.dart';
+import 'widgets/hardwood_components.dart';
 
 /// Live draft commands and public scouting, backed only by committed career state.
 class GmDraftBoardScreen extends StatefulWidget {
@@ -344,118 +346,267 @@ class _GmDraftBoardScreenState extends State<GmDraftBoardScreen>
     },
   );
 
+  /// Compact pill tag; [key] lands on the [Text] so tests can read it directly.
+  Widget _tag(String label, Color fg, Color bg, {Key? key}) {
+    final t = context.tokens;
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: t.space200, vertical: 3),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(t.radiusPill),
+      ),
+      child: Text(
+        label,
+        key: key,
+        style: TextStyle(
+          color: fg,
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.4,
+        ),
+      ),
+    );
+  }
+
   Widget _buildStatus(
     GmCareer career,
     Map<String, PublicProspectScoutingView> prospects,
   ) {
-    final theme = Theme.of(context);
+    final t = context.tokens;
     final state = career.draftExecutionState;
     final pick = state.currentPick(career.draftOrder);
     final team = pick == null
         ? null
         : _findTeam(career, pick.currentOwnerTeamId);
+    final humanTurn = _isHumanTurn(career);
     final recovery = widget.controller.draftRecoveryRequired;
     final error = widget.controller.errorMessage ?? _localError;
     final status = recovery
         ? 'Reload required'
         : widget.controller.isLoading
-        ? (state.isInProgress && !_isHumanTurn(career)
+        ? (state.isInProgress && !humanTurn
               ? 'AI Drafting'
               : 'Saving / Loading Draft')
         : state.isCompleted
         ? 'Draft Complete'
         : state.isNotStarted
         ? 'Draft Not Started'
-        : _isHumanTurn(career)
+        : humanTurn
         ? 'Your Pick'
         : 'AI Drafting — paused';
+    final (statusFg, statusBg) = recovery
+        ? (t.statusDangerFg, t.statusDangerBg)
+        : state.isCompleted
+        ? (t.statusSuccessFg, t.statusSuccessBg)
+        : humanTurn
+        ? (t.accentPrimaryFg, t.accentPrimary)
+        : (t.accentSecondaryFg, t.accentSecondaryBg);
     final latest = state.selections.isEmpty ? null : state.selections.last;
     final latestProspect = latest == null
         ? null
         : prospects[latest.prospectId.value];
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+    final latestTeam = latest == null
+        ? null
+        : _findTeam(career, latest.selectingTeamId);
+    final muted = TextStyle(color: t.textSecondary, fontSize: 12.5);
+    return Container(
+      margin: EdgeInsets.only(bottom: t.space300),
+      padding: EdgeInsets.all(t.space400),
+      decoration: BoxDecoration(
+        color: t.bgSurface,
+        borderRadius: BorderRadius.circular(t.radiusLg),
+        border: Border.all(
+          color: humanTurn ? t.accentPrimary : t.borderSubtle,
+          width: humanTurn ? 2 : 1,
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            status,
-            key: const ValueKey('draft-status'),
-            style: theme.textTheme.titleMedium,
+          Row(
+            children: [
+              Icon(Icons.timer_outlined, size: 18, color: t.accentPrimary),
+              SizedBox(width: t.space100),
+              Expanded(
+                child: Text(
+                  career.userTeam.name,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: t.textMuted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.4,
+                  ),
+                ),
+              ),
+              SizedBox(width: t.space200),
+              Flexible(
+                child: _tag(
+                  status,
+                  statusFg,
+                  statusBg,
+                  key: const ValueKey('draft-status'),
+                ),
+              ),
+            ],
           ),
-          Text(career.userTeam.name, style: theme.textTheme.bodyMedium),
+          SizedBox(height: t.space300),
+          if (state.isInProgress)
+            Padding(
+              padding: EdgeInsets.only(bottom: t.space100),
+              child: Text(
+                'ON THE CLOCK',
+                style: TextStyle(
+                  color: t.accentPrimary,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.2,
+                ),
+              ),
+            ),
+          Row(
+            key: const ValueKey('draft-current-pick'),
+            children: [
+              if (state.isCompleted)
+                Icon(
+                  Icons.emoji_events_outlined,
+                  size: 40,
+                  color: t.accentPrimary,
+                )
+              else
+                FranchiseCrestBadge(abbreviation: team!.abbreviation, size: 48),
+              SizedBox(width: t.space300),
+              Expanded(
+                child: state.isCompleted
+                    ? Text(
+                        'Both rounds complete',
+                        style: TextStyle(
+                          color: t.textPrimary,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${team!.name} (${team.abbreviation})${humanTurn ? ' • YOUR PICK' : ''}',
+                            style: TextStyle(
+                              color: humanTurn
+                                  ? t.accentPrimary
+                                  : t.textPrimary,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          Text(
+                            'Round ${pick!.round} • Pick ${pick.pickInRound} • Overall #${pick.overallPick}',
+                            style: muted,
+                          ),
+                        ],
+                      ),
+              ),
+            ],
+          ),
+          SizedBox(height: t.space300),
           Text(
             '${state.completedSelectionsCount} / 60 selections committed',
             key: const ValueKey('draft-progress'),
-            style: theme.textTheme.bodySmall,
+            style: muted,
           ),
-          const SizedBox(height: 4),
-          Text(
-            state.isCompleted
-                ? 'Both rounds complete'
-                : 'Round ${pick!.round} • Pick ${pick.pickInRound} • Overall #${pick.overallPick}\n'
-                      '${team!.name} (${team.abbreviation})${_isHumanTurn(career) ? ' • YOUR PICK' : ''}',
-            key: const ValueKey('draft-current-pick'),
+          SizedBox(height: t.space100),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(t.radiusPill),
+            // Indeterminate while a save or AI run is in flight.
+            child: LinearProgressIndicator(
+              value: widget.controller.isLoading
+                  ? null
+                  : state.completedSelectionsCount / 60,
+              minHeight: 6,
+              backgroundColor: t.bgElevated,
+              valueColor: AlwaysStoppedAnimation<Color>(t.accentPrimary),
+            ),
           ),
           if (latest != null && latestProspect != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              'Latest committed: #${latest.overallPick} • '
-              '${_findTeam(career, latest.selectingTeamId).name} '
-              '(${_findTeam(career, latest.selectingTeamId).abbreviation})\n'
-              '${latestProspect.fullName} • ${latestProspect.position.shortName} • OVR ${latestProspect.overallRating}',
+            SizedBox(height: t.space300),
+            Container(
               key: const ValueKey('draft-latest-selection'),
-              style: theme.textTheme.bodySmall,
+              padding: EdgeInsets.all(t.space200),
+              decoration: BoxDecoration(
+                color: t.bgElevated,
+                borderRadius: BorderRadius.circular(t.radiusMd),
+              ),
+              child: Row(
+                children: [
+                  FranchiseCrestBadge(
+                    abbreviation: latestTeam!.abbreviation,
+                    size: 32,
+                  ),
+                  SizedBox(width: t.space200),
+                  Expanded(
+                    child: Text(
+                      'Latest committed: #${latest.overallPick} • '
+                      '${latestTeam.name} (${latestTeam.abbreviation})\n'
+                      '${latestProspect.fullName} • ${latestProspect.position.shortName} • OVR ${latestProspect.overallRating}',
+                      style: TextStyle(color: t.textPrimary, fontSize: 12.5),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
           if (state.isNotStarted) ...[
-            const SizedBox(height: 8),
-            Text(_ownedPicks(career)),
-            const Text('90 available prospects • 60 selections'),
-            FilledButton.icon(
+            SizedBox(height: t.space300),
+            Text(_ownedPicks(career), style: muted),
+            Text('90 available prospects • 60 selections', style: muted),
+            SizedBox(height: t.space300),
+            HardwoodPrimaryCta(
               key: const ValueKey('draft-start-button'),
+              label: 'Start Draft',
+              icon: Icons.play_arrow,
               onPressed: _blocked ? null : _startDraft,
-              icon: const Icon(Icons.play_arrow),
-              label: const Text('Start Draft'),
             ),
           ] else if (state.isInProgress) ...[
-            if (_isHumanTurn(career))
-              const Padding(
-                padding: EdgeInsets.only(top: 8),
+            if (humanTurn)
+              Padding(
+                padding: EdgeInsets.only(top: t.space300),
                 child: Text(
                   'Open Prospects, inspect a player, then choose Draft Player.',
+                  style: muted,
                 ),
               ),
-            OutlinedButton.icon(
+            SizedBox(height: t.space300),
+            HardwoodSecondaryButton(
               key: const ValueKey('draft-resume-button'),
+              label: 'Resume Draft',
+              icon: Icons.play_arrow,
               onPressed: _blocked ? null : _resumeDraft,
-              icon: const Icon(Icons.play_arrow),
-              label: const Text('Resume Draft'),
             ),
           ],
-          if (widget.controller.isLoading) const LinearProgressIndicator(),
           if (error != null || recovery) ...[
-            const SizedBox(height: 8),
+            SizedBox(height: t.space300),
             Text(
               error ??
                   'The last save may have committed. Reload before continuing.',
-              style: TextStyle(color: theme.colorScheme.error),
+              style: TextStyle(color: t.statusDanger),
             ),
             if (recovery)
-              const Text(
+              Text(
                 'Draft commands are blocked. Reload to reconcile saved selections; do not retry the pick.',
+                style: muted,
               ),
-            if (recovery || widget.controller.errorMessage != null)
-              OutlinedButton.icon(
+            if (recovery || widget.controller.errorMessage != null) ...[
+              SizedBox(height: t.space200),
+              HardwoodSecondaryButton(
                 key: const ValueKey('draft-reload-button'),
+                label: 'Reload Saved Career',
+                icon: Icons.refresh,
                 onPressed: _commandPending.value || widget.controller.isLoading
                     ? null
                     : _reloadCareer,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Reload Saved Career'),
               ),
+            ],
           ],
-          const Divider(),
         ],
       ),
     );
@@ -512,7 +663,7 @@ class _GmDraftBoardScreenState extends State<GmDraftBoardScreen>
     DraftPick pick,
     Map<String, PublicProspectScoutingView> prospects,
   ) {
-    final theme = Theme.of(context);
+    final t = context.tokens;
     final state = career.draftExecutionState;
     final own = pick.currentOwnerTeamId == career.userFranchiseId;
     final current =
@@ -524,26 +675,106 @@ class _GmDraftBoardScreenState extends State<GmDraftBoardScreen>
     final prospect = selection == null
         ? null
         : prospects[selection.prospectId.value];
+    final muted = TextStyle(color: t.textSecondary, fontSize: 12.5);
+    final body = Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: t.space300,
+        vertical: t.space200,
+      ),
+      child: Row(
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 40),
+            child: Text(
+              '#${pick.overallPick}',
+              style: TextStyle(
+                color: own ? t.accentPrimary : t.textPrimary,
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          SizedBox(width: t.space200),
+          FranchiseCrestBadge(abbreviation: team.abbreviation, size: 36),
+          SizedBox(width: t.space300),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${team.name} (${team.abbreviation})',
+                  style: TextStyle(
+                    color: t.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (own || current)
+                  Padding(
+                    padding: EdgeInsets.symmetric(vertical: t.space100),
+                    child: Wrap(
+                      spacing: t.space100,
+                      runSpacing: t.space100,
+                      children: [
+                        if (current)
+                          _tag(
+                            'ON THE CLOCK',
+                            t.accentSecondaryFg,
+                            t.accentSecondaryBg,
+                          ),
+                        if (own)
+                          _tag('YOUR PICK', t.accentPrimaryFg, t.accentPrimary),
+                      ],
+                    ),
+                  ),
+                Text(
+                  'Round ${pick.round} • Pick ${pick.pickInRound} • '
+                  '${pick.originalOwnerTeamId == pick.currentOwnerTeamId ? 'Original' : 'via ${_findTeam(career, pick.originalOwnerTeamId).abbreviation}'}',
+                  style: muted,
+                ),
+                Text(
+                  prospect == null
+                      ? 'Remaining selection'
+                      : '${prospect.fullName} • ${prospect.position.shortName}',
+                  style: prospect == null
+                      ? TextStyle(color: t.textMuted, fontSize: 12.5)
+                      : TextStyle(
+                          color: t.textPrimary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                ),
+              ],
+            ),
+          ),
+          if (prospect != null) ...[
+            SizedBox(width: t.space200),
+            OverallRatingBadge(overall: prospect.overallRating, compact: true),
+          ],
+        ],
+      ),
+    );
     return Card(
       key: ValueKey('draft-pick-${pick.overallPick}'),
-      color: own
-          ? theme.colorScheme.primaryContainer
-          : theme.colorScheme.surfaceContainerLow,
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        leading: Text(
-          '#${pick.overallPick}',
-          style: theme.textTheme.titleSmall,
+      color: own ? t.accentPrimaryTint : t.bgSurface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(t.radiusMd),
+        side: BorderSide(
+          color: own
+              ? t.accentPrimary
+              : current
+              ? t.accentSecondary
+              : t.borderSubtle,
+          width: own || current ? 1.5 : 1,
         ),
-        title: Text('${team.name} (${team.abbreviation})'),
-        subtitle: Text(
-          'Round ${pick.round} • Pick ${pick.pickInRound}'
-          '${own ? ' • YOUR PICK' : ''}${current ? ' • CURRENT PICK' : ''}\n'
-          '${pick.originalOwnerTeamId == pick.currentOwnerTeamId ? 'Original' : 'via ${_findTeam(career, pick.originalOwnerTeamId).abbreviation}'}\n'
-          '${prospect == null ? 'Remaining selection' : '${prospect.fullName} • ${prospect.position.shortName} • OVR ${prospect.overallRating}'}',
-        ),
-        onTap: prospect == null ? null : () => _showProspectDetails(prospect),
       ),
+      child: prospect == null
+          ? body
+          : AppPressable(
+              onPressed: () => _showProspectDetails(prospect),
+              borderRadius: BorderRadius.circular(t.radiusMd),
+              child: body,
+            ),
     );
   }
 
@@ -667,29 +898,85 @@ class _GmDraftBoardScreenState extends State<GmDraftBoardScreen>
   Widget _buildProspectCard(
     GmCareer career,
     PublicProspectScoutingView prospect,
-  ) => Card(
-    key: ValueKey('prospect-card-${prospect.projectedRank}'),
-    child: ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      leading: Text(
-        '#${prospect.projectedRank}',
-        style: Theme.of(context).textTheme.titleSmall,
+  ) {
+    final t = context.tokens;
+    final available = !career.draftExecutionState.isProspectSelected(
+      prospect.id,
+    );
+    return Card(
+      key: ValueKey('prospect-card-${prospect.projectedRank}'),
+      color: t.bgSurface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(t.radiusMd),
+        side: BorderSide(color: t.borderSubtle),
       ),
-      title: Text(prospect.fullName),
-      subtitle: Text(
-        '${prospect.position.shortName} • Age ${prospect.age} • OVR ${prospect.overallRating}\n'
-        'Est. POT: ${prospect.estimatedPotentialGrade} (${prospect.estimatedPotentialRange})\n'
-        '${_availability(career, prospect)}',
+      child: AppPressable(
+        onPressed: () => _showProspectDetails(prospect),
+        borderRadius: BorderRadius.circular(t.radiusMd),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            t.space300,
+            t.space200,
+            t.space100,
+            t.space200,
+          ),
+          child: Row(
+            children: [
+              _tag('#${prospect.projectedRank}', t.accentPrimary, t.bgElevated),
+              SizedBox(width: t.space300),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      prospect.fullName,
+                      style: TextStyle(
+                        color: t.textPrimary,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      '${prospect.position.shortName} • Age ${prospect.age}',
+                      style: TextStyle(color: t.textSecondary, fontSize: 12.5),
+                    ),
+                    SizedBox(height: t.space100),
+                    _tag(
+                      'Est. POT: ${prospect.estimatedPotentialGrade} (${prospect.estimatedPotentialRange})',
+                      t.accentSecondaryFg,
+                      t.accentSecondaryBg,
+                    ),
+                    SizedBox(height: t.space100),
+                    Text(
+                      _availability(career, prospect),
+                      style: TextStyle(
+                        color: available ? t.statusSuccess : t.textMuted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(width: t.space200),
+              OverallRatingBadge(
+                overall: prospect.overallRating,
+                compact: true,
+              ),
+              IconButton(
+                key: ValueKey('prospect-profile-${prospect.projectedRank}'),
+                tooltip: 'View Full Profile',
+                color: t.accentSecondary,
+                icon: const Icon(Icons.person_search_outlined),
+                onPressed: () => _openProspectProfile(career, prospect),
+              ),
+            ],
+          ),
+        ),
       ),
-      trailing: IconButton(
-        key: ValueKey('prospect-profile-${prospect.projectedRank}'),
-        tooltip: 'View Full Profile',
-        icon: const Icon(Icons.person_search_outlined),
-        onPressed: () => _openProspectProfile(career, prospect),
-      ),
-      onTap: () => _showProspectDetails(prospect),
-    ),
-  );
+    );
+  }
 
   void _openProspectProfile(
     GmCareer career,

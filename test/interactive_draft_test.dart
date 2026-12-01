@@ -7,6 +7,7 @@ import 'package:basketball_manager/features/career/career_home_screen.dart';
 import 'package:basketball_manager/features/career/career_storage.dart';
 import 'package:basketball_manager/features/career/draft_board_screen.dart';
 import 'package:basketball_manager/features/career/offseason_overview_screen.dart';
+import 'package:basketball_manager/features/career/widgets/hardwood_components.dart';
 import 'package:basketball_manager/features/season/season_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -473,7 +474,10 @@ void main() {
           expect(find.text('Retry'), findsNothing);
           final resume = find.byKey(const ValueKey('draft-resume-button'));
           if (resume.evaluate().isNotEmpty) {
-            expect(tester.widget<ButtonStyleButton>(resume).onPressed, isNull);
+            expect(
+              tester.widget<HardwoodSecondaryButton>(resume).onPressed,
+              isNull,
+            );
           }
           await _expectSelectedProspect(tester, choice);
           expect(storage.attempts, attempts);

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:simulation_core/simulation_core.dart';
 
 import 'career_controller.dart';
+import 'widgets/hardwood_components.dart';
 
 /// Read-only league market and acquisition summary.
 class GmLeagueMarketSummaryScreen extends StatelessWidget {
@@ -63,12 +64,31 @@ class GmLeagueMarketSummaryScreen extends StatelessWidget {
                   '${team.roster.standardCount} standard / '
                   '${team.roster.twoWayCount} two-way',
                 ),
-                subtitle: Text(
-                  'Cap payroll '
-                  '${career.finances.capPayrollFor(team.id, career.currentYear)} CU • '
-                  'Cash payroll '
-                  '${career.finances.cashPayrollFor(team.id, career.currentYear)} CU • '
-                  '${readiness.teams.firstWhere((row) => row.teamId == team.id).isReady ? 'Ready' : 'Below readiness'}',
+                subtitle: Text.rich(
+                  TextSpan(
+                    children: [
+                      const TextSpan(text: 'Cap payroll '),
+                      moneySpan(
+                        context,
+                        career.finances.capPayrollFor(
+                          team.id,
+                          career.currentYear,
+                        ),
+                      ),
+                      const TextSpan(text: ' • Cash payroll '),
+                      moneySpan(
+                        context,
+                        career.finances.cashPayrollFor(
+                          team.id,
+                          career.currentYear,
+                        ),
+                      ),
+                      TextSpan(
+                        text:
+                            ' • ${readiness.teams.firstWhere((row) => row.teamId == team.id).isReady ? 'Ready' : 'Below readiness'}',
+                      ),
+                    ],
+                  ),
                 ),
               ),
           ],

@@ -145,19 +145,20 @@ class _CareerStaffViewState extends State<CareerStaffView> {
 
   Widget _body(
     HardwoodCommandTokens t,
-    String text, {
+    Object text, {
     Key? key,
     Color? color,
-  }) => Text(
-    text,
+  }) => Text.rich(
+    text is InlineSpan ? text : TextSpan(text: text as String),
     key: key,
     style: TextStyle(color: color ?? t.textSecondary, fontSize: 12.5),
   );
 
+  /// [value] is a plain `String` or an [InlineSpan] (money via [moneySpan]).
   Widget _row(
     HardwoodCommandTokens t,
     String label,
-    String value, {
+    Object value, {
     Key? key,
     Color? valueColor,
   }) => Padding(
@@ -174,8 +175,8 @@ class _CareerStaffViewState extends State<CareerStaffView> {
         ),
         SizedBox(width: t.space200),
         Expanded(
-          child: Text(
-            value,
+          child: Text.rich(
+            value is InlineSpan ? value : TextSpan(text: value as String),
             textAlign: TextAlign.end,
             style: TextStyle(
               color: valueColor ?? t.textPrimary,
@@ -448,8 +449,14 @@ class _CareerStaffViewState extends State<CareerStaffView> {
             _row(
               t,
               'Annual salary',
-              '${CareerUiLabels.formatCu(commitment.annualCost)} · '
-                  '${CareerUiLabels.staffTier(commitment.tier)}',
+              TextSpan(
+                children: [
+                  moneySpan(context, commitment.annualCost),
+                  TextSpan(
+                    text: ' · ${CareerUiLabels.staffTier(commitment.tier)}',
+                  ),
+                ],
+              ),
             ),
           ],
           SizedBox(height: t.space300),
@@ -566,7 +573,7 @@ class _CareerStaffViewState extends State<CareerStaffView> {
                 _row(
                   t,
                   'Annual salary',
-                  CareerUiLabels.formatCu(commitment.annualCost),
+                  moneySpan(context, commitment.annualCost),
                 ),
               ],
               if (m.philosophy != null) ...[
@@ -603,45 +610,41 @@ class _CareerStaffViewState extends State<CareerStaffView> {
       children: [
         _label(t, 'OPERATING BUDGET'),
         SizedBox(height: t.space200),
-        _row(t, 'Operating budget', CareerUiLabels.formatCu(s.operatingBudget)),
+        _row(t, 'Operating budget', moneySpan(context, s.operatingBudget)),
         _row(
           t,
           'Operating commitments',
-          CareerUiLabels.formatCu(s.operatingCommitments),
+          moneySpan(context, s.operatingCommitments),
           key: const ValueKey('staff-budget-commitments'),
         ),
         _row(
           t,
           'Remaining operating budget',
-          CareerUiLabels.formatCu(s.remainingOperatingBudget),
+          moneySpan(context, s.remainingOperatingBudget),
           key: const ValueKey('staff-budget-remaining'),
           valueColor: s.remainingOperatingBudget < 0 ? t.statusDangerFg : null,
         ),
         Divider(color: t.borderSubtle, height: t.space400),
-        _row(
-          t,
-          '  Staff salaries',
-          CareerUiLabels.formatCu(s.activeStaffSalaries),
-        ),
+        _row(t, '  Staff salaries', moneySpan(context, s.activeStaffSalaries)),
         _row(
           t,
           '  Dismissed staff still payable',
-          CareerUiLabels.formatCu(s.dismissedStillPayable),
+          moneySpan(context, s.dismissedStillPayable),
           key: const ValueKey('staff-budget-dismissed'),
         ),
         _row(
           t,
           '  Facility maintenance',
-          CareerUiLabels.formatCu(s.facilityMaintenance),
+          moneySpan(context, s.facilityMaintenance),
         ),
         Divider(color: t.borderSubtle, height: t.space400),
         _row(
           t,
           'Projected end-of-season cash',
-          CareerUiLabels.formatCu(s.projectedCash),
+          moneySpan(context, s.projectedCash),
           key: const ValueKey('staff-budget-cash'),
         ),
-        _row(t, 'Player salary-cap room', CareerUiLabels.formatCu(s.capRoom)),
+        _row(t, 'Player salary-cap room', moneySpan(context, s.capRoom)),
         SizedBox(height: t.space200),
         _body(
           t,
@@ -715,8 +718,13 @@ class _CareerStaffViewState extends State<CareerStaffView> {
                   ),
                 ),
               ),
-              Text(
-                '${CareerUiLabels.formatCu(c.annualCost)}/yr',
+              Text.rich(
+                TextSpan(
+                  children: [
+                    moneySpan(context, c.annualCost),
+                    const TextSpan(text: '/yr'),
+                  ],
+                ),
                 style: TextStyle(
                   color: t.textPrimary,
                   fontWeight: FontWeight.w700,
@@ -774,9 +782,18 @@ class _CareerStaffViewState extends State<CareerStaffView> {
           else ...[
             _body(
               t,
-              'Standard-tier head coaches at a fixed '
-              '${CareerUiLabels.formatCu(StaffMarketService.headCoachAnnualSalary)}'
-              ' per year, 1–5 years. ${coach == null ? 'Hiring fills your vacancy.' : 'Hiring replaces your current coach, whose salary keeps being paid until it expires.'}',
+              TextSpan(
+                children: [
+                  const TextSpan(
+                    text: 'Standard-tier head coaches at a fixed ',
+                  ),
+                  moneySpan(context, StaffMarketService.headCoachAnnualSalary),
+                  TextSpan(
+                    text:
+                        ' per year, 1–5 years. ${coach == null ? 'Hiring fills your vacancy.' : 'Hiring replaces your current coach, whose salary keeps being paid until it expires.'}',
+                  ),
+                ],
+              ),
             ),
             SizedBox(height: t.space200),
             if (candidates.isEmpty) _body(t, 'No candidates available.'),
@@ -821,8 +838,16 @@ class _CareerStaffViewState extends State<CareerStaffView> {
                                   fontSize: 12,
                                 ),
                               ),
-                              Text(
-                                '${CareerUiLabels.formatCu(StaffMarketService.headCoachAnnualSalary)}/yr · Available',
+                              Text.rich(
+                                TextSpan(
+                                  children: [
+                                    moneySpan(
+                                      context,
+                                      StaffMarketService.headCoachAnnualSalary,
+                                    ),
+                                    const TextSpan(text: '/yr · Available'),
+                                  ],
+                                ),
                                 style: TextStyle(
                                   color: t.statusSuccessFg,
                                   fontSize: 11.5,
@@ -871,9 +896,8 @@ class _CareerStaffViewState extends State<CareerStaffView> {
     final team = before.userFranchiseId;
     final b = StaffFinanceSnapshot.of(before, team);
     final a = after == null ? null : StaffFinanceSnapshot.of(after, team);
-    String pair(int x, int? y) => y == null
-        ? CareerUiLabels.formatCu(x)
-        : '${CareerUiLabels.formatCu(x)} → ${CareerUiLabels.formatCu(y)}';
+    InlineSpan pair(int x, int? y) =>
+        y == null ? moneySpan(context, x) : moneyChangeSpan(context, x, y);
     return Column(
       key: const ValueKey('staff-preview-table'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -903,9 +927,17 @@ class _CareerStaffViewState extends State<CareerStaffView> {
         if (b.rosterReserve > 0)
           _body(
             t,
-            'Cash reserve kept for ${CareerUiLabels.formatCu(b.rosterReserve)} '
-            'of minimum-salary roster spots still to fill. The reserve does '
-            'not guarantee that free agents will sign.',
+            TextSpan(
+              children: [
+                const TextSpan(text: 'Cash reserve kept for '),
+                moneySpan(context, b.rosterReserve),
+                const TextSpan(
+                  text:
+                      ' of minimum-salary roster spots still to fill. The '
+                      'reserve does not guarantee that free agents will sign.',
+                ),
+              ],
+            ),
             color: t.textMuted,
           ),
       ],
@@ -1032,12 +1064,12 @@ class _CareerStaffViewState extends State<CareerStaffView> {
                     _row(
                       t,
                       'Annual salary (fixed)',
-                      CareerUiLabels.formatCu(salary),
+                      moneySpan(context, salary),
                     ),
                     _row(
                       t,
                       'Total contract value',
-                      CareerUiLabels.formatCu(salary * years),
+                      moneySpan(context, salary * years),
                       key: const ValueKey('staff-hire-total'),
                     ),
                     _row(
@@ -1150,11 +1182,21 @@ class _CareerStaffViewState extends State<CareerStaffView> {
                   SizedBox(height: t.space200),
                   _body(
                     t,
-                    'Extends the existing contract (from Year '
-                    '${commitment.startYear}) at the same '
-                    '${CareerUiLabels.formatCu(commitment.annualCost)} per '
-                    'year. Elapsed years still count toward the 5-year '
-                    'maximum.',
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text:
+                              'Extends the existing contract (from Year '
+                              '${commitment.startYear}) at the same ',
+                        ),
+                        moneySpan(context, commitment.annualCost),
+                        const TextSpan(
+                          text:
+                              ' per year. Elapsed years still count toward '
+                              'the 5-year maximum.',
+                        ),
+                      ],
+                    ),
                   ),
                   SizedBox(height: t.space300),
                   if (maxExtra >= 1) ...[
@@ -1176,7 +1218,7 @@ class _CareerStaffViewState extends State<CareerStaffView> {
                     _row(
                       t,
                       'Added contract value',
-                      CareerUiLabels.formatCu(commitment.annualCost * extra),
+                      moneySpan(context, commitment.annualCost * extra),
                     ),
                     _body(
                       t,
@@ -1239,11 +1281,21 @@ class _CareerStaffViewState extends State<CareerStaffView> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'Dismissal does not cancel the contract: '
-                  '${CareerUiLabels.formatCu(commitment.annualCost)} per year '
-                  'is still paid through Year $endYear. Your AUTO rotation '
-                  'uses the default plan until you hire a replacement.',
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      const TextSpan(
+                        text: 'Dismissal does not cancel the contract: ',
+                      ),
+                      moneySpan(context, commitment.annualCost),
+                      TextSpan(
+                        text:
+                            ' per year is still paid through Year $endYear. '
+                            'Your AUTO rotation uses the default plan until '
+                            'you hire a replacement.',
+                      ),
+                    ],
+                  ),
                 ),
                 SizedBox(height: t.space300),
                 _previewTable(t, career, preview.after),

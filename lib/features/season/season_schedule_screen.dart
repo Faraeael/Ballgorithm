@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:simulation_core/simulation_core.dart';
+import '../game/game_center_adapters.dart';
+import '../game/game_center_view.dart';
 
 class SeasonScheduleScreen extends StatelessWidget {
   const SeasonScheduleScreen({
@@ -18,13 +20,6 @@ class SeasonScheduleScreen extends StatelessWidget {
   String _teamAbbr(TeamId id) {
     for (final t in league.teams) {
       if (t.id == id) return t.abbreviation;
-    }
-    return id.value;
-  }
-
-  String _teamName(TeamId id) {
-    for (final t in league.teams) {
-      if (t.id == id) return t.name;
     }
     return id.value;
   }
@@ -182,118 +177,18 @@ class SeasonScheduleScreen extends StatelessWidget {
   }
 
   void _showBoxScore(BuildContext context, SeasonFixture fixture) {
-    final summary = fixture.summary!;
-    final homeName = _teamName(fixture.homeTeamId);
-    final awayName = _teamName(fixture.awayTeamId);
-
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) {
-        return DraggableScrollableSheet(
-          expand: false,
-          initialChildSize: 0.7,
-          maxChildSize: 0.9,
-          minChildSize: 0.4,
-          builder: (context, scrollController) {
-            return ListView(
-              controller: scrollController,
-              padding: const EdgeInsets.all(16.0),
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade400,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Round ${fixture.roundNumber} Result',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 18,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    Column(
-                      children: [
-                        Text(
-                          awayName,
-                          style: TextStyle(
-                            fontWeight: summary.awayScore > summary.homeScore
-                                ? FontWeight.bold
-                                : FontWeight.normal,
-                          ),
-                        ),
-                        Text(
-                          '${summary.awayScore}',
-                          style: const TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const Text('vs', style: TextStyle(fontSize: 16)),
-                    Column(
-                      children: [
-                        Text(
-                          homeName,
-                          style: TextStyle(
-                            fontWeight: summary.homeScore > summary.awayScore
-                                ? FontWeight.bold
-                                : FontWeight.normal,
-                          ),
-                        ),
-                        Text(
-                          '${summary.homeScore}',
-                          style: const TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                const Divider(),
-                const Text(
-                  'Top Scorers',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                ),
-                const SizedBox(height: 8),
-                for (final line
-                    in (summary.playerLines.values.toList()
-                          ..sort((a, b) => b.points.compareTo(a.points)))
-                        .take(6)) ...[
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        '${line.playerId} (${_teamAbbr(TeamId(line.teamId))}):',
-                      ),
-                      Text(
-                        '${line.points} pts (${line.fgm}/${line.fga} FG, ${line.threePm}/${line.threePa} 3PT)',
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                ],
-              ],
-            );
-          },
-        );
-      },
+    final data = GameCenterAdapters.seasonFixture(
+      fixture: fixture,
+      home: league.teams.firstWhere((team) => team.id == fixture.homeTeamId),
+      away: league.teams.firstWhere((team) => team.id == fixture.awayTeamId),
+    );
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: Text('Round ${fixture.roundNumber} Result')),
+          body: GameCenterView(data: data),
+        ),
+      ),
     );
   }
 }

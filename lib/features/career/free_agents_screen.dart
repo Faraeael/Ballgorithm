@@ -5,6 +5,7 @@ import 'career_controller.dart';
 import 'career_player_profile_screen.dart';
 import 'free_agent_offer_screen.dart';
 import 'league_market_summary_screen.dart';
+import 'widgets/hardwood_components.dart';
 
 enum _FreeAgentSort { overall, age, name }
 
@@ -296,10 +297,18 @@ class _MarketHeader extends StatelessWidget {
                 ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    '${_playerName(career, offer.playerId)} • '
-                    '${offer.category == RosterCategory.twoWay ? 'Two-way' : 'Standard'} '
-                    '${offer.durationYears}y • ${offer.firstYearSalary} CU',
+                  title: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text:
+                              '${_playerName(career, offer.playerId)} • '
+                              '${offer.category == RosterCategory.twoWay ? 'Two-way' : 'Standard'} '
+                              '${offer.durationYears}y • ',
+                        ),
+                        moneySpan(context, offer.firstYearSalary),
+                      ],
+                    ),
                   ),
                   trailing: market.isCollecting
                       ? TextButton(
@@ -455,10 +464,18 @@ class _FreeAgentCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 8),
-              Text(
-                'Est. market ${valuation.estimatedAnnualSalary} CU • '
-                'Preferred ${valuation.preferredDurationYears}y • '
-                '$remainingAttempts offer(s) remaining',
+              Text.rich(
+                TextSpan(
+                  children: [
+                    const TextSpan(text: 'Est. market '),
+                    moneySpan(context, valuation.estimatedAnnualSalary),
+                    TextSpan(
+                      text:
+                          ' • Preferred ${valuation.preferredDurationYears}y • '
+                          '$remainingAttempts offer(s) remaining',
+                    ),
+                  ],
+                ),
                 style: theme.textTheme.bodySmall,
               ),
               const SizedBox(height: 8),

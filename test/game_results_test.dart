@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:basketball_manager/features/game/game_result_view.dart';
 import 'package:basketball_manager/features/game/game_runner.dart';
 import 'package:basketball_manager/features/game/game_screen.dart';
 import 'package:basketball_manager/features/game/game_seed.dart';
@@ -216,6 +217,96 @@ void main() {
     expect(find.byKey(const ValueKey('result-overtime')), findsNothing);
   });
 
+  testWidgets('box score switches between away and home teams', (tester) async {
+    final controlled = _ControlledRunner();
+    await _pumpGame(tester, baseRequest, controlled.run);
+    controlled.pending.single.complete(base);
+    await tester.pump();
+
+    final homeKey = ValueKey('player-table-${base.homeTeamId.value}');
+    final awayKey = ValueKey('player-table-${base.awayTeamId.value}');
+    expect(find.byKey(homeKey), findsOneWidget);
+    expect(find.byKey(awayKey), findsOneWidget);
+
+    final awayButton = find.byKey(const ValueKey('box-score-team-away'));
+    await tester.ensureVisible(awayButton);
+    await tester.tap(awayButton);
+    await tester.pump();
+    expect(find.byKey(awayKey), findsOneWidget);
+    expect(find.byKey(homeKey), findsNothing);
+
+    final homeButton = find.byKey(const ValueKey('box-score-team-home'));
+    await tester.ensureVisible(homeButton);
+    await tester.tap(homeButton);
+    await tester.pump();
+    expect(find.byKey(homeKey), findsOneWidget);
+    expect(find.byKey(awayKey), findsNothing);
+  });
+
+  testWidgets('game stats navigation reaches team comparisons', (tester) async {
+    final controlled = _ControlledRunner();
+    await _pumpGame(tester, baseRequest, controlled.run);
+    controlled.pending.single.complete(base);
+    await tester.pump();
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    await tester.pump();
+
+    final navigation = find.byKey(const ValueKey('game-stat-nav-team-stats'));
+    await tester.tap(navigation);
+    await tester.pumpAndSettle();
+
+    final scrollable = find.descendant(
+      of: find.byKey(const ValueKey('game-success')),
+      matching: find.byType(Scrollable),
+    );
+    final position = tester.state<ScrollableState>(scrollable.first).position;
+    expect(
+      position.maxScrollExtent,
+      greaterThan(0),
+      reason: 'Game-result content has no vertical scroll extent.',
+    );
+    expect(position.pixels, greaterThan(0));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('large text keeps narrow player identities readable', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(2)),
+            child: Scaffold(
+              body: GameResultView(
+                request: baseRequest,
+                result: base,
+                seedCycleRepeated: false,
+                onReturnToLeague: () {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(
+      find.byKey(
+        ValueKey(
+          'player-name-${base.input.lineupFor(base.homeTeamId).playerIds.first}',
+        ),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('winner is the team with the higher score', (tester) async {
     final controlled = _ControlledRunner();
     await _pumpGame(tester, baseRequest, controlled.run);
@@ -385,6 +476,11 @@ void main() {
         findsNothing,
         reason: 'non-participants are hidden for ${team.id.value}',
       );
+      expect(
+        find.byKey(ValueKey('dnp-player-$nonParticipant')),
+        findsOneWidget,
+        reason: 'non-participant is clearly labeled DNP',
+      );
     }
   });
 
@@ -454,7 +550,7 @@ void main() {
             '${box.blocks}',
           );
           expect(
-            _text(tester, ValueKey('player-stat-$playerId-TOV')),
+            _text(tester, ValueKey('player-stat-$playerId-TO')),
             '${box.turnovers}',
           );
           expect(
@@ -625,7 +721,7 @@ void main() {
     },
   );
 
-  testWidgets('planned targets render separately from actual minutes', (
+  testWidgets('box score uses recorded minutes instead of target minutes', (
     tester,
   ) async {
     final home = league.teams[_homeIndex];
@@ -674,8 +770,8 @@ void main() {
     final target = plan.home.targetSeconds.entries.first;
     final actual = result.boxScore.players[target.key.value]!.secondsPlayed;
     expect(
-      _text(tester, ValueKey('player-stat-${target.key.value}-TGT')),
-      formatMinutes(target.value),
+      find.byKey(ValueKey('player-stat-${target.key.value}-TGT')),
+      findsNothing,
     );
     expect(
       _text(tester, ValueKey('player-stat-${target.key.value}-MIN')),

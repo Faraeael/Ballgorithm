@@ -2,8 +2,8 @@ import 'package:basketball_manager/app.dart';
 import 'package:basketball_manager/features/career/career_controller.dart';
 import 'package:basketball_manager/features/career/career_shell_scaffold.dart';
 import 'package:basketball_manager/features/career/career_storage.dart';
-import 'package:basketball_manager/features/career/career_ui_labels.dart';
 import 'package:basketball_manager/features/career/main_menu_screen.dart';
+import 'package:basketball_manager/features/career/widgets/hardwood_components.dart';
 import 'package:basketball_manager/features/season/franchise_select_screen.dart';
 import 'package:basketball_manager/features/season/season_storage.dart';
 import 'package:flutter/material.dart';
@@ -339,7 +339,7 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.textContaining(CareerUiLabels.formatCu(capRoom)),
+          find.textContaining(formatMoneyAmount(capRoom)),
           findsAtLeastNWidgets(1),
         );
       },

@@ -151,7 +151,9 @@ Future<void> _walkResults(
   // Scrolling is permitted inside the player tables only.
   expect(
     tester
-        .widget<ListView>(find.byKey(const ValueKey('game-success')))
+        .widget<SingleChildScrollView>(
+          find.byKey(const ValueKey('game-success')),
+        )
         .scrollDirection,
     Axis.vertical,
     reason: 'the results page scrolls vertically only',
@@ -287,16 +289,15 @@ Future<void> _verifyFrozenIdentityAtRightmost(
       );
       for (final metric in [
         'MIN',
-        'TGT',
         'PTS',
+        'REB',
+        'AST',
         'FG',
         '3PT',
         'FT',
-        'REB',
-        'AST',
         'STL',
         'BLK',
-        'TOV',
+        'TO',
         'PF',
       ]) {
         expect(

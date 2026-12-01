@@ -4,7 +4,6 @@ import 'package:simulation_core/simulation_core.dart';
 import '../../theme/hardwood_command_theme.dart';
 import 'career_controller.dart';
 import 'career_rotation_screen.dart';
-import 'career_ui_labels.dart';
 import 'draft_board_screen.dart';
 import 'free_agents_screen.dart';
 import 'offseason_clearance_screen.dart';
@@ -958,59 +957,93 @@ class CareerHomeScreen extends StatelessWidget {
     int projectedCash,
   ) {
     final positiveRoom = capRoom >= 0;
+    final capUse = (capPayroll / FinancialRules.salaryCap).clamp(0.0, 1.0);
+    final small = TextStyle(color: t.textSecondary, fontSize: 11.5);
     return Container(
+      key: const ValueKey('home-finance-card'),
       padding: EdgeInsets.all(t.space300),
       decoration: BoxDecoration(
         color: t.bgSurface,
         borderRadius: BorderRadius.circular(t.radiusMd),
         border: Border.all(color: t.borderSubtle),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            'FRANCHISE FINANCES',
-            style: TextStyle(
-              color: t.textSecondary,
-              fontSize: 10.5,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.6,
+      child: Builder(
+        builder: (context) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'FRANCHISE FINANCES',
+              style: TextStyle(
+                color: t.textSecondary,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.6,
+              ),
             ),
-          ),
-          SizedBox(height: t.space100),
-          Text(
-            positiveRoom ? 'Cap Room' : 'Over Cap',
-            style: TextStyle(
-              color: t.textMuted,
-              fontSize: 10.5,
-              fontWeight: FontWeight.w700,
+            SizedBox(height: t.space100),
+            Row(
+              children: [
+                Icon(
+                  positiveRoom ? Icons.check_circle : Icons.warning_amber,
+                  size: 14,
+                  color: positiveRoom ? t.statusSuccessFg : t.statusWarningFg,
+                ),
+                SizedBox(width: t.space100),
+                Text(
+                  positiveRoom ? 'Cap Room' : 'Over Cap',
+                  style: TextStyle(
+                    color: t.textMuted,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ),
-          ),
-          Text(
-            '${positiveRoom ? '+' : ''}${CareerUiLabels.formatCu(capRoom)}',
-            style: TextStyle(
-              color: positiveRoom ? t.statusSuccessFg : t.statusWarningFg,
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
+            MoneyAmount(
+              capRoom,
+              signed: true,
+              style: TextStyle(
+                color: positiveRoom ? t.statusSuccessFg : t.statusWarningFg,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+              ),
             ),
-          ),
-          SizedBox(height: t.space100),
-          Text(
-            'Payroll: ${CareerUiLabels.formatCu(capPayroll)} / 41,000',
-            style: TextStyle(color: t.textSecondary, fontSize: 11.5),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            'Cash: ${CareerUiLabels.formatCu(cash)}',
-            style: TextStyle(color: t.textSecondary, fontSize: 11.5),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            'Projected Cash: ${CareerUiLabels.formatCu(projectedCash)}',
-            style: TextStyle(color: t.textSecondary, fontSize: 11.5),
-          ),
-        ],
+            SizedBox(height: t.space200),
+            Semantics(
+              label:
+                  'Payroll uses ${(capUse * 100).round()} percent of the salary cap',
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(t.radiusPill),
+                child: LinearProgressIndicator(
+                  value: capUse,
+                  minHeight: 6,
+                  backgroundColor: t.bgElevated,
+                  color: positiveRoom ? t.accentPrimary : t.statusWarning,
+                ),
+              ),
+            ),
+            SizedBox(height: t.space100),
+            Text.rich(
+              TextSpan(
+                style: small,
+                children: [
+                  const TextSpan(text: 'Payroll '),
+                  moneySpan(context, capPayroll, style: small),
+                  const TextSpan(text: ' of '),
+                  moneySpan(context, FinancialRules.salaryCap, style: small),
+                ],
+              ),
+            ),
+            const SizedBox(height: 2),
+            MoneyLine(label: 'Cash', amount: cash, style: small),
+            MoneyLine(
+              label: 'Year-end projection',
+              amount: projectedCash,
+              style: small,
+            ),
+          ],
+        ),
       ),
     );
   }

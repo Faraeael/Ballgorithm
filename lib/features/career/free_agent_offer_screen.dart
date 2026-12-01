@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:simulation_core/simulation_core.dart';
 
+import '../../theme/hardwood_command_theme.dart';
 import 'career_controller.dart';
+import 'widgets/hardwood_components.dart';
 
 const _market = FreeAgentMarketValueService();
 
@@ -113,10 +115,18 @@ class _GmFreeAgentOfferScreenState extends State<GmFreeAgentOfferScreen> {
                       'Preferred duration: '
                       '${valuation.preferredDurationYears} years',
                     ),
-                    Text(
-                      'Estimated market: '
-                      '${valuation.estimatedAnnualSalary} CU/year. '
-                      'This is guidance, not a guaranteed acceptance.',
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          const TextSpan(text: 'Estimated market: '),
+                          moneySpan(context, valuation.estimatedAnnualSalary),
+                          const TextSpan(
+                            text:
+                                '/year. This is guidance, not a guaranteed '
+                                'acceptance.',
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -169,18 +179,31 @@ class _GmFreeAgentOfferScreenState extends State<GmFreeAgentOfferScreen> {
               ],
             ),
             const SizedBox(height: 12),
-            Text('First-year salary (CU)', style: _sectionStyle(context)),
+            Text('First-year salary', style: _sectionStyle(context)),
             if (_category == RosterCategory.twoWay)
-              const Text('Two-way salary is fixed at 250 CU.')
+              Text.rich(
+                TextSpan(
+                  children: [
+                    const TextSpan(text: 'Two-way salary is fixed at '),
+                    moneySpan(context, 250),
+                    const TextSpan(text: '.'),
+                  ],
+                ),
+              )
             else
               TextField(
                 key: const ValueKey('offer-salary'),
                 controller: _salaryController,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  border: const OutlineInputBorder(),
                   hintText: '400–8000',
+                  prefixIcon: Icon(
+                    Icons.monetization_on,
+                    color: context.tokens.accentPrimary,
+                    semanticLabel: 'Credit Units',
+                  ),
                 ),
                 onChanged: (_) => setState(() {}),
               ),
@@ -189,18 +212,21 @@ class _GmFreeAgentOfferScreenState extends State<GmFreeAgentOfferScreen> {
               label: 'Annual schedule',
               value: _schedule.map((salary) => '$salary').join(' / '),
             ),
-            _PreviewRow(label: 'Standard cap room', value: '$capRoom CU'),
+            _PreviewRow(
+              label: 'Standard cap room',
+              value: moneySpan(context, capRoom),
+            ),
             _PreviewRow(
               label: 'Proposed cap payroll',
-              value: '$proposedCap CU',
+              value: moneySpan(context, proposedCap),
             ),
             _PreviewRow(
               label: 'Proposed cash payroll',
-              value: '$proposedCash CU',
+              value: moneySpan(context, proposedCash),
             ),
             _PreviewRow(
               label: 'Projected season-end cash',
-              value: '$projectedCash CU',
+              value: moneySpan(context, projectedCash),
             ),
             _PreviewRow(
               label: 'Roster',
@@ -273,17 +299,33 @@ class _GmFreeAgentOfferScreenState extends State<GmFreeAgentOfferScreen> {
       builder: (context) => AlertDialog(
         title: const Text('Contract Offer'),
         content: SingleChildScrollView(
-          child: Text(
-            'Player: ${view.fullName}\n'
-            'Category: ${_category == RosterCategory.twoWay ? 'Two-way' : 'Standard'}\n'
-            'Duration: $_durationYears year(s)\n'
-            'Schedule: ${schedule.map((salary) => '$salary CU').join(' / ')}\n\n'
-            'Current cap room: $capRoom CU\n'
-            'Projected season-end cash: $projected CU\n'
-            'Formal attempts remaining: '
-            '${career.freeAgentOffers.remainingAttempts(teamId: career.userFranchiseId, playerId: widget.freeAgentId, seasonYear: career.currentYear)}\n\n'
-            'AI franchises will compete for the same available players '
-            'before this offer is resolved.',
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text:
+                      'Player: ${view.fullName}\n'
+                      'Category: ${_category == RosterCategory.twoWay ? 'Two-way' : 'Standard'}\n'
+                      'Duration: $_durationYears year(s)\n'
+                      'Schedule: ',
+                ),
+                for (var i = 0; i < schedule.length; i++) ...[
+                  if (i > 0) const TextSpan(text: ' / '),
+                  moneySpan(context, schedule[i]),
+                ],
+                const TextSpan(text: '\n\nCurrent cap room: '),
+                moneySpan(context, capRoom),
+                const TextSpan(text: '\nProjected season-end cash: '),
+                moneySpan(context, projected),
+                TextSpan(
+                  text:
+                      '\nFormal attempts remaining: '
+                      '${career.freeAgentOffers.remainingAttempts(teamId: career.userFranchiseId, playerId: widget.freeAgentId, seasonYear: career.currentYear)}\n\n'
+                      'AI franchises will compete for the same available players '
+                      'before this offer is resolved.',
+                ),
+              ],
+            ),
           ),
         ),
         actions: [
@@ -346,7 +388,9 @@ class _PreviewRow extends StatelessWidget {
   const _PreviewRow({super.key, required this.label, required this.value});
 
   final String label;
-  final String value;
+
+  /// Plain `String` or an [InlineSpan] (money via [moneySpan]).
+  final Object value;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -357,8 +401,11 @@ class _PreviewRow extends StatelessWidget {
         Expanded(child: Text(label)),
         const SizedBox(width: 8),
         Flexible(
-          child: Text(
-            value,
+          child: Text.rich(
+            switch (value) {
+              final InlineSpan span => span,
+              final other => TextSpan(text: other as String),
+            },
             textAlign: TextAlign.right,
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),

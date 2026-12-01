@@ -2,6 +2,7 @@ import 'package:basketball_manager/features/career/career_controller.dart';
 import 'package:basketball_manager/features/career/career_market_tab.dart';
 import 'package:basketball_manager/features/career/career_storage.dart';
 import 'package:basketball_manager/features/career/career_trade_screen.dart';
+import 'package:basketball_manager/features/career/widgets/hardwood_components.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simulation_core/simulation_core.dart';
@@ -361,31 +362,63 @@ Future<void> _confirmPlayerOffer(WidgetTester tester) async {
   await _tapVisible(tester, find.widgetWithText(FilledButton, 'Confirm trade'));
 }
 
-void _expectFinancePreview(TradeOfferQuote quote) {
-  for (final preview in quote.teamPreviews.values) {
-    expect(
-      find.text(
-        'Cap payroll: ${preview.capPayrollBefore} → ${preview.capPayrollAfter} CU',
+String _lineText(WidgetTester tester, String key) => tester
+    .widget<Text>(
+      find.descendant(
+        of: find.byKey(ValueKey(key)),
+        matching: find.byType(Text),
       ),
-      findsWidgets,
+    )
+    .textSpan!
+    .toPlainText();
+
+/// Expands each team's details and checks every amount, with the money icon
+/// replacing the old "CU" suffix.
+Future<void> _expectFinancePreview(
+  WidgetTester tester,
+  TradeOfferQuote quote,
+) async {
+  for (final entry in quote.teamPreviews.entries) {
+    final id = entry.key.value;
+    final preview = entry.value;
+    final details = find.byKey(ValueKey('trade-finance-$id-details'));
+    await tester.scrollUntilVisible(
+      details,
+      200,
+      scrollable: find.byType(Scrollable).first,
     );
-    expect(
-      find.text(
-        'Cash payroll (including guarantees): ${preview.cashPayrollBefore} → ${preview.cashPayrollAfter} CU',
-      ),
-      findsWidgets,
+    await _tapVisible(tester, details);
+    void expectLine(String name, String label, int before, int after) {
+      final text = _lineText(tester, 'trade-finance-$id-$name');
+      expect(text, contains(label));
+      expect(text, contains(formatMoneyAmount(before)));
+      expect(text, contains(formatMoneyAmount(after)));
+      expect(text, isNot(contains('CU')));
+    }
+
+    expectLine(
+      'cap-payroll',
+      'Cap payroll:',
+      preview.capPayrollBefore,
+      preview.capPayrollAfter,
     );
-    expect(
-      find.text(
-        'Projected cash after debt: ${preview.projectedCashAfterDebtBefore} → ${preview.projectedCashAfterDebtAfter} CU',
-      ),
-      findsWidgets,
+    expectLine(
+      'cash-payroll',
+      'Cash payroll (including guarantees):',
+      preview.cashPayrollBefore,
+      preview.cashPayrollAfter,
     );
-    expect(
-      find.text(
-        'Minimum roster reserve: ${preview.minimumRosterReserveBefore} → ${preview.minimumRosterReserveAfter} CU',
-      ),
-      findsWidgets,
+    expectLine(
+      'projected-cash',
+      'Projected cash after debt:',
+      preview.projectedCashAfterDebtBefore,
+      preview.projectedCashAfterDebtAfter,
+    );
+    expectLine(
+      'roster-reserve',
+      'Minimum roster reserve:',
+      preview.minimumRosterReserveBefore,
+      preview.minimumRosterReserveAfter,
     );
   }
 }
@@ -505,7 +538,7 @@ void main() {
         await tester.pumpAndSettle();
         await _composePlayerOffer(tester, before, offer);
         expect(find.textContaining('Legal trade, accepted'), findsOneWidget);
-        _expectFinancePreview(quote);
+        await _expectFinancePreview(tester, quote);
         expect(
           GmCareerCodec.encode(controller.career!),
           GmCareerCodec.encode(before),
@@ -629,7 +662,7 @@ void main() {
         expect(find.textContaining(reason), findsOneWidget);
       }
       if (status == TradeOfferStatus.legalRejected) {
-        _expectFinancePreview(quote);
+        await _expectFinancePreview(tester, quote);
       }
       expect(find.byKey(const ValueKey('trade-confirm')), findsNothing);
       expect(GmCareerCodec.encode(controller.career!), saved);
