@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:simulation_core/simulation_core.dart';
+import 'package:simulation_core/src/career/trade_service.dart';
 import 'package:test/test.dart';
 
 Map<String, dynamic> _copyJson(Map<String, dynamic> value) =>
@@ -170,14 +171,31 @@ void main() {
     'current ownership controls commands and rights, not original entitlement',
     () {
       final aiOwner = initial.draftOrder.pickAt(2).currentOwnerTeamId;
-      final orderJson = _copyJson(initial.draftOrder.toJson());
-      final picks = orderJson['picks'] as List<dynamic>;
-      (picks[0] as Map<String, dynamic>)['currentOwnerTeamId'] = aiOwner.value;
-      (picks[1] as Map<String, dynamic>)['currentOwnerTeamId'] =
-          initial.userFranchiseId.value;
-      final traded = service.startDraft(
-        initial.copyWith(draftOrder: DraftOrder.fromJson(orderJson)),
+      final swapped = PlayerTradeService.buildCandidate(
+        initial,
+        PlayerTradeProposal(
+          careerId: initial.id,
+          seasonYear: initial.currentYear,
+          expectedTradeCount: initial.tradeHistory.length,
+          firstTeam: initial.userFranchiseId,
+          secondTeam: aiOwner,
+          picksFromFirst: [
+            (
+              draftYear: initial.currentYear,
+              overallPick: 1,
+              expectedOwner: initial.userFranchiseId,
+            ),
+          ],
+          picksFromSecond: [
+            (
+              draftYear: initial.currentYear,
+              overallPick: 2,
+              expectedOwner: aiOwner,
+            ),
+          ],
+        ),
       );
+      final traded = service.startDraft(swapped);
       expect(
         () => service.makeHumanSelection(
           career: traded,

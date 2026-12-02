@@ -9,6 +9,7 @@ import '../models/draft_order.dart';
 import '../models/draft_pick.dart';
 import '../models/draft_rights.dart';
 import '../models/free_agent_acquisition.dart';
+import '../models/future_draft_pick_inventory.dart';
 import '../models/ids.dart';
 import '../models/league.dart';
 import '../models/player.dart';
@@ -37,6 +38,12 @@ typedef DraftRightsTradeAsset = ({
   int overallPick,
   TeamId expectedOwner,
 });
+typedef FutureDraftPickTradeAsset = ({
+  int draftYear,
+  int round,
+  TeamId originalOwner,
+  TeamId expectedOwner,
+});
 
 final class PlayerTradeProposal {
   PlayerTradeProposal({
@@ -51,12 +58,16 @@ final class PlayerTradeProposal {
     Iterable<DraftPickTradeAsset> picksFromSecond = const [],
     Iterable<DraftRightsTradeAsset> rightsFromFirst = const [],
     Iterable<DraftRightsTradeAsset> rightsFromSecond = const [],
+    Iterable<FutureDraftPickTradeAsset> futurePicksFromFirst = const [],
+    Iterable<FutureDraftPickTradeAsset> futurePicksFromSecond = const [],
   }) : fromFirst = _players(fromFirst),
        fromSecond = _players(fromSecond),
        picksFromFirst = _picks(picksFromFirst),
        picksFromSecond = _picks(picksFromSecond),
        rightsFromFirst = _rights(rightsFromFirst),
-       rightsFromSecond = _rights(rightsFromSecond);
+       rightsFromSecond = _rights(rightsFromSecond),
+       futurePicksFromFirst = _futurePicks(futurePicksFromFirst),
+       futurePicksFromSecond = _futurePicks(futurePicksFromSecond);
 
   final String careerId;
   final int seasonYear;
@@ -69,6 +80,8 @@ final class PlayerTradeProposal {
   final List<DraftPickTradeAsset> picksFromSecond;
   final List<DraftRightsTradeAsset> rightsFromFirst;
   final List<DraftRightsTradeAsset> rightsFromSecond;
+  final List<FutureDraftPickTradeAsset> futurePicksFromFirst;
+  final List<FutureDraftPickTradeAsset> futurePicksFromSecond;
 
   bool get isEmpty =>
       fromFirst.isEmpty &&
@@ -76,7 +89,9 @@ final class PlayerTradeProposal {
       picksFromFirst.isEmpty &&
       picksFromSecond.isEmpty &&
       rightsFromFirst.isEmpty &&
-      rightsFromSecond.isEmpty;
+      rightsFromSecond.isEmpty &&
+      futurePicksFromFirst.isEmpty &&
+      futurePicksFromSecond.isEmpty;
 
   static List<PlayerTradeAsset> _players(Iterable<PlayerTradeAsset> values) =>
       List.unmodifiable(
@@ -94,6 +109,20 @@ final class PlayerTradeProposal {
     values.toList()
       ..sort((a, b) => a.prospectId.value.compareTo(b.prospectId.value)),
   );
+  static List<FutureDraftPickTradeAsset> _futurePicks(
+    Iterable<FutureDraftPickTradeAsset> values,
+  ) => List.unmodifiable(
+    values.toList()..sort((a, b) {
+      final byYear = a.draftYear.compareTo(b.draftYear);
+      if (byYear != 0) return byYear;
+      final byRound = a.round.compareTo(b.round);
+      if (byRound != 0) return byRound;
+      final byOrigin = a.originalOwner.value.compareTo(b.originalOwner.value);
+      return byOrigin != 0
+          ? byOrigin
+          : a.expectedOwner.value.compareTo(b.expectedOwner.value);
+    }),
+  );
 }
 
 enum PlayerTradeRejection {
@@ -106,6 +135,7 @@ enum PlayerTradeRejection {
   staleOwnership,
   staleContract,
   alreadyTraded,
+  stepienRule,
   rosterLimit,
   capPayroll,
   futureCapPayroll,
@@ -179,22 +209,30 @@ abstract final class PlayerTradeService {
       List<PlayerTradeAsset> players,
       List<DraftPickTradeAsset> picks,
       List<DraftRightsTradeAsset> rights,
-    ) => players.isNotEmpty || picks.isNotEmpty || rights.isNotEmpty;
+      List<FutureDraftPickTradeAsset> futurePicks,
+    ) =>
+        players.isNotEmpty ||
+        picks.isNotEmpty ||
+        rights.isNotEmpty ||
+        futurePicks.isNotEmpty;
     if (!hasAssets(
           proposal.fromFirst,
           proposal.picksFromFirst,
           proposal.rightsFromFirst,
+          proposal.futurePicksFromFirst,
         ) ||
         !hasAssets(
           proposal.fromSecond,
           proposal.picksFromSecond,
           proposal.rightsFromSecond,
+          proposal.futurePicksFromSecond,
         )) {
       throw const PlayerTradeRejected(PlayerTradeRejection.emptySide);
     }
     final ids = <PlayerId>{};
     final contractIds = <String>{};
     final assetKeys = <String>{};
+    final logicalPickKeys = <String>{};
     for (final asset in [...proposal.fromFirst, ...proposal.fromSecond]) {
       if (!ids.add(asset.playerId) ||
           !contractIds.add(asset.contractId) ||
@@ -212,6 +250,34 @@ abstract final class PlayerTradeService {
       if (!assetKeys.add('pick:${asset.draftYear}:${asset.overallPick}')) {
         throw const PlayerTradeRejected(PlayerTradeRejection.duplicateAsset);
       }
+      if (asset.draftYear == career.currentYear &&
+          asset.overallPick >= 1 &&
+          asset.overallPick <= career.draftOrder.totalPicks) {
+        final pick = career.draftOrder.pickAt(asset.overallPick);
+        final logicalId =
+            'logicalPick:${asset.draftYear}:r${pick.round}:${pick.originalOwnerTeamId.value}';
+        if (!logicalPickKeys.add(logicalId)) {
+          throw PlayerTradeRejected(
+            PlayerTradeRejection.duplicateAsset,
+            detail: logicalId,
+          );
+        }
+      }
+    }
+    for (final asset in [
+      ...proposal.futurePicksFromFirst,
+      ...proposal.futurePicksFromSecond,
+    ]) {
+      final canonicalKey =
+          'futurePick:${asset.draftYear}:r${asset.round}:${asset.originalOwner.value}';
+      final logicalId =
+          'logicalPick:${asset.draftYear}:r${asset.round}:${asset.originalOwner.value}';
+      if (!assetKeys.add(canonicalKey) || !logicalPickKeys.add(logicalId)) {
+        throw PlayerTradeRejected(
+          PlayerTradeRejection.duplicateAsset,
+          detail: logicalId,
+        );
+      }
     }
     for (final asset in [
       ...proposal.rightsFromFirst,
@@ -227,16 +293,25 @@ abstract final class PlayerTradeService {
         );
       }
     }
-    final previousKeys = {
-      for (final record in career.tradeHistory)
-        if (record.seasonYear == career.currentYear)
-          for (final a in record.assets) a.canonicalKey,
-    };
-    if (assetKeys.any(previousKeys.contains)) {
+    final previousKeys = <String>{};
+    final previousLogicalIds = <String>{};
+    for (final record in career.tradeHistory) {
+      if (record.seasonYear != career.currentYear) continue;
+      for (final a in record.assets) {
+        previousKeys.add(a.canonicalKey);
+        if (a.logicalPickId != null) {
+          previousLogicalIds.add(a.logicalPickId!);
+        }
+      }
+    }
+    if (assetKeys.any(previousKeys.contains) ||
+        logicalPickKeys.any(previousLogicalIds.contains)) {
       throw const PlayerTradeRejected(PlayerTradeRejection.alreadyTraded);
     }
     final pickMoves = <int, TeamId>{};
     final rightsMoves = <String, TeamId>{};
+    final futurePickMoves =
+        <({String logicalId, TeamId fromTeamId, TeamId toTeamId})>[];
     final moves = <String, _Move>{};
     void resolve(Team from, Team to, List<PlayerTradeAsset> assets) {
       for (final asset in assets) {
@@ -344,10 +419,56 @@ abstract final class PlayerTradeService {
       }
     }
 
+    void resolveFuturePicks(
+      Team from,
+      Team to,
+      List<FutureDraftPickTradeAsset> assets,
+    ) {
+      for (final asset in assets) {
+        final logicalId =
+            'logicalPick:${asset.draftYear}:r${asset.round}:${asset.originalOwner.value}';
+        if (asset.draftYear <= career.currentYear ||
+            (asset.round != 1 && asset.round != 2)) {
+          throw PlayerTradeRejected(
+            PlayerTradeRejection.unavailableAsset,
+            teamId: from.id,
+            detail: logicalId,
+          );
+        }
+        final existing = career.futureDraftPicks.pickFor(
+          draftYear: asset.draftYear,
+          round: asset.round,
+          originalOwnerTeamId: asset.originalOwner,
+        );
+        if (existing == null) {
+          throw PlayerTradeRejected(
+            PlayerTradeRejection.unavailableAsset,
+            teamId: from.id,
+            detail: logicalId,
+          );
+        }
+        if (existing.currentOwnerTeamId != asset.expectedOwner ||
+            existing.currentOwnerTeamId != from.id) {
+          throw PlayerTradeRejected(
+            PlayerTradeRejection.staleOwnership,
+            teamId: from.id,
+            detail: logicalId,
+          );
+        }
+        futurePickMoves.add((
+          logicalId: logicalId,
+          fromTeamId: from.id,
+          toTeamId: to.id,
+        ));
+      }
+    }
+
     resolvePicks(first, second, proposal.picksFromFirst);
     resolvePicks(second, first, proposal.picksFromSecond);
     resolveRights(first, second, proposal.rightsFromFirst);
     resolveRights(second, first, proposal.rightsFromSecond);
+    resolveFuturePicks(first, second, proposal.futurePicksFromFirst);
+    resolveFuturePicks(second, first, proposal.futurePicksFromSecond);
     final nextDraftOrder = pickMoves.isEmpty
         ? career.draftOrder
         : DraftOrder(
@@ -363,6 +484,16 @@ abstract final class PlayerTradeService {
                 ),
             ],
           );
+    final nextFutureDraftPicks = futurePickMoves.isEmpty
+        ? career.futureDraftPicks
+        : career.futureDraftPicks.transferBatch(futurePickMoves);
+    _validateStepienRule(
+      career: career,
+      firstTeam: first.id,
+      secondTeam: second.id,
+      nextDraftOrder: nextDraftOrder,
+      nextFutureDraftPicks: nextFutureDraftPicks,
+    );
     final nextDraftState = rightsMoves.isEmpty
         ? career.draftExecutionState
         : DraftExecutionState(
@@ -559,6 +690,22 @@ abstract final class PlayerTradeService {
             from: second.id,
             to: first.id,
           ),
+        for (final asset in proposal.futurePicksFromFirst)
+          TradeAssetTransfer.futurePick(
+            draftYear: asset.draftYear,
+            round: asset.round,
+            originalOwner: asset.originalOwner,
+            from: first.id,
+            to: second.id,
+          ),
+        for (final asset in proposal.futurePicksFromSecond)
+          TradeAssetTransfer.futurePick(
+            draftYear: asset.draftYear,
+            round: asset.round,
+            originalOwner: asset.originalOwner,
+            from: second.id,
+            to: first.id,
+          ),
       ],
       firstTeamImpact: (
         capPayrollDelta:
@@ -577,6 +724,7 @@ abstract final class PlayerTradeService {
         draftOrder: nextDraftOrder,
         draftExecutionState: nextDraftState,
         careerDraftRights: nextCareerRights,
+        futureDraftPicks: nextFutureDraftPicks,
       );
     } on FormatException catch (error) {
       throw PlayerTradeRejected(
@@ -588,6 +736,60 @@ abstract final class PlayerTradeService {
         PlayerTradeRejection.invalidCareer,
         detail: error,
       );
+    }
+  }
+
+  /// Validates Ballgorithm's simplified NBA-inspired forward-looking Stepien Rule
+  /// (not full NBA CBA compliance; swaps, protections, and 3-team deals are excluded).
+  ///
+  /// Both participating franchises must hold at least one Round 1 draft pick
+  /// (original or acquired) in every adjacent pair of drafts across the active
+  /// 4-draft horizon after applying the complete transaction atomically.
+  static void _validateStepienRule({
+    required GmCareer career,
+    required TeamId firstTeam,
+    required TeamId secondTeam,
+    required DraftOrder nextDraftOrder,
+    required FutureDraftPickInventory nextFutureDraftPicks,
+  }) {
+    final isCompleted = career.draftExecutionState.isCompleted;
+    final horizonYears = isCompleted
+        ? [
+            for (var offset = 1; offset <= 4; offset++)
+              career.currentYear + offset,
+          ]
+        : [
+            for (var offset = 0; offset <= 3; offset++)
+              career.currentYear + offset,
+          ];
+
+    int round1Count(TeamId teamId, int draftYear) {
+      if (!isCompleted && draftYear == career.currentYear) {
+        return nextDraftOrder.round1Picks
+            .where((pick) => pick.currentOwnerTeamId == teamId)
+            .length;
+      }
+      return nextFutureDraftPicks
+          .forDraftYear(draftYear)
+          .where((pick) => pick.round == 1 && pick.currentOwnerTeamId == teamId)
+          .length;
+    }
+
+    for (final teamId in [firstTeam, secondTeam]) {
+      for (var i = 0; i < horizonYears.length - 1; i++) {
+        final firstYear = horizonYears[i];
+        final secondYear = horizonYears[i + 1];
+        if (round1Count(teamId, firstYear) == 0 &&
+            round1Count(teamId, secondYear) == 0) {
+          throw PlayerTradeRejected(
+            PlayerTradeRejection.stepienRule,
+            teamId: teamId,
+            detail:
+                'Cannot hold zero first-round picks in consecutive drafts '
+                '$firstYear and $secondYear',
+          );
+        }
+      }
     }
   }
 

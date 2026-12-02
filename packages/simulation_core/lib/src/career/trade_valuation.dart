@@ -49,6 +49,12 @@ abstract final class TradeValuationService {
     PlayerTradeProposal proposal,
     GmCareer after,
   ) {
+    if (proposal.futurePicksFromFirst.isNotEmpty ||
+        proposal.futurePicksFromSecond.isNotEmpty) {
+      throw UnsupportedError(
+        'Future-pick trade valuation requires TradeValuation v2 (ALPHA-02B-T04)',
+      );
+    }
     final aiId = proposal.firstTeam == before.userFranchiseId
         ? proposal.secondTeam
         : proposal.firstTeam;

@@ -319,13 +319,31 @@ void main() {
         expect(copied.futureDraftPicks, equals(migratedV29.futureDraftPicks));
 
         // Production v31 encode -> decode preserves transferred ownership losslessly.
-        final transferredInventory = migratedV29.futureDraftPicks.transferPick(
-          logicalId: 'logicalPick:2:r1:team-1',
-          fromTeamId: const TeamId('team-1'),
-          toTeamId: const TeamId('team-2'),
-        );
-        final withTransfer = opening.copyWith(
-          futureDraftPicks: transferredInventory,
+        final withTransfer = PlayerTradeService.buildCandidate(
+          opening,
+          PlayerTradeProposal(
+            careerId: opening.id,
+            seasonYear: opening.currentYear,
+            expectedTradeCount: opening.tradeHistory.length,
+            firstTeam: const TeamId('team-1'),
+            secondTeam: const TeamId('team-2'),
+            futurePicksFromFirst: const [
+              (
+                draftYear: 2,
+                round: 1,
+                originalOwner: TeamId('team-1'),
+                expectedOwner: TeamId('team-1'),
+              ),
+            ],
+            futurePicksFromSecond: const [
+              (
+                draftYear: 2,
+                round: 2,
+                originalOwner: TeamId('team-2'),
+                expectedOwner: TeamId('team-2'),
+              ),
+            ],
+          ),
         );
         final v31Transferred = GmCareerCodec.decode(
           GmCareerCodec.encode(withTransfer),

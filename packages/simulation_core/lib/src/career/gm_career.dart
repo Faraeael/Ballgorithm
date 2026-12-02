@@ -316,13 +316,25 @@ final class GmCareer {
   }
 
   Map<String, TeamId> _validateTradeHistory() {
-    if (tradeHistory.isEmpty) return const {};
     final teamIds = {for (final team in league.teams) team.id};
     final firstOwners = <String, TeamId>{};
     final rightOrigins = <String, TeamId>{};
     final latestPlayers = <String, PlayerTradeTransfer>{};
-    final latestAssets = <String, TradeAssetTransfer>{};
+    final latestRights = <String, TradeAssetTransfer>{};
+    final latestLogicalPicks =
+        <
+          String,
+          ({
+            TradeAssetKind kind,
+            int draftYear,
+            int round,
+            int? overallPick,
+            TeamId originalOwner,
+            TeamId to,
+          })
+        >{};
     final received = <(int, String)>{};
+    final receivedLogical = <(int, String)>{};
     var lastYear = 0;
     var orderedYear = 0;
     var previousPhase = CareerPhase.openingOffseason;
@@ -330,11 +342,6 @@ final class GmCareer {
     for (var i = 0; i < tradeHistory.length; i++) {
       final record = tradeHistory[i];
       record.validate();
-      if (record.assets.any((a) => a.kind == TradeAssetKind.futurePick)) {
-        throw const FormatException(
-          'Future-pick trade receipts are not yet supported in career schema v31',
-        );
-      }
       final year = record.seasonYear;
       if (record.sequence != i + 1 ||
           year < lastYear ||
@@ -374,27 +381,88 @@ final class GmCareer {
       var capDelta = 0;
       var cashDelta = 0;
       for (final asset in record.assets) {
+        final logicalId = asset.logicalPickId;
         if (!teamIds.contains(asset.from) ||
             !teamIds.contains(asset.to) ||
-            !received.add((year, asset.canonicalKey))) {
+            !received.add((year, asset.canonicalKey)) ||
+            (logicalId != null && !receivedLogical.add((year, logicalId)))) {
           throw FormatException('Invalid or replayed asset in ${record.id}');
         }
         firstSent |= asset.from == record.firstTeam;
         secondSent |= asset.from == record.secondTeam;
-        final previous = latestAssets[asset.canonicalKey];
-        if (previous != null &&
-            (previous.to != asset.from ||
-                previous.originalOwner != asset.originalOwner ||
-                previous.overallPick != asset.overallPick)) {
-          throw FormatException('Broken ownership chain in ${record.id}');
-        }
-        latestAssets[asset.canonicalKey] = asset;
-        if (previous == null &&
-            asset.kind != TradeAssetKind.player &&
-            asset.originalOwner != asset.from) {
-          throw FormatException('Invalid original asset owner in ${record.id}');
-        }
-        if (asset.kind == TradeAssetKind.player) {
+        if (asset.kind == TradeAssetKind.futurePick ||
+            asset.kind == TradeAssetKind.pick) {
+          final round = asset.kind == TradeAssetKind.futurePick
+              ? asset.round!
+              : (asset.overallPick! <= 30 ? 1 : 2);
+          if (asset.kind == TradeAssetKind.futurePick &&
+              year == currentYear &&
+              !draftExecutionState.isCompleted &&
+              asset.draftYear! >
+                  currentYear + FutureDraftPickInventory.preDraftHorizonYears) {
+            throw FormatException(
+              'Future-pick asset exceeds pre-draft horizon in ${record.id}',
+            );
+          }
+          final previousLogical = latestLogicalPicks[logicalId!];
+          if (previousLogical == null) {
+            if (asset.originalOwner != asset.from) {
+              throw FormatException(
+                'Invalid original asset owner in ${record.id}',
+              );
+            }
+          } else {
+            if (previousLogical.to != asset.from ||
+                previousLogical.originalOwner != asset.originalOwner ||
+                previousLogical.draftYear != asset.draftYear ||
+                previousLogical.round != round) {
+              throw FormatException('Broken ownership chain in ${record.id}');
+            }
+            if (previousLogical.kind == TradeAssetKind.pick &&
+                asset.kind == TradeAssetKind.futurePick) {
+              throw FormatException(
+                'Cannot revert materialized pick to futurePick in ${record.id}',
+              );
+            }
+            if (previousLogical.kind == TradeAssetKind.pick &&
+                asset.kind == TradeAssetKind.pick &&
+                previousLogical.overallPick != asset.overallPick) {
+              throw FormatException(
+                'Materialized pick slot mismatch in ${record.id}',
+              );
+            }
+          }
+          latestLogicalPicks[logicalId] = (
+            kind: asset.kind,
+            draftYear: asset.draftYear!,
+            round: round,
+            overallPick: asset.overallPick,
+            originalOwner: asset.originalOwner!,
+            to: asset.to,
+          );
+        } else if (asset.kind == TradeAssetKind.rights) {
+          final previous = latestRights[asset.canonicalKey];
+          if (previous != null &&
+              (previous.to != asset.from ||
+                  previous.originalOwner != asset.originalOwner ||
+                  previous.overallPick != asset.overallPick)) {
+            throw FormatException('Broken ownership chain in ${record.id}');
+          }
+          latestRights[asset.canonicalKey] = asset;
+          if (previous == null && asset.originalOwner != asset.from) {
+            throw FormatException(
+              'Invalid original asset owner in ${record.id}',
+            );
+          }
+          final key = asset.playerId!.value;
+          final origin = rightOrigins.putIfAbsent(
+            key,
+            () => asset.originalOwner!,
+          );
+          if (origin != asset.originalOwner) {
+            throw FormatException('Conflicting draft-rights origin $key');
+          }
+        } else if (asset.kind == TradeAssetKind.player) {
           final transfer = record.transfers.firstWhere(
             (t) => t.contractId == asset.contractId,
           );
@@ -424,15 +492,6 @@ final class GmCareer {
             final delta = asset.from == record.firstTeam ? -salary : salary;
             cashDelta += delta;
             if (contract.category == RosterCategory.standard) capDelta += delta;
-          }
-        } else if (asset.kind == TradeAssetKind.rights) {
-          final key = asset.playerId!.value;
-          final origin = rightOrigins.putIfAbsent(
-            key,
-            () => asset.originalOwner!,
-          );
-          if (origin != asset.originalOwner) {
-            throw FormatException('Conflicting draft-rights origin $key');
           }
         }
       }
@@ -474,69 +533,185 @@ final class GmCareer {
         );
       }
     }
-    for (final transfer in latestAssets.values) {
-      if (transfer.kind == TradeAssetKind.pick &&
-          transfer.draftYear == currentYear) {
-        final pickNumber = transfer.overallPick!;
+    for (final transfer in latestRights.values) {
+      final pid = transfer.playerId!;
+      final active = transfer.draftYear == currentYear
+          ? draftExecutionState.draftRights[pid.value]
+          : careerDraftRights[pid.value];
+      final signed = rookieSigningLedger.forPlayer(pid);
+      if (active != null &&
+          (active.owningTeamId != transfer.to ||
+              active.seasonYear != transfer.draftYear ||
+              active.overallPick != transfer.overallPick)) {
+        throw FormatException(
+          'Draft-rights owner or origin disagrees for $pid',
+        );
+      }
+      if (signed != null &&
+          (signed.teamId != transfer.to ||
+              signed.draftSeasonYear != transfer.draftYear ||
+              signed.overallPick != transfer.overallPick)) {
+        throw FormatException(
+          'Signed prospect owner or origin disagrees for $pid',
+        );
+      }
+      if (active == null &&
+          signed == null &&
+          !retiredPlayers.any((player) => player.playerId == pid)) {
+        throw FormatException('Missing traded draft rights for $pid');
+      }
+      if (transfer.draftYear == currentYear) {
         final selection = draftExecutionState.selections
-            .where((s) => s.overallPick == pickNumber)
+            .where((s) => s.prospectId == pid)
             .firstOrNull;
-        if (selection == null &&
-            draftExecutionState.isNotStarted &&
-            draftOrder.pickAt(pickNumber).currentOwnerTeamId != transfer.to) {
-          throw const FormatException(
-            'Traded pick owner disagrees with receipt',
-          );
-        }
-        final pick = draftOrder.pickAt(pickNumber);
-        if (pick.originalOwnerTeamId != transfer.originalOwner) {
-          throw FormatException('Traded pick origin disagrees with receipt');
-        }
-        if (selection != null &&
-            selection.originalOwnerTeamId != transfer.originalOwner) {
-          throw FormatException('Consumed pick origin disagrees with receipt');
-        }
-        if (selection != null && selection.selectingTeamId != transfer.to) {
-          throw const FormatException('Consumed pick disagrees with receipt');
+        if (selection == null ||
+            selection.selectingTeamId != transfer.originalOwner ||
+            selection.overallPick != transfer.overallPick ||
+            selection.seasonYear != transfer.draftYear) {
+          throw FormatException('Draft-rights origin disagrees for $pid');
         }
       }
-      if (transfer.kind == TradeAssetKind.rights) {
-        final pid = transfer.playerId!;
-        final active = transfer.draftYear == currentYear
-            ? draftExecutionState.draftRights[pid.value]
-            : careerDraftRights[pid.value];
-        final signed = rookieSigningLedger.forPlayer(pid);
-        if (active != null &&
-            (active.owningTeamId != transfer.to ||
-                active.seasonYear != transfer.draftYear ||
-                active.overallPick != transfer.overallPick)) {
+    }
+    for (final pick in futureDraftPicks.picks) {
+      final expectedOwner =
+          latestLogicalPicks[pick.logicalId]?.to ?? pick.originalOwnerTeamId;
+      if (pick.currentOwnerTeamId != expectedOwner) {
+        throw FormatException(
+          'Future draft pick ${pick.logicalId} owner '
+          '${pick.currentOwnerTeamId.value} disagrees with provenance '
+          '${expectedOwner.value}',
+        );
+      }
+    }
+    for (final pick in draftOrder.picks) {
+      final logicalId =
+          'logicalPick:$currentYear:r${pick.round}:${pick.originalOwnerTeamId.value}';
+      final provenance = latestLogicalPicks[logicalId];
+      final expectedOwner = provenance?.to ?? pick.originalOwnerTeamId;
+      if (pick.currentOwnerTeamId != expectedOwner) {
+        throw FormatException(
+          'Traded pick owner disagrees with provenance ($logicalId)',
+        );
+      }
+      if (provenance?.overallPick != null &&
+          provenance!.overallPick != pick.overallPick) {
+        throw FormatException('Traded pick slot disagrees with receipt');
+      }
+    }
+    for (final selection in draftExecutionState.selections) {
+      final logicalId =
+          'logicalPick:$currentYear:r${selection.round}:${selection.originalOwnerTeamId.value}';
+      final provenance = latestLogicalPicks[logicalId];
+      final expectedOwner = provenance?.to ?? selection.originalOwnerTeamId;
+      if (selection.selectingTeamId != expectedOwner) {
+        throw FormatException('Consumed pick disagrees with provenance');
+      }
+      if (provenance?.overallPick != null &&
+          provenance!.overallPick != selection.overallPick) {
+        throw FormatException('Consumed pick slot disagrees with receipt');
+      }
+    }
+    final marketByYear = {for (final m in marketHistory) m.seasonYear: m};
+    for (final mh in marketHistory) {
+      for (final pick in mh.draftOrder.picks) {
+        final logicalId =
+            'logicalPick:${mh.seasonYear}:r${pick.round}:${pick.originalOwnerTeamId.value}';
+        final provenance = latestLogicalPicks[logicalId];
+        final expectedOwner = provenance?.to ?? pick.originalOwnerTeamId;
+        if (pick.currentOwnerTeamId != expectedOwner) {
           throw FormatException(
-            'Draft-rights owner or origin disagrees for $pid',
+            'Historical draft pick ${mh.seasonYear}:${pick.overallPick} '
+            '($logicalId) owner disagrees with provenance',
           );
         }
-        if (signed != null &&
-            (signed.teamId != transfer.to ||
-                signed.draftSeasonYear != transfer.draftYear ||
-                signed.overallPick != transfer.overallPick)) {
+        if (provenance?.overallPick != null &&
+            provenance!.overallPick != pick.overallPick) {
           throw FormatException(
-            'Signed prospect owner or origin disagrees for $pid',
+            'Historical traded pick slot ${provenance.overallPick} '
+            'disagrees with ${pick.overallPick}',
           );
         }
-        if (active == null &&
-            signed == null &&
-            !retiredPlayers.any((player) => player.playerId == pid)) {
-          throw FormatException('Missing traded draft rights for $pid');
+      }
+      for (final selection in mh.draftExecutionState.selections) {
+        final logicalId =
+            'logicalPick:${mh.seasonYear}:r${selection.round}:${selection.originalOwnerTeamId.value}';
+        final provenance = latestLogicalPicks[logicalId];
+        final expectedOwner = provenance?.to ?? selection.originalOwnerTeamId;
+        if (selection.selectingTeamId != expectedOwner) {
+          throw FormatException(
+            'Historical draft selection ${mh.seasonYear}:${selection.overallPick} '
+            '($logicalId) disagrees with provenance',
+          );
         }
-        if (transfer.draftYear == currentYear) {
-          final selection = draftExecutionState.selections
-              .where((s) => s.prospectId == pid)
-              .firstOrNull;
-          if (selection == null ||
-              selection.selectingTeamId != transfer.originalOwner ||
-              selection.overallPick != transfer.overallPick ||
-              selection.seasonYear != transfer.draftYear) {
-            throw FormatException('Draft-rights origin disagrees for $pid');
-          }
+        if (provenance?.overallPick != null &&
+            provenance!.overallPick != selection.overallPick) {
+          throw FormatException(
+            'Historical selection slot ${provenance.overallPick} '
+            'disagrees with ${selection.overallPick}',
+          );
+        }
+      }
+    }
+    for (final entry in latestLogicalPicks.entries) {
+      final logical = entry.value;
+      if (logical.draftYear > currentYear) {
+        final futurePick = futureDraftPicks.pickFor(
+          draftYear: logical.draftYear,
+          round: logical.round,
+          originalOwnerTeamId: logical.originalOwner,
+        );
+        if (futurePick == null || futurePick.currentOwnerTeamId != logical.to) {
+          throw FormatException(
+            'Future-pick receipt ${entry.key} disagrees with inventory',
+          );
+        }
+      } else if (logical.draftYear == currentYear) {
+        final pick = draftOrder.picks
+            .where(
+              (p) =>
+                  p.round == logical.round &&
+                  p.originalOwnerTeamId == logical.originalOwner,
+            )
+            .firstOrNull;
+        if (pick == null ||
+            pick.currentOwnerTeamId != logical.to ||
+            (logical.overallPick != null &&
+                pick.overallPick != logical.overallPick)) {
+          throw FormatException(
+            'Traded pick receipt ${entry.key} disagrees with draftOrder',
+          );
+        }
+        final selection = draftExecutionState.selections
+            .where((s) => s.overallPick == pick.overallPick)
+            .firstOrNull;
+        if (selection != null &&
+            (selection.originalOwnerTeamId != logical.originalOwner ||
+                selection.selectingTeamId != logical.to)) {
+          throw FormatException(
+            'Consumed pick receipt ${entry.key} disagrees with selection',
+          );
+        }
+      } else {
+        final mh = marketByYear[logical.draftYear];
+        if (mh == null) {
+          throw FormatException(
+            'Missing historical market record for traded pick ${entry.key}',
+          );
+        }
+        final pick = mh.draftOrder.picks
+            .where(
+              (p) =>
+                  p.round == logical.round &&
+                  p.originalOwnerTeamId == logical.originalOwner,
+            )
+            .firstOrNull;
+        if (pick == null ||
+            pick.currentOwnerTeamId != logical.to ||
+            (logical.overallPick != null &&
+                pick.overallPick != logical.overallPick)) {
+          throw FormatException(
+            'Historical pick receipt ${entry.key} disagrees with draftOrder',
+          );
         }
       }
     }

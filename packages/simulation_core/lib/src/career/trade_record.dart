@@ -356,7 +356,9 @@ final class TradeRecord {
         }
       } else if (a.draftYear == null ||
           a.draftYear! > seasonYear ||
-          (a.kind == TradeAssetKind.pick && a.draftYear != seasonYear) ||
+          (a.kind == TradeAssetKind.pick &&
+              (a.draftYear != seasonYear ||
+                  phase == CareerPhase.regularSeason)) ||
           a.overallPick == null ||
           a.overallPick! < 1 ||
           a.overallPick! > 60 ||

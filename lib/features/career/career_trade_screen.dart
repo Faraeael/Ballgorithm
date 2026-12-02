@@ -1191,6 +1191,8 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
     PlayerTradeRejection.staleContract => 'A player contract changed.',
     PlayerTradeRejection.alreadyTraded =>
       'An asset was already traded this season.',
+    PlayerTradeRejection.stepienRule =>
+      'A franchise must retain at least one first-round pick in consecutive future drafts.',
     PlayerTradeRejection.rosterLimit =>
       'A franchise would fail regular-season roster requirements.',
     PlayerTradeRejection.capPayroll =>

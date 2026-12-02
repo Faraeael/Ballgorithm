@@ -148,6 +148,7 @@ export 'src/career/trade_service.dart'
     show
         DraftPickTradeAsset,
         DraftRightsTradeAsset,
+        FutureDraftPickTradeAsset,
         PlayerTradeAsset,
         PlayerTradeProposal,
         PlayerTradeRejection;

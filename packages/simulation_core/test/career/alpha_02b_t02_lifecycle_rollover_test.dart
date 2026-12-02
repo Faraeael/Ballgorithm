@@ -371,13 +371,33 @@ void main() {
           ),
         );
         var career = GmCareer.fromSetupResult(setup, id: 'repl-ai');
-        // Transfer a Year 2 pick beforehand to confirm replenishment preserves existing owners.
-        final transferred = career.futureDraftPicks.transferPick(
-          logicalId: 'logicalPick:2:r1:team-1',
-          fromTeamId: const TeamId('team-1'),
-          toTeamId: const TeamId('team-3'),
+        // Transfer a Year 2 pick beforehand via real trade provenance to confirm replenishment preserves existing owners.
+        career = PlayerTradeService.buildCandidate(
+          career,
+          PlayerTradeProposal(
+            careerId: career.id,
+            seasonYear: career.currentYear,
+            expectedTradeCount: career.tradeHistory.length,
+            firstTeam: const TeamId('team-1'),
+            secondTeam: const TeamId('team-3'),
+            futurePicksFromFirst: const [
+              (
+                draftYear: 2,
+                round: 1,
+                originalOwner: TeamId('team-1'),
+                expectedOwner: TeamId('team-1'),
+              ),
+            ],
+            futurePicksFromSecond: const [
+              (
+                draftYear: 2,
+                round: 2,
+                originalOwner: TeamId('team-3'),
+                expectedOwner: TeamId('team-3'),
+              ),
+            ],
+          ),
         );
-        career = career.copyWith(futureDraftPicks: transferred);
 
         const draft = DraftExecutionService();
         // Picks 1..59 must keep [2, 3, 4] (180 picks).
@@ -494,44 +514,95 @@ void main() {
         const teamD = TeamId('team-7'); // multi-hop D -> E -> B in Year 3
         const teamE = TeamId('team-8');
 
-        // Controlled future-pick transfers via immutable inventory primitives:
+        // Future-pick transactions with full Stepien-compliant trade receipts:
         // - Transferred Y2 R1: A -> B, C -> B (B ends up with 3 R1s: B, A, C; C ends up with 0 R1s)
         // - Transferred Y2 R2: B -> A
-        // - Multi-hop Y3 R1: D -> E then E -> B
+        // - Cross-season multi-hop Y3 R1: D -> B (Y1 futurePick), B -> E (Y2 futurePick), E -> B (Y3 pick)
         // - Transferred Y4 R2: A -> B
-        var inv = y1.futureDraftPicks.transferBatch([
-          (
-            logicalId: 'logicalPick:2:r1:${teamA.value}',
-            fromTeamId: teamA,
-            toTeamId: teamB,
+        y1 = PlayerTradeService.buildCandidate(
+          y1,
+          PlayerTradeProposal(
+            careerId: y1.id,
+            seasonYear: y1.currentYear,
+            expectedTradeCount: y1.tradeHistory.length,
+            firstTeam: teamB,
+            secondTeam: teamA,
+            futurePicksFromFirst: const [
+              (
+                draftYear: 2,
+                round: 2,
+                originalOwner: teamB,
+                expectedOwner: teamB,
+              ),
+            ],
+            futurePicksFromSecond: const [
+              (
+                draftYear: 2,
+                round: 1,
+                originalOwner: teamA,
+                expectedOwner: teamA,
+              ),
+              (
+                draftYear: 4,
+                round: 2,
+                originalOwner: teamA,
+                expectedOwner: teamA,
+              ),
+            ],
           ),
-          (
-            logicalId: 'logicalPick:2:r1:${teamC.value}',
-            fromTeamId: teamC,
-            toTeamId: teamB,
-          ),
-          (
-            logicalId: 'logicalPick:2:r2:${teamB.value}',
-            fromTeamId: teamB,
-            toTeamId: teamA,
-          ),
-          (
-            logicalId: 'logicalPick:3:r1:${teamD.value}',
-            fromTeamId: teamD,
-            toTeamId: teamE,
-          ),
-          (
-            logicalId: 'logicalPick:4:r2:${teamA.value}',
-            fromTeamId: teamA,
-            toTeamId: teamB,
-          ),
-        ]);
-        inv = inv.transferPick(
-          logicalId: 'logicalPick:3:r1:${teamD.value}',
-          fromTeamId: teamE,
-          toTeamId: teamB,
         );
-        y1 = y1.copyWith(futureDraftPicks: inv);
+        y1 = PlayerTradeService.buildCandidate(
+          y1,
+          PlayerTradeProposal(
+            careerId: y1.id,
+            seasonYear: y1.currentYear,
+            expectedTradeCount: y1.tradeHistory.length,
+            firstTeam: teamB,
+            secondTeam: teamC,
+            futurePicksFromFirst: const [
+              (
+                draftYear: 3,
+                round: 2,
+                originalOwner: teamB,
+                expectedOwner: teamB,
+              ),
+            ],
+            futurePicksFromSecond: const [
+              (
+                draftYear: 2,
+                round: 1,
+                originalOwner: teamC,
+                expectedOwner: teamC,
+              ),
+            ],
+          ),
+        );
+        y1 = PlayerTradeService.buildCandidate(
+          y1,
+          PlayerTradeProposal(
+            careerId: y1.id,
+            seasonYear: y1.currentYear,
+            expectedTradeCount: y1.tradeHistory.length,
+            firstTeam: teamB,
+            secondTeam: teamD,
+            futurePicksFromFirst: const [
+              (
+                draftYear: 4,
+                round: 2,
+                originalOwner: teamB,
+                expectedOwner: teamB,
+              ),
+            ],
+            futurePicksFromSecond: const [
+              (
+                draftYear: 3,
+                round: 1,
+                originalOwner: teamD,
+                expectedOwner: teamD,
+              ),
+            ],
+          ),
+        );
         _assertHorizonInvariants(y1, expectedFutureYears: [2, 3, 4]);
 
         // Year 1 partial draft (30 picks) preserves [2, 3, 4] and transfers.
@@ -606,6 +677,41 @@ void main() {
         expect(y1ArchivePrep.archiveJson.contains('logicalPick:'), isFalse);
         expect(y2.seasonHistory.single.archiveDigest, y1Digest);
 
+        // Multi-hop Y3 R1 (D -> B in Y1 -> E in Y2 -> materialized pick E -> B in Y3):
+        // First hop D -> B carried into Year 2; trade B -> E pre-draft in Year 2.
+        y2 = PlayerTradeService.buildCandidate(
+          y2,
+          PlayerTradeProposal(
+            careerId: y2.id,
+            seasonYear: y2.currentYear,
+            expectedTradeCount: y2.tradeHistory.length,
+            firstTeam: teamB,
+            secondTeam: teamE,
+            futurePicksFromFirst: const [
+              (
+                draftYear: 3,
+                round: 1,
+                originalOwner: teamD,
+                expectedOwner: teamB,
+              ),
+            ],
+            futurePicksFromSecond: const [
+              (
+                draftYear: 3,
+                round: 2,
+                originalOwner: teamE,
+                expectedOwner: teamE,
+              ),
+            ],
+          ),
+        );
+        expect(
+          y2.futureDraftPicks
+              .byLogicalId('logicalPick:3:r1:${teamD.value}')!
+              .currentOwnerTeamId,
+          teamE,
+        );
+
         // Year 2 partial draft: teamB (user) exercises pick #1 (originally teamA's).
         const draft = DraftExecutionService();
         y2 = draft.startDraft(y2);
@@ -663,7 +769,37 @@ void main() {
         expect(y3.currentYear, 3);
         _assertHorizonInvariants(y3, expectedFutureYears: [4, 5, 6]);
 
-        // Multi-hop Y3 R1 (D -> E -> B) materialized at D's slot, owned by B.
+        // Multi-hop Y3 R1 (D -> B -> E) materialized at D's slot owned by E;
+        // then trade materialized pick E -> B in Year 3 pre-draft.
+        final y3DBefore = y3.draftOrder.round1Picks.singleWhere(
+          (p) => p.originalOwnerTeamId == teamD,
+        );
+        expect(y3DBefore.currentOwnerTeamId, teamE);
+        y3 = PlayerTradeService.buildCandidate(
+          y3,
+          PlayerTradeProposal(
+            careerId: y3.id,
+            seasonYear: y3.currentYear,
+            expectedTradeCount: y3.tradeHistory.length,
+            firstTeam: teamB,
+            secondTeam: teamE,
+            picksFromSecond: [
+              (
+                draftYear: 3,
+                overallPick: y3DBefore.overallPick,
+                expectedOwner: teamE,
+              ),
+            ],
+            futurePicksFromFirst: const [
+              (
+                draftYear: 5,
+                round: 2,
+                originalOwner: teamB,
+                expectedOwner: teamB,
+              ),
+            ],
+          ),
+        );
         final y3D = y3.draftOrder.round1Picks.singleWhere(
           (p) => p.originalOwnerTeamId == teamD,
         );
@@ -1010,7 +1146,7 @@ void main() {
           throwsStateError,
         );
 
-        // 15. Unsupported future-pick trade receipt rejected on v31 career.
+        // 15. Future-pick trade receipt whose ownership disagrees with inventory fails closed.
         final futurePickReceipt = TradeRecord(
           seasonYear: 1,
           sequence: 1,

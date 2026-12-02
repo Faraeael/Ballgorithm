@@ -6,6 +6,7 @@ import 'package:basketball_manager/features/career/career_storage.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simulation_core/simulation_core.dart';
+import 'package:simulation_core/src/career/trade_service.dart';
 import 'package:simulation_core/src/domain_versions.dart' as domain_versions;
 
 class _FaultInjectingCareerStorage extends FileGmCareerStorage {
@@ -48,8 +49,7 @@ class _FaultInjectingCareerStorage extends FileGmCareerStorage {
 GmCareer _completeSeasonFromPlayableSetup({
   required String id,
   int seed = 20261028,
-  FutureDraftPickInventory Function(FutureDraftPickInventory initial)?
-  transferInventory,
+  GmCareer Function(GmCareer career)? beforeDraft,
 }) {
   final setup = const CareerSetupService().generate(
     CareerSetupRequest(
@@ -59,8 +59,8 @@ GmCareer _completeSeasonFromPlayableSetup({
     ),
   );
   var c = GmCareer.fromSetupResult(setup, id: id);
-  if (transferInventory != null) {
-    c = c.copyWith(futureDraftPicks: transferInventory(c.futureDraftPicks));
+  if (beforeDraft != null) {
+    c = beforeDraft(c);
   }
   const draft = DraftExecutionService();
   const aiSigning = RookieAiSigningService();
@@ -328,12 +328,30 @@ void main() {
       expect(legacyCtrl.career!.futureDraftPicks.draftYears, [2, 3, 4]);
 
       // 3. Partial draft through pick #59 (with controlled transfer), fail active write at #60, recover, and retry cleanly.
-      var career59 = controller.career!;
-      career59 = career59.copyWith(
-        futureDraftPicks: career59.futureDraftPicks.transferPick(
-          logicalId: 'logicalPick:2:r1:team-5',
-          fromTeamId: const TeamId('team-5'),
-          toTeamId: const TeamId('team-1'),
+      var career59 = PlayerTradeService.buildCandidate(
+        controller.career!,
+        PlayerTradeProposal(
+          careerId: controller.career!.id,
+          seasonYear: controller.career!.currentYear,
+          expectedTradeCount: controller.career!.tradeHistory.length,
+          firstTeam: const TeamId('team-1'),
+          secondTeam: const TeamId('team-5'),
+          futurePicksFromFirst: const [
+            (
+              draftYear: 2,
+              round: 2,
+              originalOwner: TeamId('team-1'),
+              expectedOwner: TeamId('team-1'),
+            ),
+          ],
+          futurePicksFromSecond: const [
+            (
+              draftYear: 2,
+              round: 1,
+              originalOwner: TeamId('team-5'),
+              expectedOwner: TeamId('team-5'),
+            ),
+          ],
         ),
       );
       const draft = DraftExecutionService();
@@ -423,18 +441,61 @@ void main() {
     () async {
       final playoffsY1 = _completeSeasonFromPlayableSetup(
         id: 'rollover-recovery-v31',
-        transferInventory: (inv) => inv.transferBatch([
-          (
-            logicalId: 'logicalPick:2:r1:team-5',
-            fromTeamId: const TeamId('team-5'),
-            toTeamId: const TeamId('team-1'),
-          ),
-          (
-            logicalId: 'logicalPick:3:r2:team-2',
-            fromTeamId: const TeamId('team-2'),
-            toTeamId: const TeamId('team-1'),
-          ),
-        ]),
+        beforeDraft: (career) {
+          var next = PlayerTradeService.buildCandidate(
+            career,
+            PlayerTradeProposal(
+              careerId: career.id,
+              seasonYear: career.currentYear,
+              expectedTradeCount: career.tradeHistory.length,
+              firstTeam: const TeamId('team-1'),
+              secondTeam: const TeamId('team-5'),
+              futurePicksFromFirst: const [
+                (
+                  draftYear: 2,
+                  round: 2,
+                  originalOwner: TeamId('team-1'),
+                  expectedOwner: TeamId('team-1'),
+                ),
+              ],
+              futurePicksFromSecond: const [
+                (
+                  draftYear: 2,
+                  round: 1,
+                  originalOwner: TeamId('team-5'),
+                  expectedOwner: TeamId('team-5'),
+                ),
+              ],
+            ),
+          );
+          next = PlayerTradeService.buildCandidate(
+            next,
+            PlayerTradeProposal(
+              careerId: next.id,
+              seasonYear: next.currentYear,
+              expectedTradeCount: next.tradeHistory.length,
+              firstTeam: const TeamId('team-1'),
+              secondTeam: const TeamId('team-2'),
+              futurePicksFromFirst: const [
+                (
+                  draftYear: 3,
+                  round: 2,
+                  originalOwner: TeamId('team-1'),
+                  expectedOwner: TeamId('team-1'),
+                ),
+              ],
+              futurePicksFromSecond: const [
+                (
+                  draftYear: 3,
+                  round: 2,
+                  originalOwner: TeamId('team-2'),
+                  expectedOwner: TeamId('team-2'),
+                ),
+              ],
+            ),
+          );
+          return next;
+        },
       );
       expect(playoffsY1.futureDraftPicks.draftYears, [2, 3, 4, 5]);
 
