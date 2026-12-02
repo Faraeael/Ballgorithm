@@ -269,86 +269,66 @@ void main() {
         expect(playoffMigrated.futureDraftPicks.length, 240);
         expect(playoffMigrated.futureDraftPicks.draftYears, [2, 3, 4, 5]);
 
-        // Existing season rollover continues cleanly at v30.
+        // Season rollover emits schema v31 with materialized Year 2 draft order.
         final rollover = const SeasonRolloverService()
             .prepareArchiveAndRollover(current: playoffs);
         expect(rollover.rolloverResult.nextCareer.currentYear, 2);
-        expect(rollover.rolloverResult.nextCareer.schemaVersion, 30);
+        expect(rollover.rolloverResult.nextCareer.schemaVersion, 31);
       },
     );
 
     test(
-      'older v28/v29 chain, staged v31 round-trip, and fail-closed validation',
+      'older v28/v29 chain, production v31 round-trip, and fail-closed validation',
       () {
-        // Chain v28 -> v30 -> v31 and v29 -> v30 -> v31.
-        final v30Map =
+        // Chain v28 -> v31 and v29 -> v31.
+        final v31Encoded =
             jsonDecode(GmCareerCodec.encode(opening)) as Map<String, dynamic>;
-        final v28Map = Map<String, dynamic>.of(v30Map)
+        final v28Map = Map<String, dynamic>.of(v31Encoded)
           ..['schemaVersion'] = 28
           ..['tradeHistory'] = <Object?>[]
+          ..remove('futureDraftPicks')
           ..remove('emergencySettlement');
-        final migratedV28 = FutureDraftPickMigration.decodeV31OrMigrate(
-          jsonEncode(v28Map),
-        );
+        final migratedV28 = GmCareerCodec.decode(jsonEncode(v28Map));
         expect(migratedV28.futureDraftPicks.length, 180);
 
-        final v29Map = Map<String, dynamic>.of(v30Map)
+        final v29Map = Map<String, dynamic>.of(v31Encoded)
           ..['schemaVersion'] = 29
-          ..['tradeHistory'] = <Object?>[];
-        final migratedV29 = FutureDraftPickMigration.decodeV31OrMigrate(
-          jsonEncode(v29Map),
-        );
+          ..['tradeHistory'] = <Object?>[]
+          ..remove('futureDraftPicks');
+        final migratedV29 = GmCareerCodec.decode(jsonEncode(v29Map));
         expect(migratedV29.futureDraftPicks.length, 180);
         expect(CareerTradeWindowPolicy.evaluate(opening).isOpen, isTrue);
 
-        // Staged v31 encode -> decode round-trip & idempotency.
-        final v31Json = FutureDraftPickMigration.encodeAsSchemaV31(
-          opening,
-          futureDraftPicks: migratedV29.futureDraftPicks,
+        // Production v31 encode -> decode round-trip & idempotency.
+        final v31Json = GmCareerCodec.encode(
+          opening.copyWith(futureDraftPicks: migratedV29.futureDraftPicks),
         );
-        final roundTripped = FutureDraftPickMigration.decodeV31OrMigrate(
-          v31Json,
-        );
-        expect(roundTripped.sourceSchemaVersion, 31);
-        expect(roundTripped.career.schemaVersion, 30);
+        final roundTripped = GmCareerCodec.decode(v31Json);
+        expect(roundTripped.schemaVersion, 31);
         expect(
           roundTripped.futureDraftPicks,
           equals(migratedV29.futureDraftPicks),
         );
-        expect(
-          FutureDraftPickMigration.encodeAsSchemaV31(roundTripped.career),
-          v31Json,
-        );
-
-        // Staged career with futureDraftPicks must fail closed under v30 encode
-        // so inventory can never be silently dropped.
-        expect(
-          () => GmCareerCodec.encode(roundTripped.career),
-          throwsFormatException,
-        );
+        expect(GmCareerCodec.encode(roundTripped), v31Json);
 
         // Preservation across unrelated copyWith reconstruction.
-        final copied = roundTripped.career.copyWith(
-          schemaVersion: 30,
+        final copied = roundTripped.copyWith(
+          schemaVersion: 31,
           userRotation: CareerRotationSettings.auto,
         );
         expect(copied.futureDraftPicks, equals(migratedV29.futureDraftPicks));
 
-        // Staged v31 encode -> decode preserves transferred ownership losslessly.
+        // Production v31 encode -> decode preserves transferred ownership losslessly.
         final transferredInventory = migratedV29.futureDraftPicks.transferPick(
           logicalId: 'logicalPick:2:r1:team-1',
           fromTeamId: const TeamId('team-1'),
           toTeamId: const TeamId('team-2'),
         );
-        final stagedWithTransfer = opening.copyWith(
+        final withTransfer = opening.copyWith(
           futureDraftPicks: transferredInventory,
         );
-        expect(
-          () => GmCareerCodec.encode(stagedWithTransfer),
-          throwsFormatException,
-        );
-        final v31Transferred = FutureDraftPickMigration.decodeV31OrMigrate(
-          FutureDraftPickMigration.encodeAsSchemaV31(stagedWithTransfer),
+        final v31Transferred = GmCareerCodec.decode(
+          GmCareerCodec.encode(withTransfer),
         );
         expect(
           v31Transferred.futureDraftPicks
@@ -358,7 +338,8 @@ void main() {
         );
 
         // Pre-v31 JSON containing futureDraftPicks must fail closed.
-        final illegalV30 = Map<String, dynamic>.of(v30Map)
+        final illegalV30 = Map<String, dynamic>.of(v31Encoded)
+          ..['schemaVersion'] = 30
           ..['futureDraftPicks'] = migratedV29.futureDraftPicks.toJsonList();
         expect(
           () => GmCareerCodec.decode(jsonEncode(illegalV30)),
@@ -368,7 +349,7 @@ void main() {
         // Malformed v31: missing futureDraftPicks, duplicate pick, unknown owner.
         final v31Map = jsonDecode(v31Json) as Map<String, dynamic>;
         expect(
-          () => FutureDraftPickMigration.decodeV31OrMigrate(
+          () => GmCareerCodec.decode(
             jsonEncode(
               Map<String, dynamic>.of(v31Map)..remove('futureDraftPicks'),
             ),
@@ -380,7 +361,7 @@ void main() {
           (v31Map['futureDraftPicks'] as List<dynamic>).first,
         ];
         expect(
-          () => FutureDraftPickMigration.decodeV31OrMigrate(
+          () => GmCareerCodec.decode(
             jsonEncode(
               Map<String, dynamic>.of(v31Map)..['futureDraftPicks'] = dupPicks,
             ),
@@ -395,7 +376,7 @@ void main() {
           ...(v31Map['futureDraftPicks'] as List<dynamic>).skip(1),
         ];
         expect(
-          () => FutureDraftPickMigration.decodeV31OrMigrate(
+          () => GmCareerCodec.decode(
             jsonEncode(
               Map<String, dynamic>.of(v31Map)
                 ..['futureDraftPicks'] = unknownOwner,

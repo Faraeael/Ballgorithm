@@ -380,6 +380,7 @@ void main() {
           ..remove('userRotation')
           ..remove('staff')
           ..remove('tradeHistory')
+          ..remove('futureDraftPicks')
           ..remove('emergencySettlement');
         if (version == 1) {
           legacy.remove('draftOrder');

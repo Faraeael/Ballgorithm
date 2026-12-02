@@ -282,7 +282,7 @@ void main() {
 
   group('M010-T02 CareerRotationSettings persistence', () {
     test('AUTO and manual settings round-trip through the current schema', () {
-      expect(GmCareerCodec.currentSchemaVersion, 30);
+      expect(GmCareerCodec.currentSchemaVersion, 31);
       expect(scheduled.userRotation, CareerRotationSettings.auto);
       final autoJson = jsonDecode(GmCareerCodec.encode(scheduled)) as Map;
       expect(autoJson['schemaVersion'], GmCareerCodec.currentSchemaVersion);
@@ -312,6 +312,7 @@ void main() {
           ..remove('userRotation')
           ..remove('staff')
           ..remove('tradeHistory')
+          ..remove('futureDraftPicks')
           ..remove('emergencySettlement');
         final migrated = GmCareerCodec.decode(jsonEncode(v25));
         expect(migrated.userRotation, CareerRotationSettings.auto);
@@ -323,6 +324,7 @@ void main() {
           ..['schemaVersion'] = 25
           ..remove('staff')
           ..remove('tradeHistory')
+          ..remove('futureDraftPicks')
           ..remove('emergencySettlement');
         expect(
           () => GmCareerCodec.decode(jsonEncode(v25WithKey)),
@@ -333,6 +335,7 @@ void main() {
           ..remove('userRotation')
           ..remove('staff')
           ..remove('tradeHistory')
+          ..remove('futureDraftPicks')
           ..remove('emergencySettlement');
         expect(
           () => GmCareerCodec.decode(jsonEncode(v26Missing)),

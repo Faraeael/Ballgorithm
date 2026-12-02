@@ -205,6 +205,11 @@ GmCareer _buildYear2CareerForClearance({
       seasonYear: 2,
     ),
     draftExecutionState: DraftExecutionState.initial(),
+    futureDraftPicks: FutureDraftPickInventory.initialFor(
+      currentYear: 2,
+      isDraftCompleted: false,
+      teamIds: y2League.teams.map((t) => t.id),
+    ),
     rookieSigningLedger: RookieSigningLedger.empty(),
     aiRookieSigning: AiRookieSigningState.empty(),
     freeAgentPool: FreeAgentPool(

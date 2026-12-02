@@ -3,16 +3,13 @@ import 'dart:convert';
 import '../models/future_draft_pick_inventory.dart';
 import 'gm_career.dart';
 import 'gm_career_codec.dart';
-import 'trade_record.dart';
 
-/// Deterministic v30 -> v31 migration and staged schema v31 validation helpers.
+/// Deterministic v30 -> v31 migration helper retained alongside canonical [GmCareerCodec].
 ///
-/// Production [GmCareerCodec.currentSchemaVersion] remains v30 until T02 wires
-/// draft-completion replenishment and rollover materialization; this module
-/// provides the complete deterministic migration and strict v31 validation
-/// foundation without consuming simulation PRNG or altering historical data.
+/// Production serialization and v1..v30 -> v31 migration are handled directly by
+/// [GmCareerCodec] (`currentSchemaVersion == 31`).
 abstract final class FutureDraftPickMigration {
-  static const int stagedSchemaVersion = 31;
+  static const int stagedSchemaVersion = GmCareerCodec.currentSchemaVersion;
 
   /// Builds the deterministic initial future-pick inventory for [career].
   ///
@@ -26,33 +23,19 @@ abstract final class FutureDraftPickMigration {
         teamIds: career.league.teams.map((t) => t.id),
       );
 
-  /// Encodes [career] as a canonical staged schema v31 JSON string.
+  /// Delegates directly to [GmCareerCodec.encode] (authoritative production v31 serializer).
+  @Deprecated('Production schema v31 is active; use GmCareerCodec.encode.')
   static String encodeAsSchemaV31(
     GmCareer career, {
     FutureDraftPickInventory? futureDraftPicks,
-  }) {
-    final resolved =
-        futureDraftPicks ??
-        career.futureDraftPicks ??
-        inventoryForCareer(career);
-    FutureDraftPickInventory(
-      picks: resolved.picks,
-      currentYear: career.currentYear,
-      isDraftCompleted: career.draftExecutionState.isCompleted,
-      validTeamIds: career.league.teams.map((t) => t.id),
-      requireCanonicalOrder: true,
-    );
-    final baseCareer = career.futureDraftPicks == null
+  }) => GmCareerCodec.encode(
+    futureDraftPicks == null
         ? career
-        : career.copyWith(futureDraftPicks: null);
-    final base =
-        jsonDecode(GmCareerCodec.encode(baseCareer)) as Map<String, dynamic>;
-    base['schemaVersion'] = stagedSchemaVersion;
-    base['futureDraftPicks'] = resolved.toJsonList();
-    return jsonEncode(base);
-  }
+        : career.copyWith(futureDraftPicks: futureDraftPicks),
+  );
 
-  /// Decodes a v31 payload strictly or deterministically migrates `v1..v30` to v31.
+  /// Delegates directly to [GmCareerCodec.decode] (authoritative production v31 decoder/migrator).
+  @Deprecated('Production schema v31 is active; use GmCareerCodec.decode.')
   static ({
     GmCareer career,
     FutureDraftPickInventory futureDraftPicks,
@@ -69,100 +52,11 @@ abstract final class FutureDraftPickMigration {
       throw const FormatException('Invalid career JSON format: expected Map');
     }
     final schemaVersion = raw['schemaVersion'];
-    if (schemaVersion is! int ||
-        schemaVersion < 1 ||
-        schemaVersion > stagedSchemaVersion) {
-      throw FormatException(
-        'Unsupported career schema version: $schemaVersion '
-        '(supported: 1..$stagedSchemaVersion)',
-      );
-    }
-
-    if (schemaVersion <= 30) {
-      final migrated = GmCareerCodec.decode(jsonString);
-      final inventory = inventoryForCareer(migrated);
-      return (
-        career: migrated,
-        futureDraftPicks: inventory,
-        sourceSchemaVersion: schemaVersion,
-      );
-    }
-
-    final rawPicks = raw['futureDraftPicks'];
-    if (rawPicks is! List<dynamic>) {
-      throw const FormatException(
-        'Missing or malformed futureDraftPicks in career JSON v31',
-      );
-    }
-    final rawTrades = raw['tradeHistory'];
-    if (rawTrades is! List<dynamic>) {
-      throw const FormatException('Missing tradeHistory in career JSON v31');
-    }
-    final v31Trades = [
-      for (final entry in rawTrades)
-        if (entry is Map<String, dynamic>)
-          TradeRecord.fromJson(entry, schemaVersion: stagedSchemaVersion)
-        else
-          throw const FormatException('Malformed trade receipt'),
-    ];
-    if (v31Trades.any(
-      (r) => r.assets.any((a) => a.kind == TradeAssetKind.futurePick),
-    )) {
-      throw const FormatException(
-        'Future-pick trade receipts are not yet supported on staged T01 careers',
-      );
-    }
-    final v30Base = Map<String, dynamic>.of(raw)
-      ..['schemaVersion'] = GmCareerCodec.currentSchemaVersion
-      ..remove('futureDraftPicks');
-    final baseCareer = GmCareerCodec.decode(jsonEncode(v30Base));
-    final inventory = FutureDraftPickInventory.fromJsonList(
-      rawPicks,
-      currentYear: baseCareer.currentYear,
-      isDraftCompleted: baseCareer.draftExecutionState.isCompleted,
-      validTeamIds: baseCareer.league.teams.map((t) => t.id),
-    );
-    final hydrated = GmCareer(
-      id: baseCareer.id,
-      schemaVersion: GmCareer.currentSchemaVersion,
-      generationSeed: baseCareer.generationSeed,
-      userFranchiseId: baseCareer.userFranchiseId,
-      originalSituation: baseCareer.originalSituation,
-      currentYear: baseCareer.currentYear,
-      phase: baseCareer.phase,
-      league: baseCareer.league,
-      careerProfiles: baseCareer.careerProfiles,
-      userOpeningDraftPick: baseCareer.userOpeningDraftPick,
-      draftOrder: baseCareer.draftOrder,
-      draftClass: baseCareer.draftClass,
-      draftExecutionState: baseCareer.draftExecutionState,
-      rookieSigningLedger: baseCareer.rookieSigningLedger,
-      aiRookieSigning: baseCareer.aiRookieSigning,
-      freeAgentPool: baseCareer.freeAgentPool,
-      freeAgentOffers: baseCareer.freeAgentOffers,
-      freeAgentMarket: baseCareer.freeAgentMarket,
-      offseasonClearance: baseCareer.offseasonClearance,
-      hardshipSettlement: baseCareer.hardshipSettlement,
-      emergencySettlement: baseCareer.emergencySettlement,
-      finances: baseCareer.finances,
-      regularSeasonState: baseCareer.regularSeasonState,
-      playInState: baseCareer.playInState,
-      playoffState: baseCareer.playoffState,
-      seasonHistory: baseCareer.seasonHistory,
-      retiredPlayers: baseCareer.retiredPlayers,
-      seasonSettlements: baseCareer.seasonSettlements,
-      careerDraftRights: baseCareer.careerDraftRights,
-      carriedUnsignedProspects: baseCareer.carriedUnsignedProspects,
-      marketHistory: baseCareer.marketHistory,
-      tradeHistory: [for (final record in baseCareer.tradeHistory) record],
-      futureDraftPicks: inventory,
-      userRotation: baseCareer.userRotation,
-      staff: baseCareer.staff,
-    );
+    final career = GmCareerCodec.decode(jsonString);
     return (
-      career: hydrated,
-      futureDraftPicks: inventory,
-      sourceSchemaVersion: schemaVersion,
+      career: career,
+      futureDraftPicks: career.futureDraftPicks,
+      sourceSchemaVersion: schemaVersion as int,
     );
   }
 }

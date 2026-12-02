@@ -108,7 +108,14 @@ final class NextSeasonPopulationService {
         completedStandings ?? _extractRegularSeasonStandings(career);
     _validateStandings(career: career, standings: standings);
 
-    final nextDraftOrder = _buildReverseStandingsDraftOrder(standings);
+    final slotTemplateOrder = _buildReverseStandingsDraftOrder(standings);
+    final materialized = career.futureDraftPicks.materializeYear(
+      targetYear: targetYear,
+      slotTemplateOrder: slotTemplateOrder,
+      validTeamIds: career.league.teams.map((t) => t.id),
+    );
+    final nextDraftOrder = materialized.draftOrder;
+    final nextFutureDraftPicks = materialized.remainingInventory;
 
     final draftSeed = _saltedSeed(
       career.generationSeed,
@@ -297,6 +304,7 @@ final class NextSeasonPopulationService {
       targetYear: targetYear,
       nextDraftOrder: nextDraftOrder,
       nextDraftClass: nextDraftClass,
+      nextFutureDraftPicks: nextFutureDraftPicks,
       nextFreeAgentPool: nextFreeAgentPool,
       carriedForwardFreeAgentCount: carriedCount,
       expiredContractEntrantCount: expiredCount,

@@ -106,7 +106,7 @@ void main() {
       expect(traded.userRotation, same(scheduled.userRotation));
 
       final reloaded = GmCareerCodec.decode(GmCareerCodec.encode(traded));
-      expect(reloaded.schemaVersion, 30);
+      expect(reloaded.schemaVersion, 31);
       expect(reloaded.tradeHistory.last.completedRounds, 1);
       expect(reloaded.tradeHistory.last.phase, CareerPhase.regularSeason);
     },
@@ -367,6 +367,7 @@ void main() {
     for (final legacyVersion in [28, 29]) {
       final legacyPayload = Map<String, dynamic>.of(v30Json)
         ..['schemaVersion'] = legacyVersion
+        ..remove('futureDraftPicks')
         ..['tradeHistory'] = [
           Map<String, dynamic>.of(baseReceipt)
             ..remove('phase')
@@ -376,13 +377,14 @@ void main() {
         legacyPayload.remove('emergencySettlement');
       }
       final migrated = GmCareerCodec.decode(jsonEncode(legacyPayload));
-      expect(migrated.schemaVersion, 30);
+      expect(migrated.schemaVersion, 31);
       expect(migrated.tradeHistory.single.phase, CareerPhase.openingOffseason);
       expect(migrated.tradeHistory.single.completedRounds, isNull);
 
       // Legacy receipt must not already contain v30 context fields.
       final badLegacy = Map<String, dynamic>.of(v30Json)
         ..['schemaVersion'] = legacyVersion
+        ..remove('futureDraftPicks')
         ..['tradeHistory'] = [baseReceipt];
       if (legacyVersion < 29) {
         badLegacy.remove('emergencySettlement');

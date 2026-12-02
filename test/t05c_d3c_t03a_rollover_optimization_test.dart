@@ -15,6 +15,7 @@ String _projectV27Sha(String encoded) {
   final value = jsonDecode(encoded) as Map<String, dynamic>
     ..['schemaVersion'] = 27
     ..remove('tradeHistory')
+    ..remove('futureDraftPicks')
     ..remove('emergencySettlement');
   return _sha256(jsonEncode(value));
 }

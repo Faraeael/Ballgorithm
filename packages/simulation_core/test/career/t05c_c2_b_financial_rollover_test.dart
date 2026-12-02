@@ -313,6 +313,7 @@ void main() {
         v23Map.remove('userRotation');
         v23Map.remove('staff');
         v23Map.remove('tradeHistory');
+        v23Map.remove('futureDraftPicks');
         v23Map.remove('emergencySettlement');
         final finMap = v23Map['finances'] as Map<String, dynamic>;
         finMap['schemaVersion'] = 1;
@@ -836,6 +837,11 @@ void main() {
             league: baseY1.league,
             seed: baseY1.generationSeed + 2,
             seasonYear: 2,
+          ),
+          futureDraftPicks: FutureDraftPickInventory.initialFor(
+            currentYear: 2,
+            isDraftCompleted: false,
+            teamIds: baseY1.league.teams.map((t) => t.id),
           ),
           freeAgentPool: FreeAgentPool(
             seasonYear: 2,

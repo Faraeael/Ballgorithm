@@ -248,6 +248,7 @@ final class SeasonRolloverService {
       carriedUnsignedProspects: rolloverPlan.proposedCarriedUnsignedProspects,
       marketHistory: [...current.marketHistory, marketHistoryRecord],
       tradeHistory: current.tradeHistory,
+      futureDraftPicks: populationPlan.nextFutureDraftPicks,
       // M010: preferences carry over; validity is re-checked at season entry.
       userRotation: current.userRotation,
       // M011: identities carry over; expired commitments end employment.

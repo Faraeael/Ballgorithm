@@ -291,6 +291,11 @@ GmCareer _withYear2CarriedProspect({
       seasonYear: 2,
     ),
     draftExecutionState: DraftExecutionState.initial(),
+    futureDraftPicks: FutureDraftPickInventory.initialFor(
+      currentYear: 2,
+      isDraftCompleted: false,
+      teamIds: cleanLeague.teams.map((t) => t.id),
+    ),
     rookieSigningLedger: RookieSigningLedger.empty(),
     aiRookieSigning: AiRookieSigningState.empty(),
     freeAgentPool: FreeAgentPool(
@@ -345,6 +350,7 @@ void main() {
         v23Map.remove('userRotation');
         v23Map.remove('staff');
         v23Map.remove('tradeHistory');
+        v23Map.remove('futureDraftPicks');
         v23Map.remove('emergencySettlement');
         final migratedFromV23 = GmCareerCodec.decode(jsonEncode(v23Map));
         expect(migratedFromV23.schemaVersion, GmCareer.currentSchemaVersion);

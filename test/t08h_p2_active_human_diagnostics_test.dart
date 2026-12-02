@@ -225,6 +225,7 @@ void main() {
                 ..remove('userRotation')
                 ..remove('staff')
                 ..remove('tradeHistory')
+                ..remove('futureDraftPicks')
                 ..remove('emergencySettlement');
           (migratedV15['regularSeasonState'] as Map<String, dynamic>).remove(
             'schedule',
@@ -316,6 +317,7 @@ void main() {
                 ..remove('userRotation')
                 ..remove('staff')
                 ..remove('tradeHistory')
+                ..remove('futureDraftPicks')
                 ..remove('emergencySettlement');
           (scheduledV16['regularSeasonState'] as Map<String, dynamic>).remove(
             'gameInputSnapshots',
@@ -506,6 +508,7 @@ void main() {
                 ..remove('userRotation')
                 ..remove('staff')
                 ..remove('tradeHistory')
+                ..remove('futureDraftPicks')
                 ..remove('emergencySettlement');
           final legacySeason =
               legacyV17['regularSeasonState'] as Map<String, dynamic>;
@@ -2685,7 +2688,14 @@ Future<GmCareer?> _reportStartingSituationSeasons(
             ..remove('seasonHistory')
             ..remove('retiredPlayers')
             ..remove('seasonSettlements')
-            ..remove('careerDraftRights');
+            ..remove('careerDraftRights')
+            ..remove('carriedUnsignedProspects')
+            ..remove('marketHistory')
+            ..remove('userRotation')
+            ..remove('staff')
+            ..remove('tradeHistory')
+            ..remove('futureDraftPicks')
+            ..remove('emergencySettlement');
       final migratedPartialV19 = GmCareerCodec.decode(
         jsonEncode(partialV19Save),
       );
@@ -2751,7 +2761,14 @@ Future<GmCareer?> _reportStartingSituationSeasons(
             ..remove('seasonHistory')
             ..remove('retiredPlayers')
             ..remove('seasonSettlements')
-            ..remove('careerDraftRights');
+            ..remove('careerDraftRights')
+            ..remove('carriedUnsignedProspects')
+            ..remove('marketHistory')
+            ..remove('userRotation')
+            ..remove('staff')
+            ..remove('tradeHistory')
+            ..remove('futureDraftPicks')
+            ..remove('emergencySettlement');
       final migratedV19PlayIn = GmCareerCodec.decode(jsonEncode(v19PlayInSave));
       expect(migratedV19PlayIn.schemaVersion, GmCareer.currentSchemaVersion);
       expect(migratedV19PlayIn.phase, CareerPhase.playIn);
@@ -3259,6 +3276,7 @@ String _v18Json(GmCareer career) {
     ..remove('userRotation')
     ..remove('staff')
     ..remove('tradeHistory')
+    ..remove('futureDraftPicks')
     ..remove('emergencySettlement');
   return jsonEncode(save);
 }
@@ -3276,6 +3294,7 @@ String _v19Json(GmCareer career) {
     ..remove('userRotation')
     ..remove('staff')
     ..remove('tradeHistory')
+    ..remove('futureDraftPicks')
     ..remove('emergencySettlement');
   return jsonEncode(save);
 }

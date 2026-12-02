@@ -137,6 +137,7 @@ void main() {
             ..['schemaVersion'] = 18
             ..remove('staff')
             ..remove('tradeHistory')
+            ..remove('futureDraftPicks')
             ..remove('emergencySettlement')
             ..['playInState'] = <String, dynamic>{};
 

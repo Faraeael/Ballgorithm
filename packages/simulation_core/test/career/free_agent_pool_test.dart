@@ -169,6 +169,7 @@ void main() {
         ..remove('userRotation')
         ..remove('staff')
         ..remove('tradeHistory')
+        ..remove('futureDraftPicks')
         ..remove('emergencySettlement');
       final migrated = GmCareerCodec.decode(jsonEncode(v6));
 
@@ -220,6 +221,7 @@ void main() {
         ..remove('userRotation')
         ..remove('staff')
         ..remove('tradeHistory')
+        ..remove('futureDraftPicks')
         ..remove('emergencySettlement');
       final migrated = GmCareerCodec.decode(jsonEncode(v1));
       expect(migrated.freeAgentPool.length, 90);

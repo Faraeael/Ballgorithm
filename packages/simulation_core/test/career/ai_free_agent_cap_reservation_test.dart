@@ -248,6 +248,11 @@ GmCareer _isolatedAiScenario({
       seed: base.generationSeed + currentYear,
       seasonYear: currentYear,
     ),
+    futureDraftPicks: FutureDraftPickInventory.initialFor(
+      currentYear: currentYear,
+      isDraftCompleted: base.draftExecutionState.isCompleted,
+      teamIds: league.teams.map((t) => t.id),
+    ),
     rookieSigningLedger: RookieSigningLedger.empty(),
     freeAgentPool: FreeAgentPool(
       seasonYear: currentYear,

@@ -1,3 +1,5 @@
+import 'draft_order.dart';
+import 'draft_pick.dart';
 import 'future_draft_pick.dart';
 import 'ids.dart';
 
@@ -256,6 +258,138 @@ final class FutureDraftPickInventory {
             pick,
       ],
       requireCanonicalOrder: true,
+    );
+  }
+
+  /// Appends [draftYear] (`currentYear + 4`) once upon completion of the [currentYear] draft.
+  FutureDraftPickInventory replenishDraftYear({
+    required int draftYear,
+    required int currentYear,
+    required Iterable<TeamId> teamIds,
+  }) {
+    final uniqueTeams = {for (final id in teamIds) id.value: id};
+    if (uniqueTeams.length != leagueTeamCount) {
+      throw FormatException(
+        'Expected $leagueTeamCount unique teams, found ${uniqueTeams.length}',
+      );
+    }
+    final sortedTeamIds = uniqueTeams.values.toList()
+      ..sort((a, b) => a.value.compareTo(b.value));
+    FutureDraftPickInventory(
+      picks: picks,
+      currentYear: currentYear,
+      isDraftCompleted: false,
+      validTeamIds: sortedTeamIds,
+      requireCanonicalOrder: true,
+    );
+    final expectedYear = currentYear + postDraftHorizonYears;
+    if (draftYear != expectedYear) {
+      throw FormatException(
+        'Expected replenished draft year $expectedYear, got $draftYear',
+      );
+    }
+    if (draftYears.contains(draftYear)) {
+      throw StateError(
+        'Future draft year $draftYear has already been replenished',
+      );
+    }
+    final appended = <FutureDraftPick>[
+      for (var round = 1; round <= roundsPerDraft; round++)
+        for (final teamId in sortedTeamIds)
+          FutureDraftPick(
+            draftYear: draftYear,
+            round: round,
+            originalOwnerTeamId: teamId,
+            currentOwnerTeamId: teamId,
+          ),
+    ];
+    return FutureDraftPickInventory(
+      picks: [...picks, ...appended],
+      currentYear: currentYear,
+      isDraftCompleted: true,
+      validTeamIds: sortedTeamIds,
+      requireCanonicalOrder: true,
+    );
+  }
+
+  /// Materializes [targetYear] onto [slotTemplateOrder] preserving current owners
+  /// and removes [targetYear] from the returned post-rollover inventory.
+  ({DraftOrder draftOrder, FutureDraftPickInventory remainingInventory})
+  materializeYear({
+    required int targetYear,
+    required DraftOrder slotTemplateOrder,
+    required Iterable<TeamId> validTeamIds,
+  }) {
+    if (targetYear < 2) {
+      throw FormatException(
+        'Rollover materialization targetYear must be >= 2, got $targetYear',
+      );
+    }
+    final uniqueTeams = {for (final id in validTeamIds) id.value: id};
+    if (uniqueTeams.length != leagueTeamCount) {
+      throw FormatException(
+        'Expected $leagueTeamCount unique teams, found ${uniqueTeams.length}',
+      );
+    }
+    final sortedTeamIds = uniqueTeams.values.toList()
+      ..sort((a, b) => a.value.compareTo(b.value));
+    FutureDraftPickInventory(
+      picks: picks,
+      currentYear: targetYear - 1,
+      isDraftCompleted: true,
+      validTeamIds: sortedTeamIds,
+      requireCanonicalOrder: true,
+    );
+    slotTemplateOrder.validate();
+    final yearPicks = forDraftYear(targetYear);
+    if (yearPicks.length != picksPerDraftYear) {
+      throw FormatException(
+        'Expected $picksPerDraftYear picks for targetYear $targetYear, '
+        'got ${yearPicks.length}',
+      );
+    }
+    final materializedPicks = <DraftPick>[];
+    for (final slot in slotTemplateOrder.picks) {
+      final asset = pickFor(
+        draftYear: targetYear,
+        round: slot.round,
+        originalOwnerTeamId: slot.originalOwnerTeamId,
+      );
+      if (asset == null) {
+        throw StateError(
+          'Missing future draft pick for year $targetYear '
+          'round ${slot.round} ${slot.originalOwnerTeamId.value}',
+        );
+      }
+      if (!uniqueTeams.containsKey(asset.currentOwnerTeamId.value)) {
+        throw FormatException(
+          'Future draft pick ${asset.logicalId} references unknown owner '
+          '${asset.currentOwnerTeamId.value}',
+        );
+      }
+      materializedPicks.add(
+        DraftPick(
+          round: slot.round,
+          pickInRound: slot.pickInRound,
+          overallPick: slot.overallPick,
+          originalOwnerTeamId: asset.originalOwnerTeamId,
+          currentOwnerTeamId: asset.currentOwnerTeamId,
+        ),
+      );
+    }
+    final remaining = FutureDraftPickInventory(
+      picks: [
+        for (final pick in picks)
+          if (pick.draftYear != targetYear) pick,
+      ],
+      currentYear: targetYear,
+      isDraftCompleted: false,
+      validTeamIds: sortedTeamIds,
+      requireCanonicalOrder: true,
+    );
+    return (
+      draftOrder: DraftOrder(picks: materializedPicks),
+      remainingInventory: remaining,
     );
   }
 

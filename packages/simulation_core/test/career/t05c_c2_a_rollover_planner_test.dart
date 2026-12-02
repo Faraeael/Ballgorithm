@@ -29,6 +29,11 @@ GmCareer _completedYear1Championship({int seed = 20261028, int year = 1}) {
       freeAgentMarket: FreeAgentMarketState.initial(seasonYear: year),
       offseasonClearance: OffseasonClearanceState.initial(seasonYear: year),
       hardshipSettlement: HardshipSettlement.initial(seasonYear: year),
+      futureDraftPicks: FutureDraftPickInventory.initialFor(
+        currentYear: year,
+        isDraftCompleted: false,
+        teamIds: c.league.teams.map((t) => t.id),
+      ),
       finances: FinancialMigration.bootstrapFromCareerState(
         league: c.league,
         careerProfiles: c.careerProfiles,

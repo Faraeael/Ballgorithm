@@ -367,6 +367,11 @@ void main() {
             seed: base.generationSeed,
             seasonYear: 2,
           ),
+          futureDraftPicks: FutureDraftPickInventory.initialFor(
+            currentYear: 2,
+            isDraftCompleted: false,
+            teamIds: base.league.teams.map((t) => t.id),
+          ),
           freeAgentPool: FreeAgentPool(
             seasonYear: 2,
             entries: base.freeAgentPool.entries,
@@ -481,6 +486,11 @@ void main() {
             league: base.league,
             seed: base.generationSeed,
             seasonYear: 2,
+          ),
+          futureDraftPicks: FutureDraftPickInventory.initialFor(
+            currentYear: 2,
+            isDraftCompleted: false,
+            teamIds: base.league.teams.map((t) => t.id),
           ),
           freeAgentPool: FreeAgentPool(
             seasonYear: 2,

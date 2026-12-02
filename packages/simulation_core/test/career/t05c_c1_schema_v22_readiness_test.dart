@@ -14,6 +14,7 @@ String _asV21Json(GmCareer career) {
   map.remove('userRotation');
   map.remove('staff');
   map.remove('tradeHistory');
+  map.remove('futureDraftPicks');
   map.remove('emergencySettlement');
   (map['freeAgentPool'] as Map<String, dynamic>).remove('seasonYear');
   return jsonEncode(map);
@@ -70,6 +71,11 @@ GmCareer _buildYear2Shell(GmCareer y1, {DraftOrder? customDraftOrder}) {
       seasonYear: 2,
     ),
     draftExecutionState: DraftExecutionState.initial(),
+    futureDraftPicks: FutureDraftPickInventory.initialFor(
+      currentYear: 2,
+      isDraftCompleted: false,
+      teamIds: nextLeague.teams.map((t) => t.id),
+    ),
     freeAgentPool: FreeAgentPool(
       seasonYear: 2,
       entries: y1.freeAgentPool.entries,

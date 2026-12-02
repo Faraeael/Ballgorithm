@@ -530,6 +530,7 @@ void main() {
         ..remove('userRotation')
         ..remove('staff')
         ..remove('tradeHistory')
+        ..remove('futureDraftPicks')
         ..remove('emergencySettlement');
       final migrated = GmCareerCodec.decode(jsonEncode(v4));
       expect(migrated.schemaVersion, GmCareer.currentSchemaVersion);
@@ -559,6 +560,7 @@ void main() {
         ..remove('userRotation')
         ..remove('staff')
         ..remove('tradeHistory')
+        ..remove('futureDraftPicks')
         ..remove('emergencySettlement');
       final migratedV3 = GmCareerCodec.decode(jsonEncode(v3));
       expect(migratedV3.rookieSigningLedger.isEmpty, isTrue);
@@ -579,6 +581,7 @@ void main() {
         ..remove('userRotation')
         ..remove('staff')
         ..remove('tradeHistory')
+        ..remove('futureDraftPicks')
         ..remove('emergencySettlement');
       final migratedV2 = GmCareerCodec.decode(jsonEncode(v2));
       expect(migratedV2.rookieSigningLedger.isEmpty, isTrue);

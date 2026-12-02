@@ -311,6 +311,7 @@ void main() {
           ..remove('userRotation')
           ..remove('staff')
           ..remove('tradeHistory')
+          ..remove('futureDraftPicks')
           ..remove('emergencySettlement');
 
         final decodedV1 = GmCareerCodec.decode(jsonEncode(v1Map));
@@ -337,6 +338,7 @@ void main() {
           ..remove('userRotation')
           ..remove('staff')
           ..remove('tradeHistory')
+          ..remove('futureDraftPicks')
           ..remove('emergencySettlement');
 
         final decodedV2 = GmCareerCodec.decode(jsonEncode(v2Map));
@@ -366,6 +368,7 @@ void main() {
           ..remove('userRotation')
           ..remove('staff')
           ..remove('tradeHistory')
+          ..remove('futureDraftPicks')
           ..remove('emergencySettlement');
 
         final migrated = GmCareerCodec.decode(jsonEncode(v2Map));

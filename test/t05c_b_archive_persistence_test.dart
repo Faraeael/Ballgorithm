@@ -346,6 +346,11 @@ GmCareer _syntheticYear2Shell(GmCareer current, SeasonHistoryRecord record) {
       seed: base.generationSeed,
       seasonYear: 2,
     ),
+    futureDraftPicks: FutureDraftPickInventory.initialFor(
+      currentYear: 2,
+      isDraftCompleted: false,
+      teamIds: base.league.teams.map((t) => t.id),
+    ),
     freeAgentPool: FreeAgentPool(
       seasonYear: 2,
       entries: base.freeAgentPool.entries,

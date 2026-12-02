@@ -175,7 +175,7 @@ void main() {
     preFa = preFreeAgencyOffseason();
   });
 
-  test('one-for-one is atomic, conserved, canonical and persists in v30', () {
+  test('one-for-one is atomic, conserved, canonical and persists in v31', () {
     final original = GmCareerCodec.encode(opening);
     final (next, p) = legal(opening);
     expectConservation(opening, next, p);
@@ -215,20 +215,22 @@ void main() {
     expect(GmCareerCodec.encode(opening), original);
     expect(GmCareerCodec.encode(GmCareerCodec.decode(original)), original);
     final current = jsonDecode(original) as Map<String, dynamic>;
-    expect(current['schemaVersion'], 30);
+    expect(current['schemaVersion'], 31);
     expect(current['tradeHistory'], isEmpty);
     final v27 = Map<String, dynamic>.of(current)
       ..['schemaVersion'] = 27
       ..remove('tradeHistory')
+      ..remove('futureDraftPicks')
       ..remove('emergencySettlement');
     expect(GmCareerCodec.decode(jsonEncode(v27)).tradeHistory, isEmpty);
     expect(
       () => GmCareerCodec.decode(jsonEncode({...v27, 'tradeHistory': []})),
       throwsFormatException,
     );
-    final legacyTrade = Map<String, dynamic>.of(
-      jsonDecode(encoded) as Map<String, dynamic>,
-    )..['schemaVersion'] = 29;
+    final legacyTrade =
+        Map<String, dynamic>.of(jsonDecode(encoded) as Map<String, dynamic>)
+          ..['schemaVersion'] = 29
+          ..remove('futureDraftPicks');
     legacyTrade['tradeHistory'] = [
       for (final raw in legacyTrade['tradeHistory'] as List<dynamic>)
         Map<String, dynamic>.of(raw as Map<String, dynamic>)
@@ -236,10 +238,10 @@ void main() {
           ..remove('completedRounds'),
     ];
     final migrated = GmCareerCodec.decode(jsonEncode(legacyTrade));
-    expect(migrated.schemaVersion, 30);
+    expect(migrated.schemaVersion, 31);
     expect(migrated.tradeHistory.single.phase, CareerPhase.openingOffseason);
     expect(migrated.tradeHistory.single.completedRounds, isNull);
-    final future = Map<String, dynamic>.of(current)..['schemaVersion'] = 31;
+    final future = Map<String, dynamic>.of(current)..['schemaVersion'] = 32;
     expect(
       () => GmCareerCodec.decode(jsonEncode(future)),
       throwsFormatException,

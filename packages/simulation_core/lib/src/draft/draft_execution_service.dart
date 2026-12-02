@@ -3,6 +3,7 @@ import '../models/draft_execution_state.dart';
 import '../models/draft_rights.dart';
 import '../models/draft_selection.dart';
 import '../models/franchise_situation.dart';
+import '../models/future_draft_pick_inventory.dart';
 import '../models/ids.dart';
 import 'ai_draft_strategy.dart';
 
@@ -117,6 +118,18 @@ final class DraftExecutionService {
         seasonYear: career.currentYear,
       ),
     );
-    return career.copyWith(draftExecutionState: state);
+    final nextFutureDraftPicks = state.isCompleted
+        ? career.futureDraftPicks.replenishDraftYear(
+            draftYear:
+                career.currentYear +
+                FutureDraftPickInventory.postDraftHorizonYears,
+            currentYear: career.currentYear,
+            teamIds: career.league.teams.map((t) => t.id),
+          )
+        : career.futureDraftPicks;
+    return career.copyWith(
+      draftExecutionState: state,
+      futureDraftPicks: nextFutureDraftPicks,
+    );
   }
 }

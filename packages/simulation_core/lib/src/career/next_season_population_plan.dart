@@ -3,6 +3,7 @@ import '../models/free_agent.dart';
 import '../models/free_agent_acquisition.dart';
 import '../models/free_agent_market.dart';
 import '../models/free_agent_offer.dart';
+import '../models/future_draft_pick_inventory.dart';
 import '../models/hardship_settlement.dart';
 import '../models/offseason_clearance.dart';
 import '../models/position.dart';
@@ -53,6 +54,7 @@ final class NextSeasonPopulationPlan {
     required this.targetYear,
     required this.nextDraftOrder,
     required this.nextDraftClass,
+    required this.nextFutureDraftPicks,
     required this.nextFreeAgentPool,
     required this.carriedForwardFreeAgentCount,
     required this.expiredContractEntrantCount,
@@ -92,6 +94,7 @@ final class NextSeasonPopulationPlan {
   final int targetYear;
   final DraftOrder nextDraftOrder;
   final RookieDraftClass nextDraftClass;
+  final FutureDraftPickInventory nextFutureDraftPicks;
   final FreeAgentPool nextFreeAgentPool;
   final int carriedForwardFreeAgentCount;
   final int expiredContractEntrantCount;
@@ -126,6 +129,15 @@ final class NextSeasonPopulationPlan {
         'nextDraftClass seasonYear ${nextDraftClass.seasonYear} != $targetYear',
       );
     }
+    FutureDraftPickInventory(
+      picks: nextFutureDraftPicks.picks,
+      currentYear: targetYear,
+      isDraftCompleted: false,
+      validTeamIds: [
+        for (final pick in nextDraftOrder.round1Picks) pick.originalOwnerTeamId,
+      ],
+      requireCanonicalOrder: true,
+    );
     nextFreeAgentPool.validate();
     if (nextFreeAgentPool.seasonYear != targetYear) {
       throw FormatException(

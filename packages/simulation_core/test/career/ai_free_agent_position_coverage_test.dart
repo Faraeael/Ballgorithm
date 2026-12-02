@@ -311,6 +311,11 @@ GmCareer _isolatedPositionScenario({
     aiRookieSigning: aiSigning,
     rookieSigningLedger: RookieSigningLedger.empty(),
     finances: finances,
+    futureDraftPicks: FutureDraftPickInventory.initialFor(
+      currentYear: currentYear,
+      isDraftCompleted: draftState.isCompleted,
+      teamIds: league.teams.map((t) => t.id),
+    ),
     freeAgentPool: FreeAgentPool(
       seasonYear: currentYear,
       entries: poolEntries,

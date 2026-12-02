@@ -6,6 +6,7 @@ import '../models/draft_order.dart';
 import '../models/draft_rights.dart';
 import '../models/carried_unsigned_prospect.dart';
 import '../models/franchise_situation.dart';
+import '../models/future_draft_pick_inventory.dart';
 import '../models/ids.dart';
 import '../models/league.dart';
 import '../models/player_career_profile.dart';
@@ -46,16 +47,11 @@ import 'emergency_roster_service.dart';
 final class GmCareerCodec {
   const GmCareerCodec._();
 
-  static const int currentSchemaVersion = 30;
+  static const int currentSchemaVersion = 31;
 
   /// Serializes a validated [GmCareer] into a canonical JSON string.
   static String encode(GmCareer career) {
     _validateNativeCareer(career);
-    if (career.futureDraftPicks != null) {
-      throw const FormatException(
-        'Cannot serialize staged futureDraftPicks under career schema v30',
-      );
-    }
     final map = <String, dynamic>{
       'schemaVersion': currentSchemaVersion,
       'id': career.id,
@@ -116,6 +112,7 @@ final class GmCareerCodec {
       'tradeHistory': [
         for (final record in career.tradeHistory) record.toJson(),
       ],
+      'futureDraftPicks': career.futureDraftPicks.toJsonList(),
       'emergencySettlement': career.emergencySettlement?.toJson(),
     };
     return jsonEncode(map);
@@ -847,6 +844,33 @@ final class GmCareerCodec {
       emergencySettlement = null;
     }
 
+    final FutureDraftPickInventory futureDraftPicks;
+    if (schemaVersion >= 31) {
+      if (!raw.containsKey('futureDraftPicks')) {
+        throw const FormatException(
+          'Missing futureDraftPicks in career JSON v31',
+        );
+      }
+      final rawFutureDraftPicks = raw['futureDraftPicks'];
+      if (rawFutureDraftPicks is! List<dynamic>) {
+        throw const FormatException(
+          'Malformed futureDraftPicks in career JSON v31',
+        );
+      }
+      futureDraftPicks = FutureDraftPickInventory.fromJsonList(
+        rawFutureDraftPicks,
+        currentYear: currentYear,
+        isDraftCompleted: draftExecutionState.isCompleted,
+        validTeamIds: league.teams.map((t) => t.id),
+      );
+    } else {
+      futureDraftPicks = FutureDraftPickInventory.initialFor(
+        currentYear: currentYear,
+        isDraftCompleted: draftExecutionState.isCompleted,
+        teamIds: league.teams.map((t) => t.id),
+      );
+    }
+
     final career = GmCareer(
       id: id,
       schemaVersion: schemaVersion == 17 ? 17 : currentSchemaVersion,
@@ -881,6 +905,7 @@ final class GmCareerCodec {
       userRotation: userRotation,
       staff: staff,
       tradeHistory: tradeHistory,
+      futureDraftPicks: futureDraftPicks,
       emergencySettlement: emergencySettlement,
     );
     if (schemaVersion == 17) _validateNativeCareer(career);
