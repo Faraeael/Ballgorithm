@@ -466,9 +466,9 @@ void main() {
       );
       expect(reloaded.seasonSettlements.length, 1);
 
-      // Current schema v29 persists append-only trade history.
+      // Current schema v30 persists append-only trade history.
       expect(reloaded.schemaVersion, GmCareer.currentSchemaVersion);
-      expect(GmCareer.currentSchemaVersion, 29);
+      expect(GmCareer.currentSchemaVersion, 30);
       final reencoded = GmCareerCodec.encode(reloaded);
       final redecoded = GmCareerCodec.decode(reencoded);
       expect(redecoded.currentYear, 2);

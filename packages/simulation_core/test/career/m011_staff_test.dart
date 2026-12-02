@@ -82,7 +82,7 @@ void main() {
       expect(again.toJson(), staff.toJson(), reason: 'deterministic');
     });
 
-    test('v26 and v27 saves migrate to v28 with identical finances', () {
+    test('v26 and v27 saves migrate to v30 with identical finances', () {
       final current = _json(cleared);
       final v26 = Map<String, dynamic>.of(current)
         ..['schemaVersion'] = 26
@@ -90,7 +90,7 @@ void main() {
         ..remove('tradeHistory')
         ..remove('emergencySettlement');
       final migrated26 = GmCareerCodec.decode(jsonEncode(v26));
-      expect(migrated26.schemaVersion, 29);
+      expect(migrated26.schemaVersion, 30);
       expect(migrated26.tradeHistory, isEmpty);
       expect(migrated26.staff.coachingEnabled, isFalse);
       expect(
@@ -104,7 +104,7 @@ void main() {
         ..remove('tradeHistory')
         ..remove('emergencySettlement');
       final migrated27 = GmCareerCodec.decode(jsonEncode(v27));
-      expect(migrated27.schemaVersion, 29);
+      expect(migrated27.schemaVersion, 30);
       expect(migrated27.tradeHistory, isEmpty);
       expect(migrated27.finances.toJson(), cleared.finances.toJson());
 

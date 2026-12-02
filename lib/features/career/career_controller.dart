@@ -108,6 +108,21 @@ class GmCareerController extends ChangeNotifier {
 
   /// Whether a multi-round regular-season batch is currently executing.
   bool get isBatchSimulating => _batchProgress != null;
+  bool get _tradeCommandInProgress =>
+      _inFlightCommands > 0 ||
+      _isLoading ||
+      isBatchSimulating ||
+      _seasonTransitionStage != null;
+
+  TradeWindowStatus? get tradeWindowStatus {
+    final current = _career;
+    if (current == null) return null;
+    return CareerTradeWindowPolicy.evaluate(
+      current,
+      commandInProgress: _tradeCommandInProgress,
+      recoveryRequired: _draftRecoveryRequired,
+    );
+  }
 
   /// Requests graceful cancellation after the in-flight round finishes saving.
   void requestCancelBatchSimulation() {
@@ -440,7 +455,12 @@ class GmCareerController extends ChangeNotifier {
 
   /// Evaluates a trade without changing or saving the active career.
   TradeOfferQuote evaluateTrade(PlayerTradeProposal proposal) =>
-      TradeOfferService.evaluate(_requireCareer(), proposal);
+      TradeOfferService.evaluate(
+        _requireCareer(),
+        proposal,
+        commandInProgress: _tradeCommandInProgress,
+        recoveryRequired: _draftRecoveryRequired,
+      );
 
   /// Commits only the accepted quote reviewed against the current career.
   Future<void> executeTrade(
@@ -448,8 +468,24 @@ class GmCareerController extends ChangeNotifier {
     TradeOfferQuote quote, {
     String slot = 'default',
   }) {
+    if (_draftRecoveryRequired) {
+      return Future.error(
+        StateError(
+          'Reload saved GM Career before continuing after a failed save',
+        ),
+      );
+    }
     final blocked = _exclusiveCommandBlocker('execute trade');
     if (blocked != null) return Future.error(blocked);
+    final status = tradeWindowStatus;
+    if (status == null || !status.isOpen) {
+      return Future.error(
+        TradeQuoteRejected(
+          TradeOfferStatus.illegal,
+          reason: PlayerTradeRejection.windowClosed,
+        ),
+      );
+    }
     return _runCareerCommand(action: 'execute trade', () async {
       final next = TradeOfferService.executeAccepted(
         _requireCareer(),

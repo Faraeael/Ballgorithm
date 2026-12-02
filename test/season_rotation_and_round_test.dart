@@ -93,7 +93,14 @@ void main() {
       expect(find.byKey(const ValueKey('game-success')), findsOneWidget);
       expect(find.textContaining('rotationPresetMismatch'), findsNothing);
 
-      // Continue season
+      // Continue season (wait for any save SnackBar to clear the bottom bar).
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await Scrollable.ensureVisible(
+        tester.element(find.text('Continue Season')),
+        alignment: 0.5,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Continue Season'));
       await tester.pump();
       await tester.pumpAndSettle();
@@ -148,6 +155,13 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byKey(const ValueKey('game-success')), findsOneWidget);
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+        await Scrollable.ensureVisible(
+          tester.element(find.text('Continue Season')),
+          alignment: 0.5,
+        );
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Continue Season'));
         await tester.pump();
         await tester.pumpAndSettle();
@@ -254,6 +268,8 @@ void main() {
         expect(find.byKey(const ValueKey('game-success')), findsOneWidget);
 
         // Case H: Tap return to league / pop
+        await tester.ensureVisible(find.text('Continue Season'));
+        await tester.ensureVisible(find.text('Continue Season'));
         await tester.tap(find.text('Continue Season'));
         await tester.pump();
         await tester.pumpAndSettle();

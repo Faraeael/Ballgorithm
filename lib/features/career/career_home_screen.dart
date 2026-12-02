@@ -1655,6 +1655,8 @@ class CareerHomeScreen extends StatelessWidget {
     final t = context.tokens;
     final remaining = (totalRounds - nextRound + 1).clamp(1, totalRounds);
     final tenCount = remaining.clamp(1, 10);
+    final deadlineRounds =
+        CareerTradeWindowPolicy.lastTradeRound - nextRound + 1;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -1664,7 +1666,7 @@ class CareerHomeScreen extends StatelessWidget {
         side: BorderSide(color: t.borderSubtle),
       ),
       builder: (sheetContext) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           key: const ValueKey('sim-options-sheet'),
           padding: EdgeInsets.all(t.space400),
           child: Column(
@@ -1687,6 +1689,25 @@ class CareerHomeScreen extends StatelessWidget {
                 style: TextStyle(color: t.textSecondary, fontSize: 13.5),
               ),
               SizedBox(height: t.space300),
+              if (nextRound <= CareerTradeWindowPolicy.lastTradeRound) ...[
+                SizedBox(height: t.space200),
+                HardwoodSecondaryButton(
+                  key: const ValueKey('sim-option-trade-deadline'),
+                  label:
+                      'Simulate to Trade Deadline '
+                      '($deadlineRounds ${deadlineRounds == 1 ? 'round' : 'rounds'})',
+                  icon: Icons.swap_horiz_rounded,
+                  onPressed: () {
+                    Navigator.pop(sheetContext);
+                    _confirmSimulateBatch(
+                      context,
+                      startRound: nextRound,
+                      roundCount: deadlineRounds,
+                      totalRounds: totalRounds,
+                    );
+                  },
+                ),
+              ],
               HardwoodPrimaryCta(
                 key: const ValueKey('sim-option-next-round'),
                 label: 'Simulate Next Round (Rd $nextRound)',
@@ -1755,10 +1776,28 @@ class CareerHomeScreen extends StatelessWidget {
         title: Text(
           'Simulate $actualCount Round${actualCount == 1 ? '' : 's'}?',
         ),
-        content: Text(
-          'Simulate Rounds $startRound–$endRound (${actualCount * 15} league '
-          'games) sequentially? Each completed round is saved immediately and '
-          'can be cancelled between rounds.',
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Simulate Rounds $startRound–$endRound '
+              '(${actualCount * 15} league games) sequentially? Each completed '
+              'round is saved immediately and can be cancelled between rounds.',
+            ),
+            if (startRound <= CareerTradeWindowPolicy.lastTradeRound &&
+                endRound > CareerTradeWindowPolicy.lastTradeRound) ...[
+              const SizedBox(height: 12),
+              Text(
+                'Trading closes before Round 56 begins. This batch will '
+                'continue simulation after the deadline.',
+                style: TextStyle(
+                  color: Theme.of(dialogContext).colorScheme.error,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ],
         ),
         actions: [
           TextButton(

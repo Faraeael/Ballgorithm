@@ -148,5 +148,6 @@ export 'src/career/trade_service.dart'
         PlayerTradeAsset,
         PlayerTradeProposal,
         PlayerTradeRejection;
+export 'src/career/trade_window.dart';
 export 'src/career/trade_valuation.dart'
     show FranchiseTradeStrategy, TradeEvaluationReason, TradeValuation;

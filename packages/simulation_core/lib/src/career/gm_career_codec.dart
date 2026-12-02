@@ -46,7 +46,7 @@ import 'emergency_roster_service.dart';
 final class GmCareerCodec {
   const GmCareerCodec._();
 
-  static const int currentSchemaVersion = 29;
+  static const int currentSchemaVersion = 30;
 
   /// Serializes a validated [GmCareer] into a canonical JSON string.
   static String encode(GmCareer career) {
@@ -810,7 +810,7 @@ final class GmCareerCodec {
       tradeHistory = [
         for (final entry in rawTrades)
           if (entry is Map<String, dynamic>)
-            TradeRecord.fromJson(entry)
+            TradeRecord.fromJson(entry, schemaVersion: schemaVersion)
           else
             throw const FormatException('Malformed trade receipt'),
       ];

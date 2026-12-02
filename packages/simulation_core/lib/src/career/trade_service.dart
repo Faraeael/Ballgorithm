@@ -8,11 +8,9 @@ import '../models/draft_execution_state.dart';
 import '../models/draft_order.dart';
 import '../models/draft_pick.dart';
 import '../models/draft_rights.dart';
-import '../models/free_agent_market.dart';
-import '../models/hardship_settlement.dart';
+import '../models/free_agent_acquisition.dart';
 import '../models/ids.dart';
 import '../models/league.dart';
-import '../models/offseason_clearance.dart';
 import '../models/player.dart';
 import '../models/player_contract.dart';
 import '../models/roster.dart';
@@ -21,8 +19,11 @@ import '../models/roster_rules.dart';
 import '../models/team.dart';
 import '../validation/validation_result.dart';
 import 'career_phase.dart';
+import 'career_rotation_service.dart';
 import 'gm_career.dart';
+import 'regular_season_game_adapter.dart';
 import 'trade_record.dart';
+import 'trade_window.dart';
 
 typedef PlayerTradeAsset = ({PlayerId playerId, String contractId});
 typedef DraftPickTradeAsset = ({
@@ -109,6 +110,9 @@ enum PlayerTradeRejection {
   capPayroll,
   futureCapPayroll,
   cashReserve,
+  emergencyContractRestricted,
+  hardshipAuthorizationBound,
+  manualRotationConflict,
   invalidCareer,
 }
 
@@ -142,9 +146,15 @@ typedef _Move = ({
 abstract final class PlayerTradeService {
   static GmCareer buildCandidate(
     GmCareer career,
-    PlayerTradeProposal proposal,
-  ) {
-    if (!_windowOpen(career)) {
+    PlayerTradeProposal proposal, {
+    bool commandInProgress = false,
+    bool recoveryRequired = false,
+  }) {
+    if (!CareerTradeWindowPolicy.evaluate(
+      career,
+      commandInProgress: commandInProgress,
+      recoveryRequired: recoveryRequired,
+    ).isOpen) {
       throw const PlayerTradeRejected(PlayerTradeRejection.windowClosed);
     }
     if (proposal.careerId != career.id ||
@@ -254,6 +264,18 @@ abstract final class PlayerTradeService {
             current.category == RosterCategory.trainingCamp ||
             current.category != from.roster.categoryOf(player.id)) {
           reject(PlayerTradeRejection.unavailableAsset);
+        }
+        if (career.emergencySettlement?.offers.any(
+              (offer) => offer.playerId == asset.playerId,
+            ) ==
+            true) {
+          reject(PlayerTradeRejection.emergencyContractRestricted);
+        }
+        if (career.freeAgentPool.acquisitions
+                .forPlayer(asset.playerId)
+                ?.origin ==
+            AcquisitionOrigin.hardship) {
+          reject(PlayerTradeRejection.hardshipAuthorizationBound);
         }
         moves[current.id] = (
           player: player,
@@ -370,8 +392,25 @@ abstract final class PlayerTradeService {
                 seasonYear: entry.value.seasonYear,
               ),
           };
-    final nextFirst = _rosterAfter(first, ids, moves.values);
-    final nextSecond = _rosterAfter(second, ids, moves.values);
+    final nextFirst = _rosterAfter(first, ids, moves.values, career.phase);
+    final nextSecond = _rosterAfter(second, ids, moves.values, career.phase);
+    if (career.phase == CareerPhase.regularSeason &&
+        career.userRotation.isManual) {
+      final userTeam = nextFirst.id == career.userFranchiseId
+          ? nextFirst
+          : nextSecond;
+      final resolution = CareerRotationService.resolve(
+        career.userRotation,
+        RegularSeasonGameAdapter.standardTeamFor(userTeam),
+      );
+      if (!resolution.isValid) {
+        throw PlayerTradeRejected(
+          PlayerTradeRejection.manualRotationConflict,
+          teamId: userTeam.id,
+          detail: resolution.issues,
+        );
+      }
+    }
     final before = career.finances;
     final after = CareerFinances(
       contracts: [
@@ -459,6 +498,10 @@ abstract final class PlayerTradeService {
     final receipt = TradeRecord(
       seasonYear: year,
       sequence: career.tradeHistory.length + 1,
+      phase: career.phase,
+      completedRounds: career.phase == CareerPhase.regularSeason
+          ? career.regularSeasonState!.completedRounds
+          : null,
       firstTeam: first.id,
       secondTeam: second.id,
       assets: [
@@ -548,27 +591,11 @@ abstract final class PlayerTradeService {
     }
   }
 
-  static bool _windowOpen(GmCareer career) {
-    final draft = career.draftExecutionState;
-    final market = career.freeAgentMarket.status;
-    return career.phase == CareerPhase.openingOffseason &&
-        career.regularSeasonState == null &&
-        (draft.isNotStarted ||
-            (draft.isCompleted &&
-                const RookieAiSigningService()
-                    .pendingRights(career)
-                    .isEmpty)) &&
-        (market == FreeAgentMarketStatus.notStarted ||
-            market == FreeAgentMarketStatus.marketComplete) &&
-        career.offseasonClearance.status ==
-            OffseasonClearanceStatus.notStarted &&
-        career.hardshipSettlement.status == HardshipSettlementStatus.notStarted;
-  }
-
   static Team _rosterAfter(
     Team team,
     Set<PlayerId> moved,
     Iterable<_Move> moves,
+    CareerPhase phase,
   ) {
     final incoming = moves.where((m) => m.to == team.id).toList()
       ..sort((a, b) => a.player.id.value.compareTo(b.player.id.value));
@@ -581,9 +608,13 @@ abstract final class PlayerTradeService {
           move.player.id.value: move.contract.category,
       },
     );
-    final validation = roster.validateStructure(
-      phase: CareerPhase.openingOffseason,
-    );
+    final validation = phase == CareerPhase.regularSeason
+        ? RosterRules.validateRegularSeasonReadiness(
+            standardCount: roster.standardCount,
+            twoWayCount: roster.twoWayCount,
+            trainingCampCount: roster.trainingCampCount,
+          )
+        : roster.validateStructure(phase: phase);
     if (!validation.isValid) {
       throw PlayerTradeRejected(
         PlayerTradeRejection.rosterLimit,

@@ -32,6 +32,7 @@ final class RosteredPlayerDossier extends CareerPlayerDossier {
     this.contract,
     this.schedule,
     this.seasonTotals,
+    this.seasonStats,
   });
 
   final Player player;
@@ -44,6 +45,7 @@ final class RosteredPlayerDossier extends CareerPlayerDossier {
   final PlayerContract? contract;
   final ContractFinancials? schedule;
   final SeasonPlayerTotals? seasonTotals;
+  final CareerPlayerSeasonStats? seasonStats;
 
   @override
   String get playerId => player.id.value;
@@ -125,24 +127,47 @@ final class DraftProspectPlayerDossier extends CareerPlayerDossier {
   PlayerAttributes get attributes => prospect.attributes;
 }
 
-/// Computes regular-season [SeasonPlayerTotals] for [playerId] on [teamId] from
-/// completed games in [seasonState] without mutating any career state.
-SeasonPlayerTotals? computeRegularSeasonPlayerTotals({
+final class CareerPlayerSeasonStats {
+  CareerPlayerSeasonStats({
+    required this.combined,
+    required Map<String, SeasonPlayerTotals> teamStints,
+    required Map<String, String> teamNames,
+  }) : teamStints = Map.unmodifiable(teamStints),
+       teamNames = Map.unmodifiable(teamNames);
+
+  final SeasonPlayerTotals combined;
+  final Map<String, SeasonPlayerTotals> teamStints;
+  final Map<String, String> teamNames;
+}
+
+/// Derives combined season totals and team stints from recorded game lines.
+CareerPlayerSeasonStats? computeRegularSeasonPlayerStats({
   required RegularSeasonState? seasonState,
   required String playerId,
-  required String teamId,
+  required String currentTeamId,
+  required Map<String, String> teamNames,
 }) {
-  if (seasonState == null || seasonState.gameResults.isEmpty) {
-    return null;
-  }
-  var totals = SeasonPlayerTotals.initial(playerId: playerId, teamId: teamId);
+  if (seasonState == null || seasonState.gameResults.isEmpty) return null;
+  var combined = SeasonPlayerTotals.initial(
+    playerId: playerId,
+    teamId: currentTeamId,
+  );
+  final teamStints = <String, SeasonPlayerTotals>{};
   for (final result in seasonState.gameResults.values) {
     final line = result.summary.playerLines[playerId];
-    if (line != null) {
-      totals = totals.applyGame(line);
-    }
+    if (line == null) continue;
+    combined = combined.applyGame(line);
+    final stint =
+        teamStints[line.teamId] ??
+        SeasonPlayerTotals.initial(playerId: playerId, teamId: line.teamId);
+    teamStints[line.teamId] = stint.applyGame(line);
   }
-  return totals.gamesPlayed > 0 ? totals : null;
+  if (combined.gamesPlayed == 0) return null;
+  return CareerPlayerSeasonStats(
+    combined: combined,
+    teamStints: teamStints,
+    teamNames: teamNames,
+  );
 }
 
 /// Three-tab Hardwood Command player profile (`OVERVIEW`, `ATTRIBUTES`, `CONTRACT`).
@@ -504,10 +529,16 @@ class _OverviewTab extends StatelessWidget {
   }
 
   Widget _buildSeasonStatsCard(HardwoodCommandTokens t) {
-    final SeasonPlayerTotals? totals = switch (dossier) {
-      RosteredPlayerDossier(:final seasonTotals) => seasonTotals,
+    final dossierStats = switch (dossier) {
+      RosteredPlayerDossier(:final seasonStats) => seasonStats,
       _ => null,
     };
+    final SeasonPlayerTotals? totals =
+        dossierStats?.combined ??
+        switch (dossier) {
+          RosteredPlayerDossier(:final seasonTotals) => seasonTotals,
+          _ => null,
+        };
 
     if (totals == null || totals.gamesPlayed == 0) {
       return _sectionCard(
@@ -522,39 +553,71 @@ class _OverviewTab extends StatelessWidget {
 
     return _sectionCard(
       t,
-      title: 'SEASON ${dossier.currentYear} PER-GAME AVERAGES',
-      child: Wrap(
-        spacing: t.space400,
-        runSpacing: t.space300,
+      title:
+          'SEASON ${dossier.currentYear} PER-GAME AVERAGES'
+          '${dossierStats == null ? '' : ' • ALL TEAMS'}',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _statTile(t, 'GP', '${totals.gamesPlayed}'),
-          _statTile(t, 'MPG', totals.minutesPerGame.toStringAsFixed(1)),
-          _statTile(t, 'PPG', totals.pointsPerGame.toStringAsFixed(1)),
-          _statTile(t, 'RPG', totals.reboundsPerGame.toStringAsFixed(1)),
-          _statTile(t, 'APG', totals.assistsPerGame.toStringAsFixed(1)),
-          _statTile(t, 'SPG', totals.stealsPerGame.toStringAsFixed(1)),
-          _statTile(t, 'BPG', totals.blocksPerGame.toStringAsFixed(1)),
-          _statTile(
-            t,
-            'FG%',
-            totals.fieldGoalPercentage == null
-                ? '—'
-                : '${(totals.fieldGoalPercentage! * 100).toStringAsFixed(1)}%',
+          Wrap(
+            spacing: t.space400,
+            runSpacing: t.space300,
+            children: [
+              _statTile(t, 'GP', '${totals.gamesPlayed}'),
+              _statTile(t, 'MPG', totals.minutesPerGame.toStringAsFixed(1)),
+              _statTile(t, 'PPG', totals.pointsPerGame.toStringAsFixed(1)),
+              _statTile(t, 'RPG', totals.reboundsPerGame.toStringAsFixed(1)),
+              _statTile(t, 'APG', totals.assistsPerGame.toStringAsFixed(1)),
+              _statTile(t, 'SPG', totals.stealsPerGame.toStringAsFixed(1)),
+              _statTile(t, 'BPG', totals.blocksPerGame.toStringAsFixed(1)),
+              _statTile(
+                t,
+                'FG%',
+                totals.fieldGoalPercentage == null
+                    ? '—'
+                    : '${(totals.fieldGoalPercentage! * 100).toStringAsFixed(1)}%',
+              ),
+              _statTile(
+                t,
+                '3P%',
+                totals.threePointPercentage == null
+                    ? '—'
+                    : '${(totals.threePointPercentage! * 100).toStringAsFixed(1)}%',
+              ),
+              _statTile(
+                t,
+                'FT%',
+                totals.freeThrowPercentage == null
+                    ? '—'
+                    : '${(totals.freeThrowPercentage! * 100).toStringAsFixed(1)}%',
+              ),
+            ],
           ),
-          _statTile(
-            t,
-            '3P%',
-            totals.threePointPercentage == null
-                ? '—'
-                : '${(totals.threePointPercentage! * 100).toStringAsFixed(1)}%',
-          ),
-          _statTile(
-            t,
-            'FT%',
-            totals.freeThrowPercentage == null
-                ? '—'
-                : '${(totals.freeThrowPercentage! * 100).toStringAsFixed(1)}%',
-          ),
+          if (dossierStats case final stats?
+              when stats.teamStints.length > 1) ...[
+            SizedBox(height: t.space300),
+            Text(
+              'TEAM STINTS',
+              style: TextStyle(
+                color: t.textSecondary,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.7,
+              ),
+            ),
+            SizedBox(height: t.space200),
+            for (final entry in stats.teamStints.entries)
+              Padding(
+                padding: EdgeInsets.only(bottom: t.space100),
+                child: Text(
+                  '${stats.teamNames[entry.key] ?? entry.key}: '
+                  '${entry.value.gamesPlayed} GP • '
+                  '${entry.value.pointsPerGame.toStringAsFixed(1)} PPG • '
+                  '${entry.value.reboundsPerGame.toStringAsFixed(1)} RPG • '
+                  '${entry.value.assistsPerGame.toStringAsFixed(1)} APG',
+                  style: TextStyle(color: t.textPrimary, fontSize: 13),
+                ),
+              ),
+          ],
         ],
       ),
     );

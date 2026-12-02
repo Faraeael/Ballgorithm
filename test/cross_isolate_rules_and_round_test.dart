@@ -260,6 +260,9 @@ void main() {
 
         // Fix storage failure and retry finalization
         failingStorage.shouldThrowOnWrite = false;
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('retry-finalization-button')),
+        );
         await tester.tap(
           find.byKey(const ValueKey('retry-finalization-button')),
         );

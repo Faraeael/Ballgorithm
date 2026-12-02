@@ -276,9 +276,9 @@ void main() {
 
         // Next career metadata & phase
         expect(next.id, completedChamp.id);
-        expect(next.schemaVersion, 29);
-        expect(GmCareer.currentSchemaVersion, 29);
-        expect(GmCareerCodec.currentSchemaVersion, 29);
+        expect(next.schemaVersion, 30);
+        expect(GmCareer.currentSchemaVersion, 30);
+        expect(GmCareerCodec.currentSchemaVersion, 30);
         expect(next.currentYear, 2);
         expect(next.phase, CareerPhase.openingOffseason);
         expect(next.regularSeasonState, isNull);

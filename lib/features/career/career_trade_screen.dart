@@ -35,31 +35,40 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
     _message = null;
   }
 
-  String? _windowReason(GmCareer career) {
-    if (career.phase != CareerPhase.openingOffseason ||
-        career.regularSeasonState != null) {
-      return 'Trades are available only during the opening offseason.';
+  String? _windowReason(TradeWindowStatus status) => switch (status.reason) {
+    null => null,
+    TradeWindowClosureReason.commandInProgress =>
+      'Trades are locked while a simulation, queued command or save is in progress.',
+    TradeWindowClosureReason.recoveryRequired =>
+      'Reload the saved career before trading after a failed save.',
+    TradeWindowClosureReason.draftInProgress =>
+      'Trades are locked while the draft is in progress.',
+    TradeWindowClosureReason.rookieDecisionsPending =>
+      'Trades unlock after AI rookie signing decisions are complete.',
+    TradeWindowClosureReason.freeAgencyInProgress =>
+      'Trades are locked between free-agency rounds.',
+    TradeWindowClosureReason.clearanceStarted =>
+      'Trades are closed after clearance begins.',
+    TradeWindowClosureReason.hardshipStarted =>
+      'Trades are closed after hardship settlement begins.',
+    TradeWindowClosureReason.emergencySettlement =>
+      'Trades are closed while emergency roster authorization is active.',
+    TradeWindowClosureReason.missingRegularSeasonSchedule =>
+      'Trades unlock when the regular-season schedule is ready.',
+    TradeWindowClosureReason.deadlinePassed =>
+      'Trading closed before Round 56 and stays closed through the rest of the season, Play-In and playoffs.',
+    TradeWindowClosureReason.outsideEligiblePhase =>
+      'Trades are closed outside the eligible offseason and regular-season window.',
+  };
+
+  String _windowStatusMessage(TradeWindowStatus status) {
+    if (!status.isOpen) return _windowReason(status)!;
+    final roundsRemaining = status.roundsRemaining;
+    if (roundsRemaining == null) return 'OPEN • Eligible offseason window';
+    if (roundsRemaining == 0) {
+      return 'DEADLINE NOW • Trades close before Round 56.';
     }
-    final draft = career.draftExecutionState;
-    if (!draft.isNotStarted && !draft.isCompleted) {
-      return 'Trades are locked while the draft is in progress.';
-    }
-    if (draft.isCompleted &&
-        const RookieAiSigningService().pendingRights(career).isNotEmpty) {
-      return 'Trades unlock after AI rookie signing decisions are complete.';
-    }
-    final market = career.freeAgentMarket.status;
-    if (market != FreeAgentMarketStatus.notStarted &&
-        market != FreeAgentMarketStatus.marketComplete) {
-      return 'Trades are locked between free agency rounds.';
-    }
-    if (career.offseasonClearance.status !=
-            OffseasonClearanceStatus.notStarted ||
-        career.hardshipSettlement.status !=
-            HardshipSettlementStatus.notStarted) {
-      return 'Trades are closed after clearance or hardship begins.';
-    }
-    return null;
+    return 'OPEN • $roundsRemaining rounds remain before the Round 56 deadline.';
   }
 
   List<_TradeAsset> _assets(GmCareer career, Team team) {
@@ -81,6 +90,21 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
       final schedule = career.finances.scheduleFor(contract.id)!;
       final age = career.careerProfiles.forPlayer(player.id)?.age;
       final key = 'player:${player.id.value}';
+      final emergencyRestricted =
+          career.emergencySettlement?.offers.any(
+            (offer) => offer.playerId == player.id,
+          ) ??
+          false;
+      final hardshipBound =
+          career.freeAgentPool.acquisitions.forPlayer(player.id)?.origin ==
+          AcquisitionOrigin.hardship;
+      final unavailableReason = previouslyTraded.contains(key)
+          ? 'Already traded this season'
+          : emergencyRestricted
+          ? 'Emergency authorization cannot transfer'
+          : hardshipBound
+          ? 'Hardship authorization stays with its franchise'
+          : null;
       assets.add(
         _TradeAsset(
           key: key,
@@ -101,13 +125,15 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
           ],
           player: player,
           contract: contract,
-          unavailable: previouslyTraded.contains(key),
+          unavailable: unavailableReason != null,
+          unavailableReason: unavailableReason,
         ),
       );
     }
     if (career.draftExecutionState.isNotStarted) {
       for (final pick in career.draftOrder.picksForTeam(team.id)) {
         final key = 'pick:${career.currentYear}:${pick.overallPick}';
+        final unavailable = previouslyTraded.contains(key);
         assets.add(
           _TradeAsset(
             key: key,
@@ -115,7 +141,10 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
             summary:
                 'Round ${pick.round} • original owner ${_teamName(career, pick.originalOwnerTeamId)}',
             pick: pick,
-            unavailable: previouslyTraded.contains(key),
+            unavailable: unavailable,
+            unavailableReason: unavailable
+                ? 'Already traded this season'
+                : null,
           ),
         );
       }
@@ -128,6 +157,7 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
     ];
     for (final right in rights.where((r) => r.owningTeamId == team.id)) {
       final key = 'rights:${right.seasonYear}:${right.prospectId.value}';
+      final unavailable = previouslyTraded.contains(key);
       final prospect = career.draftClass.prospects
           .where((p) => p.id == right.prospectId)
           .firstOrNull;
@@ -149,7 +179,8 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
                   ? ' • ${carried.position.shortName}, age ${carried.age}, public grade ${carried.estimatedPotentialGrade}'
                   : ''}',
           rights: right,
-          unavailable: previouslyTraded.contains(key),
+          unavailable: unavailable,
+          unavailableReason: unavailable ? 'Already traded this season' : null,
         ),
       );
     }
@@ -343,9 +374,11 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
           .where((team) => team.id != career.userFranchiseId)
           .toList();
       final other = teams.where((team) => team.id == _partner).firstOrNull;
-      final reason = _windowReason(career);
+      final window = controller.tradeWindowStatus!;
+      final reason = _windowReason(window);
+      final statusMessage = _windowStatusMessage(window);
       final blocked =
-          reason != null ||
+          !window.isOpen ||
           controller.isLoading ||
           controller.draftRecoveryRequired;
       final stale = _quote != null && !identical(_quotedCareer, career);
@@ -361,15 +394,23 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
             children: [
               _StepStrip(current: step),
               SizedBox(height: t.space300),
-              if (reason != null)
-                _Banner(
-                  kind: _BannerKind.info,
-                  icon: Icons.lock_clock,
-                  child: Text(
-                    reason,
-                    key: const ValueKey('trade-window-reason'),
-                  ),
+              _Banner(
+                kind: window.isOpen ? _BannerKind.success : _BannerKind.info,
+                icon: window.isOpen ? Icons.event_available : Icons.lock_clock,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      window.isOpen
+                          ? statusMessage
+                          : 'CLOSED • Trading unavailable',
+                      key: const ValueKey('trade-window-status'),
+                    ),
+                    if (reason != null)
+                      Text(reason, key: const ValueKey('trade-window-reason')),
+                  ],
                 ),
+              ),
               if (controller.draftRecoveryRequired)
                 _Banner(
                   kind: _BannerKind.danger,
@@ -494,7 +535,7 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Trades can leave manual rotation assignments unassigned. Review your plan before playing.',
+                      'Active manual starters and positive-minute targets must stay on your roster. Repair the plan or switch to AUTO before trading; saved retainedManual settings stay preserved.',
                     ),
                     SizedBox(height: t.space200),
                     HardwoodSecondaryButton(
@@ -565,6 +606,11 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
     final t = context.tokens;
     final first = _team(career, receipt.firstTeam);
     final second = _team(career, receipt.secondTeam);
+    final transactionPhase = receipt.phase == CareerPhase.openingOffseason
+        ? 'Offseason'
+        : receipt.completedRounds == 0
+        ? 'Before Round 1'
+        : 'After Round ${receipt.completedRounds}';
     return Container(
       margin: EdgeInsets.only(bottom: t.space200),
       padding: EdgeInsets.all(t.space300),
@@ -592,7 +638,7 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
               SizedBox(width: t.space200),
               Expanded(
                 child: Text(
-                  'Year ${receipt.seasonYear} • ${receipt.id}',
+                  'Year ${receipt.seasonYear} • $transactionPhase • ${receipt.id}',
                   style: TextStyle(
                     color: t.textSecondary,
                     fontSize: 11.5,
@@ -799,10 +845,8 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
                         const TextSpan(text: ' • '),
                         moneySpan(context, salary),
                       ],
-                      if (asset.unavailable)
-                        const TextSpan(
-                          text: ' • Already traded this offseason',
-                        ),
+                      if (asset.unavailableReason case final reason?)
+                        TextSpan(text: ' • $reason'),
                     ],
                   ),
                 ),
@@ -867,6 +911,15 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
                   icon: Icons.person_search,
                   onPressed: () {
                     Navigator.pop(sheetContext);
+                    final stats = computeRegularSeasonPlayerStats(
+                      seasonState: career.regularSeasonState,
+                      playerId: asset.player!.id.value,
+                      currentTeamId: team.id.value,
+                      teamNames: {
+                        for (final franchise in career.league.teams)
+                          franchise.id.value: franchise.abbreviation,
+                      },
+                    );
                     Navigator.of(context).push<void>(
                       MaterialPageRoute<void>(
                         builder: (_) => CareerPlayerProfileScreen(
@@ -883,6 +936,8 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
                             schedule: career.finances.scheduleFor(
                               asset.contract!.id,
                             ),
+                            seasonTotals: stats?.combined,
+                            seasonStats: stats,
                           ),
                         ),
                       ),
@@ -1055,6 +1110,27 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
                     'Missing standard slots: ${missingSlots(preview.standardPlayersBefore)} → ${missingSlots(preview.standardPlayersAfter)}',
                     style: TextStyle(color: t.textSecondary, fontSize: 12.5),
                   ),
+                  for (final year in preview.payrollByYear)
+                    if (year.year > career.currentYear) ...[
+                      SizedBox(height: t.space200),
+                      Text(
+                        'Year ${year.year} scheduled payroll',
+                        style: TextStyle(
+                          color: t.textPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      MoneyLine(
+                        label: 'Cap payroll:',
+                        amount: year.capBefore,
+                        after: year.capAfter,
+                      ),
+                      MoneyLine(
+                        label: 'Cash payroll:',
+                        amount: year.cashBefore,
+                        after: year.cashAfter,
+                      ),
+                    ],
                   _positions(career, team),
                   Text(
                     'Projected cash includes operating commitments; cap payroll does not.',
@@ -1114,14 +1190,21 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
     PlayerTradeRejection.staleOwnership => 'Asset ownership changed.',
     PlayerTradeRejection.staleContract => 'A player contract changed.',
     PlayerTradeRejection.alreadyTraded =>
-      'An asset was already traded this offseason.',
-    PlayerTradeRejection.rosterLimit => 'A roster would exceed its limits.',
+      'An asset was already traded this season.',
+    PlayerTradeRejection.rosterLimit =>
+      'A franchise would fail regular-season roster requirements.',
     PlayerTradeRejection.capPayroll =>
       'Current cap payroll rules would be violated.',
     PlayerTradeRejection.futureCapPayroll =>
-      'Future scheduled cap payroll would be violated.',
+      'Future scheduled cap payroll rules would be violated.',
     PlayerTradeRejection.cashReserve =>
       'Projected cash cannot cover the minimum roster reserve.',
+    PlayerTradeRejection.emergencyContractRestricted =>
+      'Emergency contracts with restricted authorization cannot transfer.',
+    PlayerTradeRejection.hardshipAuthorizationBound =>
+      'Hardship contracts remain bound to their authorized franchise.',
+    PlayerTradeRejection.manualRotationConflict =>
+      'Repair the active manual rotation or switch to AUTO, then preview again.',
     PlayerTradeRejection.invalidCareer =>
       'The resulting career would be invalid.',
     null => 'The trade cannot be evaluated.',
@@ -1146,6 +1229,7 @@ class _TradeAsset {
     required this.title,
     required this.summary,
     required this.unavailable,
+    this.unavailableReason,
     this.salary,
     this.detail,
     this.schedule = const [],
@@ -1167,6 +1251,7 @@ class _TradeAsset {
   final String? detail;
   final List<({int year, int salary})> schedule;
   final bool unavailable;
+  final String? unavailableReason;
   final Player? player;
   final PlayerContract? contract;
   final DraftPick? pick;

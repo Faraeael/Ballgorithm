@@ -123,6 +123,7 @@ void main() {
     ); // Rematch disabled in season
 
     // Continue season
+    await tester.ensureVisible(find.text('Continue Season'));
     await tester.tap(find.text('Continue Season'));
     await tester.pump();
     await tester.pumpAndSettle();
@@ -280,6 +281,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.text('Continue Season'));
+      await tester.ensureVisible(find.text('Continue Season'));
       await tester.tap(find.text('Continue Season'));
       await tester.pump();
       await tester.pumpAndSettle();

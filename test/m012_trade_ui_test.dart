@@ -438,7 +438,7 @@ void main() {
       find.byKey(const ValueKey('market-open-trade-center')),
     );
     expect(find.byType(CareerTradeScreen), findsOneWidget);
-    expect(find.text('No completed trades yet.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('trade-window-status')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

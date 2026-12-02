@@ -175,7 +175,7 @@ void main() {
     preFa = preFreeAgencyOffseason();
   });
 
-  test('one-for-one is atomic, conserved, canonical and persists in v28', () {
+  test('one-for-one is atomic, conserved, canonical and persists in v30', () {
     final original = GmCareerCodec.encode(opening);
     final (next, p) = legal(opening);
     expectConservation(opening, next, p);
@@ -215,7 +215,7 @@ void main() {
     expect(GmCareerCodec.encode(opening), original);
     expect(GmCareerCodec.encode(GmCareerCodec.decode(original)), original);
     final current = jsonDecode(original) as Map<String, dynamic>;
-    expect(current['schemaVersion'], 29);
+    expect(current['schemaVersion'], 30);
     expect(current['tradeHistory'], isEmpty);
     final v27 = Map<String, dynamic>.of(current)
       ..['schemaVersion'] = 27
@@ -226,7 +226,20 @@ void main() {
       () => GmCareerCodec.decode(jsonEncode({...v27, 'tradeHistory': []})),
       throwsFormatException,
     );
-    final future = Map<String, dynamic>.of(current)..['schemaVersion'] = 30;
+    final legacyTrade = Map<String, dynamic>.of(
+      jsonDecode(encoded) as Map<String, dynamic>,
+    )..['schemaVersion'] = 29;
+    legacyTrade['tradeHistory'] = [
+      for (final raw in legacyTrade['tradeHistory'] as List<dynamic>)
+        Map<String, dynamic>.of(raw as Map<String, dynamic>)
+          ..remove('phase')
+          ..remove('completedRounds'),
+    ];
+    final migrated = GmCareerCodec.decode(jsonEncode(legacyTrade));
+    expect(migrated.schemaVersion, 30);
+    expect(migrated.tradeHistory.single.phase, CareerPhase.openingOffseason);
+    expect(migrated.tradeHistory.single.completedRounds, isNull);
+    final future = Map<String, dynamic>.of(current)..['schemaVersion'] = 31;
     expect(
       () => GmCareerCodec.decode(jsonEncode(future)),
       throwsFormatException,
@@ -283,7 +296,7 @@ void main() {
     },
   );
 
-  test('draft, open market, clearance and regular season lock transactions', () {
+  test('draft, market, and clearance transactions stay locked', () {
     const market = FreeAgentMarketService();
     final draft = const DraftExecutionService().startDraft(opening);
     final open = market.startRound(preFa);
@@ -294,12 +307,10 @@ void main() {
         complete = market.resolveNext(complete);
       }
     }
-    final cleared = clearOffseason(preFa);
     for (final c in [
       draft,
       open,
       const OffseasonClearanceService().start(complete),
-      const RegularSeasonEntryService().start(cleared),
     ]) {
       final p = proposals(c).first;
       final before = GmCareerCodec.encode(c);
@@ -497,11 +508,18 @@ void main() {
   test(
     'rollover preserves history and grandfathered cap trade boundaries',
     () {
-      final finished = completeSeason(scheduledSeason(clearOffseason(preFa)));
+      final scheduled = scheduledSeason(clearOffseason(preFa));
+      final (tradedSeason, _) = legal(scheduled);
+      final receipt = tradedSeason.tradeHistory.single;
+      expect(receipt.phase, CareerPhase.regularSeason);
+      expect(receipt.completedRounds, 0);
+      final finished = completeSeason(tradedSeason);
       final rollover = const SeasonRolloverService().prepareArchiveAndRollover(
         current: finished,
       );
       final before = rollover.rolloverResult.nextCareer;
+      expect(before.tradeHistory.single.toJson(), receipt.toJson());
+      expect(rollover.archiveJson, isNot(contains(receipt.id)));
       final continuing = before.userTeam.players.firstWhere((p) {
         final c = employment(before, p.id);
         return c.startYear < before.currentYear && c.durationYears >= 2;

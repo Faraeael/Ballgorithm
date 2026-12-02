@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:simulation_core/simulation_core.dart';
+import 'package:simulation_core/src/career/trade_service.dart';
 import 'package:test/test.dart';
 
 import '../support/career_season_fixtures.dart';
@@ -291,6 +292,52 @@ void main() {
       expect(
         service.preview(approved).blockers,
         contains('Emergency settlement is already complete'),
+      );
+    });
+    test('settled emergency contracts cannot transfer after season entry', () {
+      final plan = service.preview(human);
+      var career = service.execute(human, plan, humanApproved: true);
+      career = const OffseasonClearanceService().markCleared(career);
+      career = const RegularSeasonScheduleService().generate(
+        const RegularSeasonEntryService().start(career),
+      );
+      final emergencyOffer = career.emergencySettlement!.offers.firstWhere(
+        (offer) => offer.teamId == career.userFranchiseId,
+      );
+      final partner = career.league.teams.firstWhere(
+        (team) => team.id != career.userFranchiseId,
+      );
+      final partnerPlayer = partner.roster.standardPlayers.first;
+      final proposal = PlayerTradeProposal(
+        careerId: career.id,
+        seasonYear: career.currentYear,
+        expectedTradeCount: career.tradeHistory.length,
+        firstTeam: career.userFranchiseId,
+        secondTeam: partner.id,
+        fromFirst: [
+          (
+            playerId: emergencyOffer.playerId,
+            contractId: career.finances
+                .contractForPlayer(emergencyOffer.playerId)!
+                .id,
+          ),
+        ],
+        fromSecond: [
+          (
+            playerId: partnerPlayer.id,
+            contractId: career.finances.contractForPlayer(partnerPlayer.id)!.id,
+          ),
+        ],
+      );
+      expect(
+        () => PlayerTradeService.buildCandidate(career, proposal),
+        throwsA(
+          isA<PlayerTradeRejected>().having(
+            (error) => error.reason,
+            'reason',
+            PlayerTradeRejection.emergencyContractRestricted,
+          ),
+        ),
       );
     });
 

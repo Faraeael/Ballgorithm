@@ -184,6 +184,8 @@ final class TradeRecord {
   TradeRecord({
     required this.seasonYear,
     required this.sequence,
+    this.phase = CareerPhase.openingOffseason,
+    this.completedRounds,
     required this.firstTeam,
     required this.secondTeam,
     Iterable<PlayerTradeTransfer> transfers = const [],
@@ -208,12 +210,15 @@ final class TradeRecord {
     validate();
   }
 
+  static const int lastRegularSeasonTradeRound = 55;
+
   final int seasonYear;
   final int sequence;
+  final CareerPhase phase;
+  final int? completedRounds;
   final TeamId firstTeam;
   final TeamId secondTeam;
   final List<TradeAssetTransfer> assets;
-
   List<PlayerTradeTransfer> get transfers => [
     for (final a in assets)
       if (a.kind == TradeAssetKind.player)
@@ -229,7 +234,6 @@ final class TradeRecord {
   ];
 
   final TradePayrollImpact firstTeamImpact;
-  CareerPhase get phase => CareerPhase.openingOffseason;
   String get id => 'trade-$seasonYear-$sequence';
   static int compareAssets(TradeAssetTransfer a, TradeAssetTransfer b) {
     final byKind = a.kind.index.compareTo(b.kind.index);
@@ -237,8 +241,15 @@ final class TradeRecord {
   }
 
   void validate() {
+    final validContext =
+        phase == CareerPhase.openingOffseason && completedRounds == null ||
+        phase == CareerPhase.regularSeason &&
+            completedRounds != null &&
+            completedRounds! >= 0 &&
+            completedRounds! <= lastRegularSeasonTradeRound;
     if (seasonYear < 1 ||
         sequence < 1 ||
+        !validContext ||
         firstTeam == secondTeam ||
         assets.isEmpty ||
         assets.map((a) => a.canonicalKey).toSet().length != assets.length ||
@@ -298,7 +309,8 @@ final class TradeRecord {
     'id': id,
     'seasonYear': seasonYear,
     'sequence': sequence,
-    'phase': 'openingOffseason',
+    'phase': phase.jsonValue,
+    'completedRounds': completedRounds,
     'firstTeam': firstTeam.value,
     'secondTeam': secondTeam.value,
     'firstTeamImpact': {
@@ -308,18 +320,39 @@ final class TradeRecord {
     'assets': [for (final asset in assets) asset.toJson()],
   };
 
-  factory TradeRecord.fromJson(Map<String, dynamic> json) {
+  factory TradeRecord.fromJson(
+    Map<String, dynamic> json, {
+    int schemaVersion = 30,
+  }) {
     final year = json['seasonYear'];
     final sequence = json['sequence'];
     final impact = json['firstTeamImpact'];
     final rawAssets = json['assets'];
+    final CareerPhase phase;
+    final int? completedRounds;
+    if (schemaVersion >= 30) {
+      final rawPhase = json['phase'];
+      final rawRounds = json['completedRounds'];
+      if (rawPhase is! String ||
+          !json.containsKey('completedRounds') ||
+          (rawRounds != null && rawRounds is! int)) {
+        throw const FormatException('Malformed trade receipt context');
+      }
+      phase = CareerPhase.fromJson(rawPhase);
+      completedRounds = rawRounds as int?;
+    } else {
+      if (json.containsKey('phase') || json.containsKey('completedRounds')) {
+        throw const FormatException('Invalid legacy trade receipt context');
+      }
+      phase = CareerPhase.openingOffseason;
+      completedRounds = null;
+    }
     if (year is! int ||
         sequence is! int ||
         impact is! Map<String, dynamic> ||
         impact['capPayrollDelta'] is! int ||
         impact['cashPayrollDelta'] is! int ||
-        rawAssets is! List ||
-        json['phase'] != 'openingOffseason') {
+        rawAssets is! List) {
       throw const FormatException('Malformed trade receipt');
     }
     final assets = [
@@ -338,6 +371,8 @@ final class TradeRecord {
     final result = TradeRecord(
       seasonYear: year,
       sequence: sequence,
+      phase: phase,
+      completedRounds: completedRounds,
       firstTeam: TeamId(_requiredString(json, 'firstTeam')),
       secondTeam: TeamId(_requiredString(json, 'secondTeam')),
       assets: assets,

@@ -6,6 +6,14 @@ import 'trade_valuation.dart';
 /// Public-safe trade decision; never exposes a candidate career.
 enum TradeOfferStatus { illegal, legalRejected, legalAccepted }
 
+typedef TradePayrollYearPreview = ({
+  int year,
+  int capBefore,
+  int capAfter,
+  int cashBefore,
+  int cashAfter,
+});
+
 final class TradeTeamPreview {
   const TradeTeamPreview({
     required this.teamId,
@@ -21,6 +29,7 @@ final class TradeTeamPreview {
     required this.twoWayPlayersAfter,
     required this.minimumRosterReserveBefore,
     required this.minimumRosterReserveAfter,
+    required this.payrollByYear,
   });
   final TeamId teamId;
   final int capPayrollBefore;
@@ -35,6 +44,7 @@ final class TradeTeamPreview {
   final int twoWayPlayersAfter;
   final int minimumRosterReserveBefore;
   final int minimumRosterReserveAfter;
+  final List<TradePayrollYearPreview> payrollByYear;
 }
 
 final class TradeOfferQuote {
@@ -65,10 +75,17 @@ final class TradeQuoteRejected implements Exception {
 abstract final class TradeOfferService {
   static TradeOfferQuote evaluate(
     GmCareer career,
-    PlayerTradeProposal proposal,
-  ) {
+    PlayerTradeProposal proposal, {
+    bool commandInProgress = false,
+    bool recoveryRequired = false,
+  }) {
     try {
-      final candidate = PlayerTradeService.buildCandidate(career, proposal);
+      final candidate = PlayerTradeService.buildCandidate(
+        career,
+        proposal,
+        commandInProgress: commandInProgress,
+        recoveryRequired: recoveryRequired,
+      );
       final valuation = TradeValuationService.evaluate(
         career,
         proposal,
@@ -100,53 +117,79 @@ abstract final class TradeOfferService {
     GmCareer before,
     GmCareer after,
     PlayerTradeProposal proposal,
-  ) => Map.unmodifiable({
-    for (final id in [proposal.firstTeam, proposal.secondTeam])
-      id: TradeTeamPreview(
-        teamId: id,
-        capPayrollBefore: before.finances.capPayrollFor(id, before.currentYear),
-        capPayrollAfter: after.finances.capPayrollFor(id, after.currentYear),
-        cashPayrollBefore: before.finances.cashPayrollFor(
-          id,
-          before.currentYear,
-        ),
-        cashPayrollAfter: after.finances.cashPayrollFor(id, after.currentYear),
-        projectedCashAfterDebtBefore:
-            before.finances.projectedEndOfSeasonCash(id, before.currentYear) -
-            before.finances.debtFor(id),
-        projectedCashAfterDebtAfter:
-            after.finances.projectedEndOfSeasonCash(id, after.currentYear) -
-            after.finances.debtFor(id),
-        minimumRosterReserveBefore: PlayerTradeService.minimumRosterReserve(
-          before.league.teams
+  ) {
+    var lastYear = before.currentYear;
+    for (final asset in [...proposal.fromFirst, ...proposal.fromSecond]) {
+      final contract = before.finances.contracts[asset.contractId];
+      final endYear = contract == null
+          ? before.currentYear
+          : contract.startYear + contract.durationYears - 1;
+      if (endYear > lastYear) lastYear = endYear;
+    }
+    return Map.unmodifiable({
+      for (final id in [proposal.firstTeam, proposal.secondTeam])
+        id: TradeTeamPreview(
+          teamId: id,
+          capPayrollBefore: before.finances.capPayrollFor(
+            id,
+            before.currentYear,
+          ),
+          capPayrollAfter: after.finances.capPayrollFor(id, after.currentYear),
+          cashPayrollBefore: before.finances.cashPayrollFor(
+            id,
+            before.currentYear,
+          ),
+          cashPayrollAfter: after.finances.cashPayrollFor(
+            id,
+            after.currentYear,
+          ),
+          projectedCashAfterDebtBefore:
+              before.finances.projectedEndOfSeasonCash(id, before.currentYear) -
+              before.finances.debtFor(id),
+          projectedCashAfterDebtAfter:
+              after.finances.projectedEndOfSeasonCash(id, after.currentYear) -
+              after.finances.debtFor(id),
+          minimumRosterReserveBefore: PlayerTradeService.minimumRosterReserve(
+            before.league.teams
+                .firstWhere((team) => team.id == id)
+                .roster
+                .standardCount,
+          ),
+          minimumRosterReserveAfter: PlayerTradeService.minimumRosterReserve(
+            after.league.teams
+                .firstWhere((team) => team.id == id)
+                .roster
+                .standardCount,
+          ),
+          standardPlayersBefore: before.league.teams
               .firstWhere((team) => team.id == id)
               .roster
               .standardCount,
-        ),
-        minimumRosterReserveAfter: PlayerTradeService.minimumRosterReserve(
-          after.league.teams
+          standardPlayersAfter: after.league.teams
               .firstWhere((team) => team.id == id)
               .roster
               .standardCount,
+          twoWayPlayersBefore: before.league.teams
+              .firstWhere((team) => team.id == id)
+              .roster
+              .twoWayCount,
+          twoWayPlayersAfter: after.league.teams
+              .firstWhere((team) => team.id == id)
+              .roster
+              .twoWayCount,
+          payrollByYear: [
+            for (var year = before.currentYear; year <= lastYear; year++)
+              (
+                year: year,
+                capBefore: before.finances.capPayrollFor(id, year),
+                capAfter: after.finances.capPayrollFor(id, year),
+                cashBefore: before.finances.cashPayrollFor(id, year),
+                cashAfter: after.finances.cashPayrollFor(id, year),
+              ),
+          ],
         ),
-        standardPlayersBefore: before.league.teams
-            .firstWhere((team) => team.id == id)
-            .roster
-            .standardCount,
-        standardPlayersAfter: after.league.teams
-            .firstWhere((team) => team.id == id)
-            .roster
-            .standardCount,
-        twoWayPlayersBefore: before.league.teams
-            .firstWhere((team) => team.id == id)
-            .roster
-            .twoWayCount,
-        twoWayPlayersAfter: after.league.teams
-            .firstWhere((team) => team.id == id)
-            .roster
-            .twoWayCount,
-      ),
-  });
+    });
+  }
 
   static GmCareer executeAccepted(
     GmCareer current,

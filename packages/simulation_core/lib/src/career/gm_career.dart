@@ -194,7 +194,7 @@ final class GmCareer {
     );
   }
 
-  static const int currentSchemaVersion = 29;
+  static const int currentSchemaVersion = 30;
 
   final String id;
   final int schemaVersion;
@@ -288,6 +288,9 @@ final class GmCareer {
     final latestAssets = <String, TradeAssetTransfer>{};
     final received = <(int, String)>{};
     var lastYear = 0;
+    var orderedYear = 0;
+    var previousPhase = CareerPhase.openingOffseason;
+    var previousRound = -1;
     for (var i = 0; i < tradeHistory.length; i++) {
       final record = tradeHistory[i];
       record.validate();
@@ -300,6 +303,29 @@ final class GmCareer {
           (record.firstTeam != userFranchiseId &&
               record.secondTeam != userFranchiseId)) {
         throw FormatException('Invalid trade receipt ${record.id}');
+      }
+      if (year != orderedYear) {
+        orderedYear = year;
+        previousPhase = CareerPhase.openingOffseason;
+        previousRound = -1;
+      }
+      if (record.phase == CareerPhase.openingOffseason &&
+          previousPhase == CareerPhase.regularSeason) {
+        throw FormatException('Out-of-order trade receipt ${record.id}');
+      }
+      if (record.phase == CareerPhase.regularSeason) {
+        final round = record.completedRounds!;
+        if ((previousPhase == CareerPhase.regularSeason &&
+                round < previousRound) ||
+            (year == currentYear &&
+                (phase == CareerPhase.openingOffseason ||
+                    round > (regularSeasonState?.completedRounds ?? -1)))) {
+          throw FormatException(
+            'Future or out-of-order trade receipt ${record.id}',
+          );
+        }
+        previousPhase = CareerPhase.regularSeason;
+        previousRound = round;
       }
       lastYear = year;
       var firstSent = false;
@@ -666,9 +692,8 @@ final class GmCareer {
     staff.validate(finances: finances, league: league);
   }
 
-  /// Rosters only change in openingOffseason, so a manual plan that resolves
-  /// at season entry resolves for every game. Outside that phase an
-  /// unresolvable manual plan is a corrupt state, never a silent AUTO fallback.
+  /// Transactions can change rosters during the regular season, so manual
+  /// plans must resolve for the current roster. Never silently fall back to AUTO.
   void _validateUserRotation() {
     if (!userRotation.isManual || phase == CareerPhase.openingOffseason) {
       return;
@@ -1414,6 +1439,59 @@ final class GmCareer {
     }
   }
 
+  ({int standardCount, int capPayroll}) _seasonEntryRosterAndPayroll(
+    Team team,
+  ) {
+    var standardCount = team.roster.standardCount;
+    var capPayroll = finances.capPayrollFor(team.id, currentYear);
+    for (final record in tradeHistory) {
+      if (record.seasonYear != currentYear ||
+          record.phase != CareerPhase.regularSeason ||
+          (record.firstTeam != team.id && record.secondTeam != team.id)) {
+        continue;
+      }
+      final payrollDelta =
+          record.firstTeamImpact.capPayrollDelta *
+          (record.firstTeam == team.id ? 1 : -1);
+      capPayroll -= payrollDelta;
+      for (final asset in record.assets) {
+        if (asset.kind != TradeAssetKind.player ||
+            finances.contracts[asset.contractId!]?.category !=
+                RosterCategory.standard) {
+          continue;
+        }
+        if (asset.from == team.id) standardCount++;
+        if (asset.to == team.id) standardCount--;
+      }
+    }
+    return (standardCount: standardCount, capPayroll: capPayroll);
+  }
+
+  TeamId _teamAtRegularSeasonEntry(String contractId, TeamId currentOwner) {
+    for (final record in tradeHistory.reversed) {
+      if (record.seasonYear != currentYear ||
+          record.phase != CareerPhase.regularSeason) {
+        continue;
+      }
+      final transfer = record.assets
+          .where(
+            (asset) =>
+                asset.kind == TradeAssetKind.player &&
+                asset.contractId == contractId,
+          )
+          .firstOrNull;
+      if (transfer != null) {
+        if (transfer.to != currentOwner) {
+          throw FormatException(
+            'Trade owner disagrees at regular-season entry for $contractId',
+          );
+        }
+        return transfer.from;
+      }
+    }
+    return currentOwner;
+  }
+
   void _validateOffseasonClearance() {
     final clearance = offseasonClearance;
     clearance.validate();
@@ -1486,10 +1564,11 @@ final class GmCareer {
                     acquisition.origin == AcquisitionOrigin.emergency),
           )
           .toList();
+      final seasonEntry = _seasonEntryRosterAndPayroll(team);
       final initialStandard =
-          team.roster.standardCount - rosterCompletionAcquisitions.length;
+          seasonEntry.standardCount - rosterCompletionAcquisitions.length;
       final initialPayroll =
-          finances.capPayrollFor(exception.teamId, currentYear) -
+          seasonEntry.capPayroll -
           rosterCompletionAcquisitions.fold<int>(0, (sum, acquisition) {
             final contract = finances.contractForPlayer(acquisition.playerId);
             return sum +
@@ -1653,6 +1732,7 @@ final class GmCareer {
           finances.financesFor(authorization.teamId).capGrandfathered) {
         throw const FormatException('Hardship authorization is not eligible');
       }
+      final seasonEntry = _seasonEntryRosterAndPayroll(team);
       final teamOffers = settlement.offers
           .where((offer) => offer.teamId == authorization.teamId)
           .toList();
@@ -1669,7 +1749,7 @@ final class GmCareer {
         (sum, offer) => sum + offer.salary,
       );
       final initialStandard =
-          team.roster.standardCount -
+          seasonEntry.standardCount -
           teamAcquisitions.length -
           emergencyOffers.length;
       final missing = RosterRules.minRegularSeasonStandard - initialStandard;
@@ -1684,9 +1764,7 @@ final class GmCareer {
         return sum + finances.scheduleFor(contract.id)!.annualSalaries.first;
       });
       final initialPayroll =
-          finances.capPayrollFor(authorization.teamId, settlement.seasonYear) -
-          acquisitionSalary -
-          emergencySalary;
+          seasonEntry.capPayroll - acquisitionSalary - emergencySalary;
       final proposedSalary = teamOffers.fold<int>(
         0,
         (sum, offer) => sum + offer.firstYearSalary,
@@ -1707,7 +1785,7 @@ final class GmCareer {
         );
       }
       final actualOverage =
-          finances.capPayrollFor(authorization.teamId, settlement.seasonYear) -
+          seasonEntry.capPayroll -
           emergencySalary -
           FinancialRules.salaryCap -
           authorization.existingOrdinaryRelief;
@@ -1852,14 +1930,26 @@ final class GmCareer {
         'Emergency consent does not match the human franchise offers',
       );
     }
-    // Transaction-time evidence is cross-checked against season-stable
-    // records: prior contracts keep their current-season salary until
-    // rollover, and later lawful signings are rookie contracts only.
+    // Regular-season trades happen after this transaction-time evidence.
     final byTeam = {for (final team in league.teams) team.id.value: team};
     final emergencyContractIds = {
       for (final offer in settlement.offers)
         PlayerContract.idFor(offer.playerId, currentYear),
     };
+    final regularSeasonTradeIns = <String, Set<String>>{};
+    for (final record in tradeHistory) {
+      if (record.seasonYear != currentYear ||
+          record.phase != CareerPhase.regularSeason) {
+        continue;
+      }
+      for (final asset in record.assets) {
+        if (asset.kind == TradeAssetKind.player) {
+          regularSeasonTradeIns
+              .putIfAbsent(asset.to.value, () => {})
+              .add(asset.contractId!);
+        }
+      }
+    }
     for (final receipt in settlement.teams) {
       final team = byTeam[receipt.teamId.value];
       if (team == null) throw const FormatException('Unknown emergency team');
@@ -1876,7 +1966,9 @@ final class GmCareer {
         );
       }
       final positionById = {
-        for (final player in team.players) player.id.value: player.position,
+        for (final franchise in league.teams)
+          for (final player in franchise.players)
+            player.id.value: player.position,
       };
       final prior = receipt.priorContractIds.toSet();
       var standard = 0;
@@ -1889,9 +1981,12 @@ final class GmCareer {
         final position = contract == null
             ? null
             : positionById[contract.playerId.value];
+        final ownerAtEntry = contract == null || schedule == null
+            ? null
+            : _teamAtRegularSeasonEntry(contract.id, schedule.teamId);
         if (contract == null ||
             schedule == null ||
-            schedule.teamId != team.id ||
+            ownerAtEntry != team.id ||
             salary == null ||
             position == null ||
             emergencyContractIds.contains(id)) {
@@ -1921,7 +2016,9 @@ final class GmCareer {
         if (contract == null ||
             schedule.salaryForYear(currentYear) == null ||
             prior.contains(contract.id) ||
-            emergencyContractIds.contains(contract.id)) {
+            emergencyContractIds.contains(contract.id) ||
+            regularSeasonTradeIns[team.id.value]?.contains(contract.id) ==
+                true) {
           continue;
         }
         if (contract.source != ContractSource.rookie) {

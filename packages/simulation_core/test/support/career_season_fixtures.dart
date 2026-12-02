@@ -81,6 +81,12 @@ GmCareer scheduledSeason(GmCareer cleared) =>
       const RegularSeasonEntryService().start(cleared),
     );
 
+/// Deterministic recorded fixtures through [completedRounds].
+GmCareer completedRegularSeasonThrough(
+  GmCareer scheduled, {
+  required int completedRounds,
+}) => _fabricateRegularSeason(scheduled, completedRounds: completedRounds);
+
 /// Fabricated (home 104–96) regular season whose inputs still come from the
 /// production adapter, then real Play-In and playoffs.
 GmCareer completeSeason(GmCareer scheduled) {
@@ -99,7 +105,7 @@ GmCareer completeSeason(GmCareer scheduled) {
   return c;
 }
 
-GmCareer _fabricateRegularSeason(GmCareer c) {
+GmCareer _fabricateRegularSeason(GmCareer c, {int completedRounds = 82}) {
   final simLeague = _adapter.simulationLeagueFor(c);
   final rs0 = c.regularSeasonState!;
   final schedule = rs0.schedule!;
@@ -111,6 +117,10 @@ GmCareer _fabricateRegularSeason(GmCareer c) {
   for (final round in schedule.rounds) {
     final fixtures = <RegularSeasonFixture>[];
     for (final f in round.fixtures) {
+      if (f.roundNumber > completedRounds) {
+        fixtures.add(f);
+        continue;
+      }
       final input = _adapter.createInput(c, f, simulationLeague: simLeague);
       final captured = RegularSeasonGameInputEvidence.capture(input);
       leagueJson ??= captured.leagueSnapshotJson;
@@ -194,7 +204,9 @@ GmCareer _fabricateRegularSeason(GmCareer c) {
   return c.copyWith(
     regularSeasonState: rs0.copyWith(
       gameResults: results,
-      gameInputSnapshots: {snapshotId!: leagueJson!},
+      gameInputSnapshots: snapshotId == null
+          ? const {}
+          : {snapshotId: leagueJson!},
       schedule: RegularSeasonSchedule(
         seasonId: schedule.seasonId,
         seasonYear: schedule.seasonYear,

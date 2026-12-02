@@ -1047,10 +1047,14 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
     final schedule = contract == null
         ? null
         : career.finances.scheduleFor(contract.id);
-    final totals = computeRegularSeasonPlayerTotals(
+    final stats = computeRegularSeasonPlayerStats(
       seasonState: career.regularSeasonState,
       playerId: player.id.value,
-      teamId: team.id.value,
+      currentTeamId: team.id.value,
+      teamNames: {
+        for (final franchise in career.league.teams)
+          franchise.id.value: franchise.abbreviation,
+      },
     );
 
     Navigator.of(context).push<void>(
@@ -1066,7 +1070,8 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
             profile: career.careerProfiles.forPlayer(player.id),
             contract: contract,
             schedule: schedule,
-            seasonTotals: totals,
+            seasonTotals: stats?.combined,
+            seasonStats: stats,
           ),
         ),
       ),
