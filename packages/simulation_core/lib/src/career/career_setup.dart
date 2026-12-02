@@ -3,6 +3,7 @@ import '../generation/league_generator.dart';
 import '../generation/name_corpus.dart';
 import '../models/draft_order.dart';
 import '../models/franchise_situation.dart';
+import '../models/future_draft_pick_inventory.dart';
 import '../models/generation_config.dart';
 import '../models/ids.dart';
 import '../models/league.dart';
@@ -50,6 +51,7 @@ final class CareerSetupResult {
     required this.seed,
     this.draftOrder,
     this.draftClass,
+    this.futureDraftPicks,
   });
 
   final League league;
@@ -59,6 +61,7 @@ final class CareerSetupResult {
   final int seed;
   final DraftOrder? draftOrder;
   final RookieDraftClass? draftClass;
+  final FutureDraftPickInventory? futureDraftPicks;
 
   FranchiseSituation get selectedSituation => selectedTeam.situation!;
 }
@@ -110,6 +113,11 @@ final class CareerSetupService {
       seed: request.seed,
       seasonYear: 1,
     );
+    final futureDraftPicks = FutureDraftPickInventory.initialFor(
+      currentYear: 1,
+      isDraftCompleted: false,
+      teamIds: league.teams.map((t) => t.id),
+    );
 
     return CareerSetupResult(
       league: league,
@@ -119,6 +127,7 @@ final class CareerSetupService {
       seed: request.seed,
       draftOrder: draftOrder,
       draftClass: draftClass,
+      futureDraftPicks: futureDraftPicks,
     );
   }
 }

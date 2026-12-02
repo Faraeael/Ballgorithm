@@ -51,6 +51,11 @@ final class GmCareerCodec {
   /// Serializes a validated [GmCareer] into a canonical JSON string.
   static String encode(GmCareer career) {
     _validateNativeCareer(career);
+    if (career.futureDraftPicks != null) {
+      throw const FormatException(
+        'Cannot serialize staged futureDraftPicks under career schema v30',
+      );
+    }
     final map = <String, dynamic>{
       'schemaVersion': currentSchemaVersion,
       'id': career.id,
@@ -148,6 +153,11 @@ final class GmCareerCodec {
     if (schemaVersion < 29 && raw.containsKey('emergencySettlement')) {
       throw const FormatException(
         'emergencySettlement is not supported before career schema v29',
+      );
+    }
+    if (schemaVersion < 31 && raw.containsKey('futureDraftPicks')) {
+      throw const FormatException(
+        'futureDraftPicks is not supported before career schema v31',
       );
     }
 

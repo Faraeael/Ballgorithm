@@ -7,7 +7,7 @@ import '../models/ids.dart';
 import '../models/player_contract.dart';
 import 'career_phase.dart';
 
-enum TradeAssetKind { player, pick, rights }
+enum TradeAssetKind { player, pick, rights, futurePick }
 
 /// Canonical history for one moved asset. Current ownership remains elsewhere.
 final class TradeAssetTransfer {
@@ -21,6 +21,7 @@ final class TradeAssetTransfer {
     this.endYear,
     this.termsDigest,
     this.draftYear,
+    this.round,
     this.overallPick,
     this.originalOwner,
   });
@@ -76,6 +77,21 @@ final class TradeAssetTransfer {
          to: to,
        );
 
+  const TradeAssetTransfer.futurePick({
+    required int draftYear,
+    required int round,
+    required TeamId originalOwner,
+    required TeamId from,
+    required TeamId to,
+  }) : this._(
+         kind: TradeAssetKind.futurePick,
+         draftYear: draftYear,
+         round: round,
+         originalOwner: originalOwner,
+         from: from,
+         to: to,
+       );
+
   final TradeAssetKind kind;
   final TeamId from;
   final TeamId to;
@@ -85,6 +101,7 @@ final class TradeAssetTransfer {
   final int? endYear;
   final String? termsDigest;
   final int? draftYear;
+  final int? round;
   final int? overallPick;
   final TeamId? originalOwner;
 
@@ -92,6 +109,17 @@ final class TradeAssetTransfer {
     TradeAssetKind.player => 'player:${playerId!.value}',
     TradeAssetKind.pick => 'pick:$draftYear:$overallPick',
     TradeAssetKind.rights => 'rights:$draftYear:${playerId!.value}',
+    TradeAssetKind.futurePick =>
+      'futurePick:$draftYear:r$round:${originalOwner!.value}',
+  };
+
+  /// Logical pick identity shared across future-pick and materialized-pick lifecycles.
+  String? get logicalPickId => switch (kind) {
+    TradeAssetKind.futurePick =>
+      'logicalPick:$draftYear:r$round:${originalOwner!.value}',
+    TradeAssetKind.pick =>
+      'logicalPick:$draftYear:r${overallPick! <= 30 ? 1 : 2}:${originalOwner!.value}',
+    _ => null,
   };
 
   Map<String, Object?> toJson() => {
@@ -105,10 +133,15 @@ final class TradeAssetTransfer {
       'endYear': endYear,
       'termsDigest': termsDigest,
     },
-    if (kind != TradeAssetKind.player) ...{
+    if (kind == TradeAssetKind.pick || kind == TradeAssetKind.rights) ...{
       if (kind == TradeAssetKind.rights) 'playerId': playerId!.value,
       'draftYear': draftYear,
       'overallPick': overallPick,
+      'originalOwner': originalOwner!.value,
+    },
+    if (kind == TradeAssetKind.futurePick) ...{
+      'draftYear': draftYear,
+      'round': round,
       'originalOwner': originalOwner!.value,
     },
   };
@@ -144,6 +177,27 @@ final class TradeAssetTransfer {
           prospectId: PlayerId(_requiredString(json, 'playerId')),
           draftYear: _requiredInt(json, 'draftYear'),
           overallPick: _requiredInt(json, 'overallPick'),
+          originalOwner: TeamId(_requiredString(json, 'originalOwner')),
+          from: from,
+          to: to,
+        );
+      case TradeAssetKind.futurePick:
+        if (json.containsKey('overallPick') ||
+            json.containsKey('pickInRound') ||
+            json.containsKey('playerId') ||
+            json.containsKey('contractId')) {
+          throw const FormatException(
+            'Future-pick trade asset cannot contain slot or player fields',
+          );
+        }
+        final draftYear = _requiredInt(json, 'draftYear');
+        final round = _requiredInt(json, 'round');
+        if (draftYear < 1 || (round != 1 && round != 2)) {
+          throw const FormatException('Invalid future-pick trade asset');
+        }
+        return TradeAssetTransfer.futurePick(
+          draftYear: draftYear,
+          round: round,
           originalOwner: TeamId(_requiredString(json, 'originalOwner')),
           from: from,
           to: to,
@@ -290,6 +344,16 @@ final class TradeRecord {
             'Duplicate player or contract in trade receipt $id',
           );
         }
+      } else if (a.kind == TradeAssetKind.futurePick) {
+        if (a.draftYear == null ||
+            a.draftYear! <= seasonYear ||
+            a.draftYear! > seasonYear + 4 ||
+            (a.round != 1 && a.round != 2) ||
+            a.originalOwner == null ||
+            a.overallPick != null ||
+            a.playerId != null) {
+          throw FormatException('Invalid future-pick asset in $id');
+        }
       } else if (a.draftYear == null ||
           a.draftYear! > seasonYear ||
           (a.kind == TradeAssetKind.pick && a.draftYear != seasonYear) ||
@@ -362,6 +426,12 @@ final class TradeRecord {
         else
           throw const FormatException('Malformed trade asset'),
     ];
+    if (schemaVersion < 31 &&
+        assets.any((a) => a.kind == TradeAssetKind.futurePick)) {
+      throw const FormatException(
+        'Future-pick trade assets require career schema v31',
+      );
+    }
     final sorted = assets.toList()..sort(TradeRecord.compareAssets);
     for (var i = 0; i < assets.length; i++) {
       if (TradeRecord.compareAssets(assets[i], sorted[i]) != 0) {

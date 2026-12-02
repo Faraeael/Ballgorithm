@@ -372,6 +372,9 @@ void main() {
             ..remove('phase')
             ..remove('completedRounds'),
         ];
+      if (legacyVersion < 29) {
+        legacyPayload.remove('emergencySettlement');
+      }
       final migrated = GmCareerCodec.decode(jsonEncode(legacyPayload));
       expect(migrated.schemaVersion, 30);
       expect(migrated.tradeHistory.single.phase, CareerPhase.openingOffseason);
@@ -381,6 +384,9 @@ void main() {
       final badLegacy = Map<String, dynamic>.of(v30Json)
         ..['schemaVersion'] = legacyVersion
         ..['tradeHistory'] = [baseReceipt];
+      if (legacyVersion < 29) {
+        badLegacy.remove('emergencySettlement');
+      }
       expect(
         () => GmCareerCodec.decode(jsonEncode(badLegacy)),
         throwsFormatException,

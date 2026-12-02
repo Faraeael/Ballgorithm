@@ -6,6 +6,7 @@ import '../finance/financial_migration.dart';
 import '../models/draft_execution_state.dart';
 import '../models/draft_order.dart';
 import '../models/draft_rights.dart';
+import '../models/future_draft_pick_inventory.dart';
 import '../models/carried_unsigned_prospect.dart';
 import '../models/ai_rookie_signing.dart';
 import '../models/franchise_situation.dart';
@@ -100,6 +101,7 @@ final class GmCareer {
     Map<String, CarriedUnsignedProspect> carriedUnsignedProspects = const {},
     List<SeasonMarketHistoryRecord> marketHistory = const [],
     List<TradeRecord> tradeHistory = const [],
+    this.futureDraftPicks,
     this.userRotation = CareerRotationSettings.auto,
     StaffState? staff,
   }) : draftExecutionState =
@@ -262,6 +264,9 @@ final class GmCareer {
 
   /// Append-only receipts; active asset ownership remains authoritative elsewhere.
   final List<TradeRecord> tradeHistory;
+
+  /// Staged future draft asset inventory (activated at schema v31 in T02).
+  final FutureDraftPickInventory? futureDraftPicks;
   late final Map<String, TeamId> _tradeOrigins;
 
   TeamId _signingTeam(PlayerContract contract) =>
@@ -294,6 +299,12 @@ final class GmCareer {
     for (var i = 0; i < tradeHistory.length; i++) {
       final record = tradeHistory[i];
       record.validate();
+      if (schemaVersion < 31 &&
+          record.assets.any((a) => a.kind == TradeAssetKind.futurePick)) {
+        throw const FormatException(
+          'Future-pick trade assets require career schema v31',
+        );
+      }
       final year = record.seasonYear;
       if (record.sequence != i + 1 ||
           year < lastYear ||
@@ -656,6 +667,15 @@ final class GmCareer {
           'selection and trade lineage',
         );
       }
+    }
+    if (futureDraftPicks != null) {
+      FutureDraftPickInventory(
+        picks: futureDraftPicks!.picks,
+        currentYear: currentYear,
+        isDraftCompleted: draftExecutionState.isCompleted,
+        validTeamIds: league.teams.map((t) => t.id),
+        requireCanonicalOrder: true,
+      );
     }
     _validateRookieSignings(
       rosterTeamByPlayerId: rosterTeamByPlayerId,
@@ -2335,6 +2355,7 @@ final class GmCareer {
     Map<String, CarriedUnsignedProspect>? carriedUnsignedProspects,
     List<SeasonMarketHistoryRecord>? marketHistory,
     List<TradeRecord>? tradeHistory,
+    Object? futureDraftPicks = _unset,
     CareerRotationSettings? userRotation,
     StaffState? staff,
   }) {
@@ -2390,6 +2411,9 @@ final class GmCareer {
           carriedUnsignedProspects ?? this.carriedUnsignedProspects,
       marketHistory: marketHistory ?? this.marketHistory,
       tradeHistory: tradeHistory ?? this.tradeHistory,
+      futureDraftPicks: identical(futureDraftPicks, _unset)
+          ? this.futureDraftPicks
+          : futureDraftPicks as FutureDraftPickInventory?,
       userRotation: userRotation ?? this.userRotation,
       staff: staff ?? this.staff,
     );
