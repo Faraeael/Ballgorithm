@@ -1,0 +1,1520 @@
+{
+  "comparisonVersion": "alpha-02b-t04b-03b-v1",
+  "balancingRevision": 2,
+  "rankSensitivity": {
+    "candidateCurvesEvaluated": [
+      {
+        "name": "Baseline_3Tier_Step",
+        "formula": "r<=16->36; r<=25->60; r>=26->88",
+        "maxAdjY1Diff": 18,
+        "y1PlateauStepsOutOf29": 27,
+        "a1R2Sum": 61,
+        "e4ThreeContendersSum": 92
+      },
+      {
+        "name": "CandidateA_IntegerLinear_36_to_88",
+        "formula": "36 + (52*(r-1)+14)~/29",
+        "maxAdjY1Diff": 2,
+        "y1PlateauStepsOutOf29": 3,
+        "a1R2Sum": 63,
+        "e4ThreeContendersSum": 96,
+        "rejectionReason": "Overvalues top-contender picks (#16 bubble reaches 51 y+1 pts vs median 48) and ties 3 late contender R1s with #1 overall (96 == 96)."
+      },
+      {
+        "name": "Selected_Piecewise_3Segment_36_48_70_88",
+        "formula": "1..16: 36+((r-1)*12)~/15; 16..25: 48+((r-16)*22)~/9; 25..30: 70+((r-25)*18)~/5",
+        "maxAdjY1Diff": 3,
+        "y1PlateauStepsOutOf29": 7,
+        "monotonicityViolations": 0,
+        "clampCount": 0,
+        "nearTermSpread": 34,
+        "distantSpread": 9,
+        "a1R2Sum": 61,
+        "e4ThreeContendersSum": 92
+      }
+    ],
+    "fullBeforeAfterTable": [
+      {
+        "projectedRank": 1,
+        "beforeBase": 36,
+        "afterBase": 36,
+        "before": {
+          "y+1": 34,
+          "y+2": 31,
+          "y+3": 27,
+          "y+4": 24
+        },
+        "after": {
+          "y+1": 34,
+          "y+2": 31,
+          "y+3": 27,
+          "y+4": 24
+        }
+      },
+      {
+        "projectedRank": 2,
+        "beforeBase": 36,
+        "afterBase": 36,
+        "before": {
+          "y+1": 34,
+          "y+2": 31,
+          "y+3": 27,
+          "y+4": 24
+        },
+        "after": {
+          "y+1": 34,
+          "y+2": 31,
+          "y+3": 27,
+          "y+4": 24
+        }
+      },
+      {
+        "projectedRank": 3,
+        "beforeBase": 36,
+        "afterBase": 37,
+        "before": {
+          "y+1": 34,
+          "y+2": 31,
+          "y+3": 27,
+          "y+4": 24
+        },
+        "after": {
+          "y+1": 34,
+          "y+2": 31,
+          "y+3": 27,
+          "y+4": 24
+        }
+      },
+      {
+        "projectedRank": 4,
+        "beforeBase": 36,
+        "afterBase": 38,
+        "before": {
+          "y+1": 34,
+          "y+2": 31,
+          "y+3": 27,
+          "y+4": 24
+        },
+        "after": {
+          "y+1": 35,
+          "y+2": 31,
+          "y+3": 28,
+          "y+4": 24
+        }
+      },
+      {
+        "projectedRank": 5,
+        "beforeBase": 36,
+        "afterBase": 39,
+        "before": {
+          "y+1": 34,
+          "y+2": 31,
+          "y+3": 27,
+          "y+4": 24
+        },
+        "after": {
+          "y+1": 36,
+          "y+2": 32,
+          "y+3": 28,
+          "y+4": 24
+        }
+      },
+      {
+        "projectedRank": 6,
+        "beforeBase": 36,
+        "afterBase": 40,
+        "before": {
+          "y+1": 34,
+          "y+2": 31,
+          "y+3": 27,
+          "y+4": 24
+        },
+        "after": {
+          "y+1": 36,
+          "y+2": 32,
+          "y+3": 28,
+          "y+4": 24
+        }
+      },
+      {
+        "projectedRank": 7,
+        "beforeBase": 36,
+        "afterBase": 40,
+        "before": {
+          "y+1": 34,
+          "y+2": 31,
+          "y+3": 27,
+          "y+4": 24
+        },
+        "after": {
+          "y+1": 36,
+          "y+2": 32,
+          "y+3": 28,
+          "y+4": 24
+        }
+      },
+      {
+        "projectedRank": 8,
+        "beforeBase": 36,
+        "afterBase": 41,
+        "before": {
+          "y+1": 34,
+          "y+2": 31,
+          "y+3": 27,
+          "y+4": 24
+        },
+        "after": {
+          "y+1": 36,
+          "y+2": 33,
+          "y+3": 29,
+          "y+4": 24
+        }
+      },
+      {
+        "projectedRank": 9,
+        "beforeBase": 36,
+        "afterBase": 42,
+        "before": {
+          "y+1": 34,
+          "y+2": 31,
+          "y+3": 27,
+          "y+4": 24
+        },
+        "after": {
+          "y+1": 37,
+          "y+2": 33,
+          "y+3": 29,
+          "y+4": 25
+        }
+      },
+      {
+        "projectedRank": 10,
+        "beforeBase": 36,
+        "afterBase": 43,
+        "before": {
+          "y+1": 34,
+          "y+2": 31,
+          "y+3": 27,
+          "y+4": 24
+        },
+        "after": {
+          "y+1": 38,
+          "y+2": 34,
+          "y+3": 29,
+          "y+4": 25
+        }
+      },
+      {
+        "projectedRank": 11,
+        "beforeBase": 36,
+        "afterBase": 44,
+        "before": {
+          "y+1": 34,
+          "y+2": 31,
+          "y+3": 27,
+          "y+4": 24
+        },
+        "after": {
+          "y+1": 39,
+          "y+2": 34,
+          "y+3": 29,
+          "y+4": 25
+        }
+      },
+      {
+        "projectedRank": 12,
+        "beforeBase": 36,
+        "afterBase": 44,
+        "before": {
+          "y+1": 34,
+          "y+2": 31,
+          "y+3": 27,
+          "y+4": 24
+        },
+        "after": {
+          "y+1": 39,
+          "y+2": 34,
+          "y+3": 29,
+          "y+4": 25
+        }
+      },
+      {
+        "projectedRank": 13,
+        "beforeBase": 36,
+        "afterBase": 45,
+        "before": {
+          "y+1": 34,
+          "y+2": 31,
+          "y+3": 27,
+          "y+4": 24
+        },
+        "after": {
+          "y+1": 39,
+          "y+2": 34,
+          "y+3": 29,
+          "y+4": 25
+        }
+      },
+      {
+        "projectedRank": 14,
+        "beforeBase": 36,
+        "afterBase": 46,
+        "before": {
+          "y+1": 34,
+          "y+2": 31,
+          "y+3": 27,
+          "y+4": 24
+        },
+        "after": {
+          "y+1": 40,
+          "y+2": 34,
+          "y+3": 30,
+          "y+4": 25
+        }
+      },
+      {
+        "projectedRank": 15,
+        "beforeBase": 36,
+        "afterBase": 47,
+        "before": {
+          "y+1": 34,
+          "y+2": 31,
+          "y+3": 27,
+          "y+4": 24
+        },
+        "after": {
+          "y+1": 41,
+          "y+2": 35,
+          "y+3": 30,
+          "y+4": 25
+        }
+      },
+      {
+        "projectedRank": 16,
+        "beforeBase": 36,
+        "afterBase": 48,
+        "before": {
+          "y+1": 34,
+          "y+2": 31,
+          "y+3": 27,
+          "y+4": 24
+        },
+        "after": {
+          "y+1": 42,
+          "y+2": 36,
+          "y+3": 31,
+          "y+4": 26
+        }
+      },
+      {
+        "projectedRank": 17,
+        "beforeBase": 60,
+        "afterBase": 50,
+        "before": {
+          "y+1": 50,
+          "y+2": 41,
+          "y+3": 33,
+          "y+4": 28
+        },
+        "after": {
+          "y+1": 43,
+          "y+2": 37,
+          "y+3": 31,
+          "y+4": 26
+        }
+      },
+      {
+        "projectedRank": 18,
+        "beforeBase": 60,
+        "afterBase": 52,
+        "before": {
+          "y+1": 50,
+          "y+2": 41,
+          "y+3": 33,
+          "y+4": 28
+        },
+        "after": {
+          "y+1": 44,
+          "y+2": 38,
+          "y+3": 31,
+          "y+4": 26
+        }
+      },
+      {
+        "projectedRank": 19,
+        "beforeBase": 60,
+        "afterBase": 55,
+        "before": {
+          "y+1": 50,
+          "y+2": 41,
+          "y+3": 33,
+          "y+4": 28
+        },
+        "after": {
+          "y+1": 46,
+          "y+2": 38,
+          "y+3": 32,
+          "y+4": 27
+        }
+      },
+      {
+        "projectedRank": 20,
+        "beforeBase": 60,
+        "afterBase": 57,
+        "before": {
+          "y+1": 50,
+          "y+2": 41,
+          "y+3": 33,
+          "y+4": 28
+        },
+        "after": {
+          "y+1": 47,
+          "y+2": 39,
+          "y+3": 33,
+          "y+4": 27
+        }
+      },
+      {
+        "projectedRank": 21,
+        "beforeBase": 60,
+        "afterBase": 60,
+        "before": {
+          "y+1": 50,
+          "y+2": 41,
+          "y+3": 33,
+          "y+4": 28
+        },
+        "after": {
+          "y+1": 50,
+          "y+2": 41,
+          "y+3": 33,
+          "y+4": 28
+        }
+      },
+      {
+        "projectedRank": 22,
+        "beforeBase": 60,
+        "afterBase": 62,
+        "before": {
+          "y+1": 50,
+          "y+2": 41,
+          "y+3": 33,
+          "y+4": 28
+        },
+        "after": {
+          "y+1": 51,
+          "y+2": 41,
+          "y+3": 34,
+          "y+4": 28
+        }
+      },
+      {
+        "projectedRank": 23,
+        "beforeBase": 60,
+        "afterBase": 65,
+        "before": {
+          "y+1": 50,
+          "y+2": 41,
+          "y+3": 33,
+          "y+4": 28
+        },
+        "after": {
+          "y+1": 52,
+          "y+2": 43,
+          "y+3": 35,
+          "y+4": 29
+        }
+      },
+      {
+        "projectedRank": 24,
+        "beforeBase": 60,
+        "afterBase": 67,
+        "before": {
+          "y+1": 50,
+          "y+2": 41,
+          "y+3": 33,
+          "y+4": 28
+        },
+        "after": {
+          "y+1": 54,
+          "y+2": 44,
+          "y+3": 35,
+          "y+4": 29
+        }
+      },
+      {
+        "projectedRank": 25,
+        "beforeBase": 60,
+        "afterBase": 70,
+        "before": {
+          "y+1": 50,
+          "y+2": 41,
+          "y+3": 33,
+          "y+4": 28
+        },
+        "after": {
+          "y+1": 56,
+          "y+2": 45,
+          "y+3": 36,
+          "y+4": 29
+        }
+      },
+      {
+        "projectedRank": 26,
+        "beforeBase": 88,
+        "afterBase": 73,
+        "before": {
+          "y+1": 68,
+          "y+2": 53,
+          "y+3": 41,
+          "y+4": 33
+        },
+        "after": {
+          "y+1": 58,
+          "y+2": 46,
+          "y+3": 37,
+          "y+4": 30
+        }
+      },
+      {
+        "projectedRank": 27,
+        "beforeBase": 88,
+        "afterBase": 77,
+        "before": {
+          "y+1": 68,
+          "y+2": 53,
+          "y+3": 41,
+          "y+4": 33
+        },
+        "after": {
+          "y+1": 60,
+          "y+2": 47,
+          "y+3": 38,
+          "y+4": 30
+        }
+      },
+      {
+        "projectedRank": 28,
+        "beforeBase": 88,
+        "afterBase": 80,
+        "before": {
+          "y+1": 68,
+          "y+2": 53,
+          "y+3": 41,
+          "y+4": 33
+        },
+        "after": {
+          "y+1": 63,
+          "y+2": 49,
+          "y+3": 39,
+          "y+4": 31
+        }
+      },
+      {
+        "projectedRank": 29,
+        "beforeBase": 88,
+        "afterBase": 84,
+        "before": {
+          "y+1": 68,
+          "y+2": 53,
+          "y+3": 41,
+          "y+4": 33
+        },
+        "after": {
+          "y+1": 66,
+          "y+2": 50,
+          "y+3": 40,
+          "y+4": 31
+        }
+      },
+      {
+        "projectedRank": 30,
+        "beforeBase": 88,
+        "afterBase": 88,
+        "before": {
+          "y+1": 68,
+          "y+2": 53,
+          "y+3": 41,
+          "y+4": 33
+        },
+        "after": {
+          "y+1": 68,
+          "y+2": 53,
+          "y+3": 41,
+          "y+4": 33
+        }
+      }
+    ]
+  },
+  "standingsVolatility": {
+    "baseline5SeedsAfter": {
+      "seeds": [
+        20261028,
+        20261119,
+        777001,
+        909090,
+        271828182
+      ],
+      "totalTeamsEvaluated": 150,
+      "totalTradesEvaluated": 145,
+      "R9_to_R10": {
+        "changedY1R1Teams": 79,
+        "maxRankShift": 3,
+        "medianRankShift": 1,
+        "maxY1R1Delta": 8,
+        "medianY1R1Delta": 1,
+        "projectionOnlyFlips": 0,
+        "endToEndFlips": 0
+      },
+      "R10_to_R11": {
+        "changedY1R1Teams": 78,
+        "maxRankShift": 3,
+        "medianRankShift": 1,
+        "maxY1R1Delta": 6,
+        "medianY1R1Delta": 1,
+        "projectionOnlyFlips": 0,
+        "endToEndFlips": 0
+      },
+      "perSeed": [
+        {
+          "seed": 20261028,
+          "changedY1R1_R9_to_R10": 15,
+          "changedY1R1_R10_to_R11": 14,
+          "legalTradesTested": 29,
+          "projectionOnlyFlips_R9_to_R10": 0,
+          "projectionOnlyFlips_R10_to_R11": 0,
+          "endToEndFlips_R9_to_R10": 0,
+          "endToEndFlips_R10_to_R11": 0
+        },
+        {
+          "seed": 20261119,
+          "changedY1R1_R9_to_R10": 9,
+          "changedY1R1_R10_to_R11": 11,
+          "legalTradesTested": 29,
+          "projectionOnlyFlips_R9_to_R10": 0,
+          "projectionOnlyFlips_R10_to_R11": 0,
+          "endToEndFlips_R9_to_R10": 0,
+          "endToEndFlips_R10_to_R11": 0
+        },
+        {
+          "seed": 777001,
+          "changedY1R1_R9_to_R10": 18,
+          "changedY1R1_R10_to_R11": 18,
+          "legalTradesTested": 29,
+          "projectionOnlyFlips_R9_to_R10": 0,
+          "projectionOnlyFlips_R10_to_R11": 0,
+          "endToEndFlips_R9_to_R10": 0,
+          "endToEndFlips_R10_to_R11": 0
+        },
+        {
+          "seed": 909090,
+          "changedY1R1_R9_to_R10": 18,
+          "changedY1R1_R10_to_R11": 16,
+          "legalTradesTested": 29,
+          "projectionOnlyFlips_R9_to_R10": 0,
+          "projectionOnlyFlips_R10_to_R11": 0,
+          "endToEndFlips_R9_to_R10": 0,
+          "endToEndFlips_R10_to_R11": 0
+        },
+        {
+          "seed": 271828182,
+          "changedY1R1_R9_to_R10": 19,
+          "changedY1R1_R10_to_R11": 19,
+          "legalTradesTested": 29,
+          "projectionOnlyFlips_R9_to_R10": 0,
+          "projectionOnlyFlips_R10_to_R11": 0,
+          "endToEndFlips_R9_to_R10": 0,
+          "endToEndFlips_R10_to_R11": 0
+        }
+      ]
+    },
+    "freshHoldout4SeedsAfter": {
+      "seeds": [
+        618033,
+        135791,
+        246802,
+        888777
+      ],
+      "totalTeamsEvaluated": 120,
+      "totalTradesEvaluated": 116,
+      "R9_to_R10": {
+        "changedY1R1Teams": 70,
+        "maxRankShift": 3,
+        "medianRankShift": 1,
+        "maxY1R1Delta": 8,
+        "medianY1R1Delta": 1,
+        "projectionOnlyFlips": 3,
+        "endToEndFlips": 4
+      },
+      "R10_to_R11": {
+        "changedY1R1Teams": 66,
+        "maxRankShift": 3,
+        "medianRankShift": 1,
+        "maxY1R1Delta": 7,
+        "medianY1R1Delta": 1,
+        "projectionOnlyFlips": 3,
+        "endToEndFlips": 4
+      },
+      "perSeed": [
+        {
+          "seed": 618033,
+          "changedY1R1_R9_to_R10": 22,
+          "changedY1R1_R10_to_R11": 20,
+          "legalTradesTested": 29,
+          "projectionOnlyFlips_R9_to_R10": 2,
+          "projectionOnlyFlips_R10_to_R11": 2,
+          "endToEndFlips_R9_to_R10": 2,
+          "endToEndFlips_R10_to_R11": 2
+        },
+        {
+          "seed": 135791,
+          "changedY1R1_R9_to_R10": 16,
+          "changedY1R1_R10_to_R11": 13,
+          "legalTradesTested": 29,
+          "projectionOnlyFlips_R9_to_R10": 1,
+          "projectionOnlyFlips_R10_to_R11": 1,
+          "endToEndFlips_R9_to_R10": 1,
+          "endToEndFlips_R10_to_R11": 1
+        },
+        {
+          "seed": 246802,
+          "changedY1R1_R9_to_R10": 12,
+          "changedY1R1_R10_to_R11": 15,
+          "legalTradesTested": 29,
+          "projectionOnlyFlips_R9_to_R10": 0,
+          "projectionOnlyFlips_R10_to_R11": 0,
+          "endToEndFlips_R9_to_R10": 0,
+          "endToEndFlips_R10_to_R11": 0
+        },
+        {
+          "seed": 888777,
+          "changedY1R1_R9_to_R10": 20,
+          "changedY1R1_R10_to_R11": 18,
+          "legalTradesTested": 29,
+          "projectionOnlyFlips_R9_to_R10": 0,
+          "projectionOnlyFlips_R10_to_R11": 0,
+          "endToEndFlips_R9_to_R10": 1,
+          "endToEndFlips_R10_to_R11": 1
+        }
+      ]
+    }
+  },
+  "projectionTimelineAudit": {
+    "checkpoints": [
+      {
+        "checkpoint": "R0",
+        "phase": "regularSeason",
+        "source": "priorSeasonStandings",
+        "liveWeightPct": 0.0,
+        "team1Rank": 1,
+        "team1V2Strategy": "contending",
+        "team17Rank": 17,
+        "team28Rank": 28
+      },
+      {
+        "checkpoint": "R1",
+        "phase": "regularSeason",
+        "source": "blendedPriorAndLiveStandings",
+        "liveWeightPct": 4.0,
+        "team1Rank": 2,
+        "team1V2Strategy": "contending",
+        "team17Rank": 17,
+        "team28Rank": 28
+      },
+      {
+        "checkpoint": "R5",
+        "phase": "regularSeason",
+        "source": "blendedPriorAndLiveStandings",
+        "liveWeightPct": 17.2,
+        "team1Rank": 2,
+        "team1V2Strategy": "contending",
+        "team17Rank": 17,
+        "team28Rank": 28
+      },
+      {
+        "checkpoint": "R9",
+        "phase": "regularSeason",
+        "source": "blendedPriorAndLiveStandings",
+        "liveWeightPct": 27.3,
+        "team1Rank": 2,
+        "team1V2Strategy": "contending",
+        "team17Rank": 17,
+        "team28Rank": 28
+      },
+      {
+        "checkpoint": "R10",
+        "phase": "regularSeason",
+        "source": "blendedPriorAndLiveStandings",
+        "liveWeightPct": 29.4,
+        "team1Rank": 3,
+        "team1V2Strategy": "contending",
+        "team17Rank": 17,
+        "team28Rank": 28
+      },
+      {
+        "checkpoint": "R11",
+        "phase": "regularSeason",
+        "source": "blendedPriorAndLiveStandings",
+        "liveWeightPct": 31.4,
+        "team1Rank": 2,
+        "team1V2Strategy": "contending",
+        "team17Rank": 17,
+        "team28Rank": 28
+      },
+      {
+        "checkpoint": "R20",
+        "phase": "regularSeason",
+        "source": "blendedPriorAndLiveStandings",
+        "liveWeightPct": 45.5,
+        "team1Rank": 3,
+        "team1V2Strategy": "contending",
+        "team17Rank": 16,
+        "team28Rank": 28
+      },
+      {
+        "checkpoint": "R40",
+        "phase": "regularSeason",
+        "source": "blendedPriorAndLiveStandings",
+        "liveWeightPct": 62.5,
+        "team1Rank": 2,
+        "team1V2Strategy": "contending",
+        "team17Rank": 15,
+        "team28Rank": 30
+      },
+      {
+        "checkpoint": "R55",
+        "phase": "regularSeason",
+        "source": "blendedPriorAndLiveStandings",
+        "liveWeightPct": 69.6,
+        "team1Rank": 2,
+        "team1V2Strategy": "contending",
+        "team17Rank": 15,
+        "team28Rank": 29
+      },
+      {
+        "checkpoint": "R82",
+        "phase": "regularSeason",
+        "source": "blendedPriorAndLiveStandings",
+        "liveWeightPct": 77.4,
+        "team1Rank": 1,
+        "team1V2Strategy": "contending",
+        "team17Rank": 17,
+        "team28Rank": 28
+      },
+      {
+        "checkpoint": "Postseason_Playoffs",
+        "phase": "playoffs",
+        "source": "blendedPriorAndLiveStandings",
+        "team1Rank": 1,
+        "team1V2Strategy": "contending"
+      },
+      {
+        "checkpoint": "Rollover_Year3_Offseason",
+        "phase": "openingOffseason",
+        "source": "priorSeasonStandings",
+        "team1Rank": 1
+      }
+    ],
+    "rosterSwap20OvrRankShift": {
+      "year1Round0RankShift": "2 -> 8",
+      "year2Round0RankShift": "1 -> 1"
+    }
+  },
+  "adaptiveStrategyBehavior": {
+    "v1StaticStrategyPreserved": {
+      "slumpR40Team1V1": "contending",
+      "surgeR40Team26V1": "rebuilding"
+    },
+    "contenderSustainedSlumpAdaptation": {
+      "R0": "contending",
+      "R5_0_5": "contending",
+      "R10_1_9": "middle",
+      "R20_3_17": "middle",
+      "R40_6_34": "rebuilding"
+    },
+    "rebuildingSustainedSurgeAdaptation": {
+      "R0": "rebuilding",
+      "R10_9_1": "middle",
+      "R40_34_6": "contending"
+    }
+  },
+  "jevBenchmarkComparison": {
+    "preBalancingAgreementOutOf16": 12,
+    "postBalancingAgreementOutOf16": 12,
+    "cases": [
+      {
+        "caseId": "A1",
+        "firstTeam": {
+          "teamId": "team-1",
+          "jevVerdict": "ACCEPT",
+          "preAccepted": true,
+          "preScore": 34,
+          "preStrategy": "contending",
+          "preReason": "accepted",
+          "postAccepted": true,
+          "postScore": 34,
+          "postStrategy": "contending",
+          "postDraft": -71,
+          "postReason": "accepted"
+        },
+        "secondTeam": {
+          "teamId": "team-26",
+          "jevVerdict": "REJECT",
+          "preAccepted": false,
+          "preScore": 68,
+          "preStrategy": "rebuilding",
+          "preReason": "eliteReplacement",
+          "postAccepted": false,
+          "postScore": 68,
+          "postStrategy": "rebuilding",
+          "postDraft": 61,
+          "postReason": "eliteReplacement"
+        }
+      },
+      {
+        "caseId": "A3",
+        "firstTeam": {
+          "teamId": "team-1",
+          "jevVerdict": "ACCEPT",
+          "preAccepted": true,
+          "preScore": 67,
+          "preStrategy": "contending",
+          "preReason": "accepted",
+          "postAccepted": true,
+          "postScore": 67,
+          "postStrategy": "contending",
+          "postDraft": -120,
+          "postReason": "accepted"
+        },
+        "secondTeam": {
+          "teamId": "team-9",
+          "jevVerdict": "REJECT",
+          "preAccepted": false,
+          "preScore": 38,
+          "preStrategy": "middle",
+          "preReason": "eliteReplacement",
+          "postAccepted": false,
+          "postScore": 38,
+          "postStrategy": "middle",
+          "postDraft": 92,
+          "postReason": "eliteReplacement"
+        }
+      },
+      {
+        "caseId": "B3",
+        "firstTeam": {
+          "teamId": "team-1",
+          "jevVerdict": "ACCEPT",
+          "preAccepted": false,
+          "preScore": -18,
+          "preStrategy": "contending",
+          "preReason": "guaranteeBurden",
+          "postAccepted": false,
+          "postScore": -18,
+          "postStrategy": "contending",
+          "postDraft": 31,
+          "postReason": "guaranteeBurden"
+        },
+        "secondTeam": {
+          "teamId": "team-2",
+          "jevVerdict": "REJECT",
+          "preAccepted": false,
+          "preScore": -41,
+          "preStrategy": "contending",
+          "preReason": "insufficientValue",
+          "postAccepted": false,
+          "postScore": -41,
+          "postStrategy": "contending",
+          "postDraft": -31,
+          "postReason": "insufficientValue"
+        }
+      },
+      {
+        "caseId": "C2",
+        "firstTeam": {
+          "teamId": "team-1",
+          "jevVerdict": "REJECT",
+          "preAccepted": false,
+          "preScore": 0,
+          "preStrategy": "contending",
+          "preReason": "insufficientValue",
+          "postAccepted": false,
+          "postScore": 2,
+          "postStrategy": "contending",
+          "postDraft": 3,
+          "postReason": "insufficientValue"
+        },
+        "secondTeam": {
+          "teamId": "team-9",
+          "jevVerdict": "REJECT",
+          "preAccepted": false,
+          "preScore": 0,
+          "preStrategy": "middle",
+          "preReason": "insufficientValue",
+          "postAccepted": false,
+          "postScore": -3,
+          "postStrategy": "middle",
+          "postDraft": -3,
+          "postReason": "insufficientValue"
+        }
+      },
+      {
+        "caseId": "D3",
+        "firstTeam": {
+          "teamId": "team-1",
+          "jevVerdict": "REJECT",
+          "preAccepted": false,
+          "preScore": -55,
+          "preStrategy": "contending",
+          "preReason": "insufficientValue",
+          "postAccepted": false,
+          "postScore": -55,
+          "postStrategy": "contending",
+          "postDraft": -68,
+          "postReason": "insufficientValue"
+        },
+        "secondTeam": {
+          "teamId": "team-17",
+          "jevVerdict": "REJECT",
+          "preAccepted": true,
+          "preScore": 72,
+          "preStrategy": "middle",
+          "preReason": "accepted",
+          "postAccepted": true,
+          "postScore": 72,
+          "postStrategy": "middle",
+          "postDraft": 68,
+          "postReason": "accepted"
+        }
+      },
+      {
+        "caseId": "E1",
+        "firstTeam": {
+          "teamId": "team-1",
+          "jevVerdict": "ACCEPT",
+          "preAccepted": false,
+          "preScore": 2,
+          "preStrategy": "contending",
+          "preReason": "insufficientValue",
+          "postAccepted": false,
+          "postScore": 2,
+          "postStrategy": "contending",
+          "postDraft": -45,
+          "postReason": "insufficientValue"
+        },
+        "secondTeam": {
+          "teamId": "team-17",
+          "jevVerdict": "REJECT",
+          "preAccepted": false,
+          "preScore": 3,
+          "preStrategy": "middle",
+          "preReason": "eliteReplacement",
+          "postAccepted": false,
+          "postScore": 3,
+          "postStrategy": "middle",
+          "postDraft": 19,
+          "postReason": "eliteReplacement"
+        }
+      },
+      {
+        "caseId": "E4",
+        "firstTeam": {
+          "teamId": "team-1",
+          "jevVerdict": "REJECT",
+          "preAccepted": false,
+          "preScore": -16,
+          "preStrategy": "contending",
+          "preReason": "insufficientValue",
+          "postAccepted": false,
+          "postScore": -16,
+          "postStrategy": "contending",
+          "postDraft": -24,
+          "postReason": "insufficientValue"
+        },
+        "secondTeam": {
+          "teamId": "team-30",
+          "jevVerdict": "ACCEPT",
+          "preAccepted": false,
+          "preScore": -6,
+          "preStrategy": "rebuilding",
+          "preReason": "insufficientValue",
+          "postAccepted": false,
+          "postScore": -6,
+          "postStrategy": "rebuilding",
+          "postDraft": -4,
+          "postReason": "insufficientValue"
+        }
+      },
+      {
+        "caseId": "F4",
+        "firstTeam": {
+          "teamId": "team-1",
+          "jevVerdict": "ACCEPT",
+          "preAccepted": true,
+          "preScore": 48,
+          "preStrategy": "contending",
+          "preReason": "accepted",
+          "postAccepted": true,
+          "postScore": 48,
+          "postStrategy": "contending",
+          "postDraft": -34,
+          "postReason": "accepted"
+        },
+        "secondTeam": {
+          "teamId": "team-17",
+          "jevVerdict": "REJECT",
+          "preAccepted": false,
+          "preScore": -12,
+          "preStrategy": "middle",
+          "preReason": "guaranteeBurden",
+          "postAccepted": false,
+          "postScore": -12,
+          "postStrategy": "middle",
+          "postDraft": 34,
+          "postReason": "guaranteeBurden"
+        }
+      }
+    ]
+  },
+  "nonTargetedBenchmarkComparison": [
+    {
+      "caseId": "A2",
+      "isStructurallyLegal": true,
+      "firstChanged": false,
+      "secondChanged": false,
+      "firstPre": "false (-14)",
+      "firstPost": "false (-2)",
+      "secondPre": "true (158)",
+      "secondPost": "true (137)"
+    },
+    {
+      "caseId": "A4",
+      "isStructurallyLegal": true,
+      "firstChanged": false,
+      "secondChanged": false,
+      "firstPre": "true (32)",
+      "firstPost": "true (38)",
+      "secondPre": "false (99)",
+      "secondPost": "false (87)"
+    },
+    {
+      "caseId": "B1",
+      "isStructurallyLegal": true,
+      "firstChanged": false,
+      "secondChanged": false,
+      "firstPre": "false (-42)",
+      "firstPost": "false (-42)",
+      "secondPre": "true (93)",
+      "secondPost": "true (93)"
+    },
+    {
+      "caseId": "B2",
+      "isStructurallyLegal": true,
+      "firstChanged": false,
+      "secondChanged": false,
+      "firstPre": "false (-46)",
+      "firstPost": "false (-46)",
+      "secondPre": "true (29)",
+      "secondPost": "true (29)"
+    },
+    {
+      "caseId": "B4",
+      "isStructurallyLegal": true,
+      "firstChanged": false,
+      "secondChanged": false,
+      "firstPre": "false (-37)",
+      "firstPost": "false (-37)",
+      "secondPre": "true (37)",
+      "secondPost": "true (37)"
+    },
+    {
+      "caseId": "C1",
+      "isStructurallyLegal": true,
+      "firstChanged": false,
+      "secondChanged": false,
+      "firstPre": "true (12)",
+      "firstPost": "true (12)",
+      "secondPre": "true (49)",
+      "secondPost": "true (49)"
+    },
+    {
+      "caseId": "C3",
+      "isStructurallyLegal": true,
+      "firstChanged": false,
+      "secondChanged": false,
+      "firstPre": "false (-23)",
+      "firstPost": "false (-18)",
+      "secondPre": "false (77)",
+      "secondPost": "false (66)"
+    },
+    {
+      "caseId": "C4",
+      "isStructurallyLegal": true,
+      "firstChanged": false,
+      "secondChanged": false,
+      "firstPre": "false (7)",
+      "firstPost": "false (4)",
+      "secondPre": "false (-23)",
+      "secondPost": "false (-19)"
+    },
+    {
+      "caseId": "D1",
+      "isStructurallyLegal": true,
+      "firstChanged": false,
+      "secondChanged": false,
+      "firstPre": "true (18)",
+      "firstPost": "true (16)",
+      "secondPre": "false (-40)",
+      "secondPost": "false (-34)"
+    },
+    {
+      "caseId": "D2",
+      "isStructurallyLegal": true,
+      "firstChanged": false,
+      "secondChanged": true,
+      "firstPre": "false (-2)",
+      "firstPost": "false (3)",
+      "secondPre": "true (12)",
+      "secondPost": "false (0)"
+    },
+    {
+      "caseId": "D4",
+      "isStructurallyLegal": true,
+      "firstChanged": false,
+      "secondChanged": false,
+      "firstPre": "false (2)",
+      "firstPost": "false (2)",
+      "secondPre": "false (-4)",
+      "secondPost": "false (-4)"
+    },
+    {
+      "caseId": "E2",
+      "isStructurallyLegal": true,
+      "firstChanged": false,
+      "secondChanged": false,
+      "firstPre": "false (-41)",
+      "firstPost": "false (-41)",
+      "secondPre": "false (76)",
+      "secondPost": "false (76)"
+    },
+    {
+      "caseId": "E3",
+      "isStructurallyLegal": true,
+      "firstChanged": false,
+      "secondChanged": false,
+      "firstPre": "false (-6)",
+      "firstPost": "false (-13)",
+      "secondPre": "false (-62)",
+      "secondPost": "false (-52)"
+    },
+    {
+      "caseId": "F1",
+      "isStructurallyLegal": false,
+      "structuralRejection": "stepienRule"
+    },
+    {
+      "caseId": "F2",
+      "isStructurallyLegal": true,
+      "firstChanged": false,
+      "secondChanged": false,
+      "firstPre": "true (31)",
+      "firstPost": "true (31)",
+      "secondPre": "false (37)",
+      "secondPost": "false (37)"
+    },
+    {
+      "caseId": "F3",
+      "isStructurallyLegal": true,
+      "firstChanged": false,
+      "secondChanged": false,
+      "firstPre": "false (-7)",
+      "firstPost": "false (5)",
+      "secondPre": "false (76)",
+      "secondPost": "false (61)"
+    }
+  ],
+  "freshHoldoutPackageCohort": [
+    {
+      "situation": "tanking",
+      "samples": [
+        {
+          "seed": 618033,
+          "counterparty": "team-2",
+          "strategy": "rebuilding",
+          "basketball": 28,
+          "draftPoints": 42,
+          "score": 81,
+          "accepted": true,
+          "reason": "accepted"
+        },
+        {
+          "seed": 135791,
+          "counterparty": "team-2",
+          "strategy": "rebuilding",
+          "basketball": 32,
+          "draftPoints": 44,
+          "score": 85,
+          "accepted": true,
+          "reason": "accepted"
+        },
+        {
+          "seed": 246802,
+          "counterparty": "team-2",
+          "strategy": "rebuilding",
+          "basketball": 84,
+          "draftPoints": 34,
+          "score": 90,
+          "accepted": true,
+          "reason": "accepted"
+        },
+        {
+          "seed": 888777,
+          "counterparty": "team-2",
+          "strategy": "rebuilding",
+          "basketball": 68,
+          "draftPoints": 40,
+          "score": 112,
+          "accepted": true,
+          "reason": "accepted"
+        }
+      ]
+    },
+    {
+      "situation": "playIn",
+      "samples": [
+        {
+          "seed": 618033,
+          "counterparty": "team-2",
+          "strategy": "rebuilding",
+          "basketball": -4,
+          "draftPoints": 46,
+          "score": 65,
+          "accepted": true,
+          "reason": "accepted"
+        },
+        {
+          "seed": 135791,
+          "counterparty": "team-2",
+          "strategy": "rebuilding",
+          "basketball": 40,
+          "draftPoints": 36,
+          "score": 73,
+          "accepted": true,
+          "reason": "accepted"
+        },
+        {
+          "seed": 246802,
+          "counterparty": "team-2",
+          "strategy": "middle",
+          "basketball": 76,
+          "draftPoints": 34,
+          "score": 85,
+          "accepted": true,
+          "reason": "accepted"
+        },
+        {
+          "seed": 888777,
+          "counterparty": "team-2",
+          "strategy": "rebuilding",
+          "basketball": 36,
+          "draftPoints": 39,
+          "score": 89,
+          "accepted": true,
+          "reason": "accepted"
+        }
+      ]
+    },
+    {
+      "situation": "playoff",
+      "samples": [
+        {
+          "seed": 618033,
+          "counterparty": "team-2",
+          "strategy": "middle",
+          "basketball": -32,
+          "draftPoints": 43,
+          "score": 17,
+          "accepted": false,
+          "reason": "eliteReplacement"
+        },
+        {
+          "seed": 135791,
+          "counterparty": "team-2",
+          "strategy": "middle",
+          "basketball": -24,
+          "draftPoints": 44,
+          "score": 17,
+          "accepted": true,
+          "reason": "accepted"
+        },
+        {
+          "seed": 246802,
+          "counterparty": "team-2",
+          "strategy": "middle",
+          "basketball": 44,
+          "draftPoints": 34,
+          "score": 56,
+          "accepted": true,
+          "reason": "accepted"
+        },
+        {
+          "seed": 888777,
+          "counterparty": "team-2",
+          "strategy": "middle",
+          "basketball": 4,
+          "draftPoints": 40,
+          "score": 52,
+          "accepted": true,
+          "reason": "accepted"
+        }
+      ]
+    },
+    {
+      "situation": "contender",
+      "samples": [
+        {
+          "seed": 618033,
+          "counterparty": "team-2",
+          "strategy": "contending",
+          "basketball": -52,
+          "draftPoints": 42,
+          "score": -36,
+          "accepted": false,
+          "reason": "eliteReplacement"
+        },
+        {
+          "seed": 135791,
+          "counterparty": "team-2",
+          "strategy": "contending",
+          "basketball": -48,
+          "draftPoints": 44,
+          "score": -31,
+          "accepted": false,
+          "reason": "insufficientValue"
+        },
+        {
+          "seed": 246802,
+          "counterparty": "team-2",
+          "strategy": "contending",
+          "basketball": -20,
+          "draftPoints": 37,
+          "score": -8,
+          "accepted": false,
+          "reason": "guaranteeBurden"
+        },
+        {
+          "seed": 888777,
+          "counterparty": "team-2",
+          "strategy": "contending",
+          "basketball": -28,
+          "draftPoints": 39,
+          "score": 7,
+          "accepted": false,
+          "reason": "insufficientValue"
+        }
+      ]
+    }
+  ],
+  "safeguardsAndNearMissAudit": {
+    "nearMiss_OVR77_passesGate": {
+      "outgoingOvr": 82,
+      "incomingOvr": 77,
+      "score": -16,
+      "threshold": 5,
+      "accepted": false,
+      "reason": "insufficientValue"
+    },
+    "nearMiss_OVR76_blockedByGate": {
+      "outgoingOvr": 82,
+      "incomingOvr": 76,
+      "score": -19,
+      "threshold": 5,
+      "accepted": false,
+      "reason": "eliteReplacement"
+    },
+    "lowOvrDeferralSweep": [
+      {
+        "firstTeamSentOvr": 65,
+        "incomingBaselineOvr": 70,
+        "rebuilderDraftCost": -58,
+        "rebuilderScore": -103,
+        "threshold": 5,
+        "accepted": false,
+        "reason": "insufficientValue"
+      },
+      {
+        "firstTeamSentOvr": 68,
+        "incomingBaselineOvr": 70,
+        "rebuilderDraftCost": -58,
+        "rebuilderScore": -93,
+        "threshold": 5,
+        "accepted": false,
+        "reason": "insufficientValue"
+      },
+      {
+        "firstTeamSentOvr": 70,
+        "incomingBaselineOvr": 70,
+        "rebuilderDraftCost": -58,
+        "rebuilderScore": -87,
+        "threshold": 5,
+        "accepted": false,
+        "reason": "insufficientValue"
+      },
+      {
+        "firstTeamSentOvr": 72,
+        "incomingBaselineOvr": 70,
+        "rebuilderDraftCost": -58,
+        "rebuilderScore": -76,
+        "threshold": 5,
+        "accepted": false,
+        "reason": "insufficientValue"
+      }
+    ],
+    "exploitProtections": {
+      "B1": {
+        "firstTeamAccepted": false,
+        "firstTeamScore": -42,
+        "secondTeamAccepted": true,
+        "secondTeamScore": 93,
+        "secondTeamReason": "accepted"
+      },
+      "B2": {
+        "firstTeamAccepted": false,
+        "firstTeamScore": -46,
+        "secondTeamAccepted": true,
+        "secondTeamScore": 29,
+        "secondTeamReason": "accepted"
+      },
+      "E2": {
+        "firstTeamAccepted": false,
+        "firstTeamScore": -41,
+        "secondTeamAccepted": false,
+        "secondTeamScore": 76,
+        "secondTeamReason": "eliteReplacement"
+      },
+      "E4": {
+        "firstTeamAccepted": false,
+        "firstTeamScore": -16,
+        "secondTeamAccepted": false,
+        "secondTeamScore": -6,
+        "secondTeamReason": "insufficientValue"
+      },
+      "F4": {
+        "firstTeamAccepted": true,
+        "firstTeamScore": 48,
+        "secondTeamAccepted": false,
+        "secondTeamScore": -12,
+        "secondTeamReason": "guaranteeBurden"
+      }
+    }
+  },
+  "multiSeasonLegalSequenceAudit": {
+    "step1Year1CounterpartyAccepted": true,
+    "step1Year1CounterpartyScore": 25,
+    "step1Year1CounterpartyReason": "accepted",
+    "step2Year2CounterpartyAccepted": true,
+    "step2Year2CounterpartyScore": 86,
+    "step2PickOriginalOwnerAfterRetrade": "team-2",
+    "step2PickCurrentOwnerAfterRetrade": "team-17"
+  }
+}

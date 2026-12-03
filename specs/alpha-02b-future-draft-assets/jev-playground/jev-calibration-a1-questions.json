@@ -1,0 +1,34 @@
+{
+  "A1_first_team_acceptance": {
+    "type": "choice",
+    "instructions": "Evaluate whether firstTeam (team-1, Aurora Comets) should accept this trade strictly on basketball merit, roster impact, draft asset cost, cap flexibility, and franchise timeline.",
+    "criteria": {
+      "ACCEPT": "Clear net positive basketball, timeline, or roster-value return relative to outgoing assets.",
+      "REJECT": "Clear net negative value, excessive draft/player cost, or poor timeline fit.",
+      "BORDERLINE": "Reasonably balanced trade where front offices could plausibly go either way.",
+      "INSUFFICIENT_INFORMATION": "A sound front-office decision cannot be made from the provided facts."
+    }
+  },
+  "A1_second_team_acceptance": {
+    "type": "choice",
+    "instructions": "Evaluate whether secondTeam (team-26, Blackwood Ravens) should accept this trade strictly on basketball merit, roster impact, draft asset return, cap relief, and franchise timeline.",
+    "criteria": {
+      "ACCEPT": "Clear net positive basketball, timeline, financial, or draft-asset return relative to outgoing value.",
+      "REJECT": "Clear net negative value, insufficient return for outgoing star quality, or poor timeline fit.",
+      "BORDERLINE": "Reasonably balanced trade where front offices could plausibly go either way.",
+      "INSUFFICIENT_INFORMATION": "A sound front-office decision cannot be made from the provided facts."
+    }
+  },
+  "A1_overall_fairness": {
+    "type": "choice",
+    "instructions": "Assess the overall basketball asset fairness of this proposed trade between firstTeam (team-1) and secondTeam (team-26).",
+    "criteria": {
+      "BALANCED": "Comparable total value exchanged between both clubs.",
+      "SLIGHT_FIRST_TEAM_EDGE": "Modest net value advantage toward firstTeam (team-1).",
+      "SLIGHT_SECOND_TEAM_EDGE": "Modest net value advantage toward secondTeam (team-26).",
+      "LOPSIDED_FIRST_TEAM_WIN": "Large, clearly one-sided value advantage favoring firstTeam (team-1).",
+      "LOPSIDED_SECOND_TEAM_WIN": "Large, clearly one-sided value advantage favoring secondTeam (team-26).",
+      "INSUFFICIENT_INFORMATION": "Provided facts are insufficient to judge relative trade fairness."
+    }
+  }
+}

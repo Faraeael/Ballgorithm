@@ -1,0 +1,170 @@
+{
+  "caseId": "A3",
+  "leagueContext": {
+    "format": "30-team NBA-style league; salary cap 41000 CU; minimum salary 400 CU; max salary 8000 CU; regular-season standard roster range 14..15.",
+    "seasonTiming": "Season Year 2, regular season (0 of 82 rounds played); prior-season standings rank all clubs 1 (best) to 30 (worst).",
+    "visibilityRule": "Player true potential ceilings and development trajectories are hidden; only current OVR, age, position, and remaining contract schedules are observable. Future draft classes (yearsOut >= 1) are ungenerated."
+  },
+  "firstTeam": {
+    "teamId": "team-1",
+    "name": "Aurora Comets",
+    "priorSeasonRank": 1,
+    "rosterStrengthSummary": {
+      "topPlayerOvr": 62,
+      "fifthPlayerOvr": 57,
+      "top5AvgOvr": 58.8,
+      "top8AvgOvr": 56.5
+    },
+    "rosterDepth": {
+      "standardCount": 15,
+      "twoWayCount": 0,
+      "standardPositionCounts": {
+        "pg": 7,
+        "sg": 3,
+        "sf": 1,
+        "pf": 2,
+        "c": 2
+      },
+      "topFiveStartersBefore": [
+        "sg 26yo OVR 62",
+        "pg 23yo OVR 59",
+        "pf 30yo OVR 58",
+        "pg 27yo OVR 58",
+        "sg 27yo OVR 57"
+      ]
+    },
+    "finances": {
+      "currentCapPayrollCu": 15802,
+      "currentCapRoomCu": 25198,
+      "futureCommittedCapPayrollCu": {
+        "year3": 1785
+      },
+      "projectedEndOfSeasonNetCashCu": 60748,
+      "netTradePayrollChangeCu": {
+        "year2": 3800,
+        "year3": 4410
+      }
+    },
+    "draftAssetsBefore": {
+      "ownFutureR1Years": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "acquiredFutureR1s": [
+        "year 3 (y+1) unprotected from team-2 (original franchise rank 2/30)",
+        "year 4 (y+2) unprotected from team-3 (original franchise rank 3/30)",
+        "year 5 (y+3) unprotected from team-2 (original franchise rank 2/30)"
+      ],
+      "futureR2Count": 2
+    }
+  },
+  "secondTeam": {
+    "teamId": "team-9",
+    "name": "Metro City Vipers",
+    "priorSeasonRank": 9,
+    "rosterStrengthSummary": {
+      "topPlayerOvr": 90,
+      "fifthPlayerOvr": 65,
+      "top5AvgOvr": 75.8,
+      "top8AvgOvr": 70.5
+    },
+    "rosterDepth": {
+      "standardCount": 14,
+      "twoWayCount": 1,
+      "standardPositionCounts": {
+        "pg": 3,
+        "sg": 3,
+        "sf": 3,
+        "pf": 3,
+        "c": 2
+      },
+      "topFiveStartersBefore": [
+        "sf 28yo OVR 90",
+        "sf 29yo OVR 81",
+        "pf 26yo OVR 78",
+        "sg 26yo OVR 65",
+        "c 27yo OVR 65"
+      ]
+    },
+    "finances": {
+      "currentCapPayrollCu": 33963,
+      "currentCapRoomCu": 7037,
+      "futureCommittedCapPayrollCu": {
+        "year3": 17138
+      },
+      "projectedEndOfSeasonNetCashCu": 37677,
+      "netTradePayrollChangeCu": {
+        "year2": -3800,
+        "year3": -4410
+      }
+    },
+    "draftAssetsBefore": {
+      "ownFutureR1Years": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "acquiredFutureR1s": [],
+      "futureR2Count": 4
+    }
+  },
+  "tradeProposal": {
+    "firstTeamSendsToSecondTeam": [
+      {
+        "type": "player",
+        "playerId": "player-1-10",
+        "position": "sg",
+        "age": 26,
+        "overallRating": 62,
+        "contractScheduleCu": [
+          400
+        ],
+        "guaranteedYears": 1
+      },
+      {
+        "type": "futureR1Pick",
+        "draftYear": 3,
+        "yearsOut": 1,
+        "round": 1,
+        "originalOwner": "team-2 (Ironvale Forge)",
+        "originalFranchiseRank": "2 of 30",
+        "protections": "unprotected"
+      },
+      {
+        "type": "futureR1Pick",
+        "draftYear": 4,
+        "yearsOut": 2,
+        "round": 1,
+        "originalOwner": "team-3 (Port Meridian Tides)",
+        "originalFranchiseRank": "3 of 30",
+        "protections": "unprotected"
+      },
+      {
+        "type": "futureR1Pick",
+        "draftYear": 5,
+        "yearsOut": 3,
+        "round": 1,
+        "originalOwner": "team-2 (Ironvale Forge)",
+        "originalFranchiseRank": "2 of 30",
+        "protections": "unprotected"
+      }
+    ],
+    "secondTeamSendsToFirstTeam": [
+      {
+        "type": "player",
+        "playerId": "player-9-1",
+        "position": "sf",
+        "age": 28,
+        "overallRating": 90,
+        "contractScheduleCu": [
+          4200,
+          4410
+        ],
+        "guaranteedYears": 2
+      }
+    ]
+  }
+}

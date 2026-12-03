@@ -1,0 +1,2168 @@
+{
+  "benchmarkVersion": "alpha-02b-t04b-v2",
+  "batchId": "jev-batch-01",
+  "caseIds": [
+    "A2",
+    "A3",
+    "A4",
+    "B1",
+    "B2",
+    "B3"
+  ],
+  "leagueRulesNote": "30-team two-round NBA-inspired league. Regular season has 82 rounds. Roster limits: offseason max 15 standard / 3 two-way (21 total); regular season min 14 / max 15 standard, max 3 two-way (18 total). Salary cap 41000 CU, minimum salary 400 CU, max salary 8000 CU. Cap/cash legality: payroll cannot rise above cap unless within grandfathered relief ceiling; projected end-of-season cash after debt must cover minimum roster reserve (400 CU * max(0, 14 - standardCount)). Future draft picks span a rolling 4-year horizon, unprotected only. Simplified Stepien Rule: neither club may hold zero first-round picks in any two consecutive drafts in the active 4-draft horizon (including currentYear R1 if current draft is not yet completed); previously acquired R1 picks count toward compliance.",
+  "unavailableInformationNote": [
+    "True player potential ceilings and developmental trajectory curves are hidden for signed roster players; only observable attributes (age, position, current overallRating, contract terms) and public rookie scouting grades/ranges (for uncompleted current-year drafts) exist.",
+    "Future draft classes (yearsOut >= 1) are not yet generated.",
+    "Player injury risk, chemistry, coaching scheme fit, and unstated owner directives are not modeled."
+  ],
+  "scenarios": [
+    {
+      "caseId": "A2",
+      "seasonYear": 2,
+      "careerPhase": "regularSeason",
+      "completedRegularSeasonRounds": 0,
+      "totalRegularSeasonRounds": 82,
+      "standingsBasis": "priorSeasonStandings",
+      "firstTeam": {
+        "teamId": "team-1",
+        "name": "Aurora Comets",
+        "abbreviation": "AUR",
+        "competitiveContext": {
+          "rankingBasis": "priorSeasonStandings",
+          "observableStandingsOrStrengthRank": 1,
+          "priorSeasonRank": 1,
+          "currentSeasonRecord": {
+            "rank": null,
+            "gamesPlayed": 0,
+            "wins": 0,
+            "losses": 0,
+            "pointDifferential": 0
+          },
+          "rosterStrengthSummary": {
+            "topPlayerOvr": 62,
+            "fifthPlayerOvr": 57,
+            "top5AvgOvr": 58.8,
+            "top8AvgOvr": 56.5
+          }
+        },
+        "rosterDepth": {
+          "standardCount": 15,
+          "twoWayCount": 0,
+          "standardPositionCounts": {
+            "pg": 7,
+            "sg": 3,
+            "sf": 1,
+            "pf": 2,
+            "c": 2
+          },
+          "twoWayPositionCounts": {
+            "pg": 0,
+            "sg": 0,
+            "sf": 0,
+            "pf": 0,
+            "c": 0
+          },
+          "top8Rotation": [
+            {
+              "position": "sg",
+              "age": 24,
+              "overallRating": 62
+            },
+            {
+              "position": "pg",
+              "age": 23,
+              "overallRating": 59
+            },
+            {
+              "position": "pf",
+              "age": 30,
+              "overallRating": 58
+            },
+            {
+              "position": "pg",
+              "age": 27,
+              "overallRating": 58
+            },
+            {
+              "position": "sg",
+              "age": 27,
+              "overallRating": 57
+            },
+            {
+              "position": "c",
+              "age": 23,
+              "overallRating": 56
+            },
+            {
+              "position": "pg",
+              "age": 21,
+              "overallRating": 52
+            },
+            {
+              "position": "pg",
+              "age": 22,
+              "overallRating": 50
+            }
+          ]
+        },
+        "financialCommitments": {
+          "salaryCapCu": 41000,
+          "currentCapPayrollCu": 15802,
+          "currentCapRoomCu": 25198,
+          "futureCommittedCapPayrollCu": {
+            "y+1 (3)": 1785,
+            "y+2 (4)": 0,
+            "y+3 (5)": 0
+          },
+          "capGrandfathered": false,
+          "cashCu": 32350,
+          "debtCu": 0,
+          "operatingBudgetCu": 21000,
+          "projectedEndOfSeasonNetCashCu": 60748
+        },
+        "draftInventory": {
+          "currentYearMaterializedPicks": [],
+          "firstRoundPicksOwnedYearsBefore": [
+            3,
+            3,
+            4,
+            4,
+            5,
+            6
+          ],
+          "futureRound1Picks": [
+            {
+              "draftYear": 3,
+              "yearsOut": 1,
+              "originalOwnerTeamId": "team-1",
+              "originalOwnerRank": 1
+            },
+            {
+              "draftYear": 3,
+              "yearsOut": 1,
+              "originalOwnerTeamId": "team-27",
+              "originalOwnerRank": 27
+            },
+            {
+              "draftYear": 4,
+              "yearsOut": 2,
+              "originalOwnerTeamId": "team-1",
+              "originalOwnerRank": 1
+            },
+            {
+              "draftYear": 4,
+              "yearsOut": 2,
+              "originalOwnerTeamId": "team-27",
+              "originalOwnerRank": 27
+            },
+            {
+              "draftYear": 5,
+              "yearsOut": 3,
+              "originalOwnerTeamId": "team-1",
+              "originalOwnerRank": 1
+            },
+            {
+              "draftYear": 6,
+              "yearsOut": 4,
+              "originalOwnerTeamId": "team-1",
+              "originalOwnerRank": 1
+            }
+          ],
+          "futureRound2Count": 3,
+          "futureRound2OwnedYears": [
+            3,
+            4,
+            6
+          ]
+        }
+      },
+      "secondTeam": {
+        "teamId": "team-26",
+        "name": "Blackwood Ravens",
+        "abbreviation": "BWR",
+        "competitiveContext": {
+          "rankingBasis": "priorSeasonStandings",
+          "observableStandingsOrStrengthRank": 26,
+          "priorSeasonRank": 26,
+          "currentSeasonRecord": {
+            "rank": null,
+            "gamesPlayed": 0,
+            "wins": 0,
+            "losses": 0,
+            "pointDifferential": 0
+          },
+          "rosterStrengthSummary": {
+            "topPlayerOvr": 82,
+            "fifthPlayerOvr": 71,
+            "top5AvgOvr": 74.6,
+            "top8AvgOvr": 70.8
+          }
+        },
+        "rosterDepth": {
+          "standardCount": 14,
+          "twoWayCount": 1,
+          "standardPositionCounts": {
+            "pg": 3,
+            "sg": 3,
+            "sf": 3,
+            "pf": 2,
+            "c": 3
+          },
+          "twoWayPositionCounts": {
+            "pg": 0,
+            "sg": 0,
+            "sf": 0,
+            "pf": 1,
+            "c": 0
+          },
+          "top8Rotation": [
+            {
+              "position": "sg",
+              "age": 27,
+              "overallRating": 82
+            },
+            {
+              "position": "sg",
+              "age": 22,
+              "overallRating": 75
+            },
+            {
+              "position": "sg",
+              "age": 28,
+              "overallRating": 74
+            },
+            {
+              "position": "pg",
+              "age": 26,
+              "overallRating": 71
+            },
+            {
+              "position": "pg",
+              "age": 24,
+              "overallRating": 71
+            },
+            {
+              "position": "c",
+              "age": 22,
+              "overallRating": 69
+            },
+            {
+              "position": "pf",
+              "age": 21,
+              "overallRating": 65
+            },
+            {
+              "position": "sf",
+              "age": 24,
+              "overallRating": 59
+            }
+          ]
+        },
+        "financialCommitments": {
+          "salaryCapCu": 41000,
+          "currentCapPayrollCu": 28915,
+          "currentCapRoomCu": 12085,
+          "futureCommittedCapPayrollCu": {
+            "y+1 (3)": 23303,
+            "y+2 (4)": 12047,
+            "y+3 (5)": 0
+          },
+          "capGrandfathered": false,
+          "cashCu": 30600,
+          "debtCu": 0,
+          "operatingBudgetCu": 21000,
+          "projectedEndOfSeasonNetCashCu": 45635
+        },
+        "draftInventory": {
+          "currentYearMaterializedPicks": [],
+          "firstRoundPicksOwnedYearsBefore": [
+            3,
+            4,
+            5,
+            6
+          ],
+          "futureRound1Picks": [
+            {
+              "draftYear": 3,
+              "yearsOut": 1,
+              "originalOwnerTeamId": "team-26",
+              "originalOwnerRank": 26
+            },
+            {
+              "draftYear": 4,
+              "yearsOut": 2,
+              "originalOwnerTeamId": "team-26",
+              "originalOwnerRank": 26
+            },
+            {
+              "draftYear": 5,
+              "yearsOut": 3,
+              "originalOwnerTeamId": "team-26",
+              "originalOwnerRank": 26
+            },
+            {
+              "draftYear": 6,
+              "yearsOut": 4,
+              "originalOwnerTeamId": "team-26",
+              "originalOwnerRank": 26
+            }
+          ],
+          "futureRound2Count": 4,
+          "futureRound2OwnedYears": [
+            3,
+            4,
+            5,
+            6
+          ]
+        }
+      },
+      "proposalSummary": {
+        "firstTeamSends": [
+          {
+            "kind": "player",
+            "playerId": "player-1-10",
+            "position": "sg",
+            "age": 24,
+            "overallRating": 62,
+            "remainingAnnualSalariesCu": [
+              400
+            ],
+            "contractDurationYears": 1,
+            "guaranteedYears": 1,
+            "truePotentialAndTrajectory": "UNAVAILABLE (hidden by simulation rules)"
+          },
+          {
+            "kind": "futureDraftPick",
+            "draftYear": 3,
+            "yearsOut": 1,
+            "round": 1,
+            "originalOwnerTeamId": "team-27",
+            "originalOwnerTeamName": "Ironshore Leviathans",
+            "originalOwnerRank": 27,
+            "protections": "unprotected"
+          },
+          {
+            "kind": "futureDraftPick",
+            "draftYear": 4,
+            "yearsOut": 2,
+            "round": 1,
+            "originalOwnerTeamId": "team-27",
+            "originalOwnerTeamName": "Ironshore Leviathans",
+            "originalOwnerRank": 27,
+            "protections": "unprotected"
+          }
+        ],
+        "secondTeamSends": [
+          {
+            "kind": "player",
+            "playerId": "player-26-10",
+            "position": "sg",
+            "age": 27,
+            "overallRating": 82,
+            "remainingAnnualSalariesCu": [
+              4200,
+              4410
+            ],
+            "contractDurationYears": 2,
+            "guaranteedYears": 2,
+            "truePotentialAndTrajectory": "UNAVAILABLE (hidden by simulation rules)"
+          }
+        ]
+      },
+      "unavailableInformation": [
+        "True player potential ceilings and development trajectories are hidden for signed roster players.",
+        "Future draft classes (yearsOut >= 1) are ungenerated; only projecting team rank/strength is observable.",
+        "Injury history, locker-room chemistry, coaching scheme fit, and multi-year owner tactical directives are not modeled."
+      ]
+    },
+    {
+      "caseId": "A3",
+      "seasonYear": 2,
+      "careerPhase": "regularSeason",
+      "completedRegularSeasonRounds": 0,
+      "totalRegularSeasonRounds": 82,
+      "standingsBasis": "priorSeasonStandings",
+      "firstTeam": {
+        "teamId": "team-1",
+        "name": "Aurora Comets",
+        "abbreviation": "AUR",
+        "competitiveContext": {
+          "rankingBasis": "priorSeasonStandings",
+          "observableStandingsOrStrengthRank": 1,
+          "priorSeasonRank": 1,
+          "currentSeasonRecord": {
+            "rank": null,
+            "gamesPlayed": 0,
+            "wins": 0,
+            "losses": 0,
+            "pointDifferential": 0
+          },
+          "rosterStrengthSummary": {
+            "topPlayerOvr": 62,
+            "fifthPlayerOvr": 57,
+            "top5AvgOvr": 58.8,
+            "top8AvgOvr": 56.5
+          }
+        },
+        "rosterDepth": {
+          "standardCount": 15,
+          "twoWayCount": 0,
+          "standardPositionCounts": {
+            "pg": 7,
+            "sg": 3,
+            "sf": 1,
+            "pf": 2,
+            "c": 2
+          },
+          "twoWayPositionCounts": {
+            "pg": 0,
+            "sg": 0,
+            "sf": 0,
+            "pf": 0,
+            "c": 0
+          },
+          "top8Rotation": [
+            {
+              "position": "sg",
+              "age": 26,
+              "overallRating": 62
+            },
+            {
+              "position": "pg",
+              "age": 23,
+              "overallRating": 59
+            },
+            {
+              "position": "pf",
+              "age": 30,
+              "overallRating": 58
+            },
+            {
+              "position": "pg",
+              "age": 27,
+              "overallRating": 58
+            },
+            {
+              "position": "sg",
+              "age": 27,
+              "overallRating": 57
+            },
+            {
+              "position": "c",
+              "age": 23,
+              "overallRating": 56
+            },
+            {
+              "position": "pg",
+              "age": 21,
+              "overallRating": 52
+            },
+            {
+              "position": "pg",
+              "age": 22,
+              "overallRating": 50
+            }
+          ]
+        },
+        "financialCommitments": {
+          "salaryCapCu": 41000,
+          "currentCapPayrollCu": 15802,
+          "currentCapRoomCu": 25198,
+          "futureCommittedCapPayrollCu": {
+            "y+1 (3)": 1785,
+            "y+2 (4)": 0,
+            "y+3 (5)": 0
+          },
+          "capGrandfathered": false,
+          "cashCu": 32350,
+          "debtCu": 0,
+          "operatingBudgetCu": 21000,
+          "projectedEndOfSeasonNetCashCu": 60748
+        },
+        "draftInventory": {
+          "currentYearMaterializedPicks": [],
+          "firstRoundPicksOwnedYearsBefore": [
+            3,
+            3,
+            4,
+            4,
+            5,
+            5,
+            6
+          ],
+          "futureRound1Picks": [
+            {
+              "draftYear": 3,
+              "yearsOut": 1,
+              "originalOwnerTeamId": "team-1",
+              "originalOwnerRank": 1
+            },
+            {
+              "draftYear": 3,
+              "yearsOut": 1,
+              "originalOwnerTeamId": "team-2",
+              "originalOwnerRank": 2
+            },
+            {
+              "draftYear": 4,
+              "yearsOut": 2,
+              "originalOwnerTeamId": "team-1",
+              "originalOwnerRank": 1
+            },
+            {
+              "draftYear": 4,
+              "yearsOut": 2,
+              "originalOwnerTeamId": "team-3",
+              "originalOwnerRank": 3
+            },
+            {
+              "draftYear": 5,
+              "yearsOut": 3,
+              "originalOwnerTeamId": "team-1",
+              "originalOwnerRank": 1
+            },
+            {
+              "draftYear": 5,
+              "yearsOut": 3,
+              "originalOwnerTeamId": "team-2",
+              "originalOwnerRank": 2
+            },
+            {
+              "draftYear": 6,
+              "yearsOut": 4,
+              "originalOwnerTeamId": "team-1",
+              "originalOwnerRank": 1
+            }
+          ],
+          "futureRound2Count": 2,
+          "futureRound2OwnedYears": [
+            3,
+            6
+          ]
+        }
+      },
+      "secondTeam": {
+        "teamId": "team-9",
+        "name": "Metro City Vipers",
+        "abbreviation": "MCV",
+        "competitiveContext": {
+          "rankingBasis": "priorSeasonStandings",
+          "observableStandingsOrStrengthRank": 9,
+          "priorSeasonRank": 9,
+          "currentSeasonRecord": {
+            "rank": null,
+            "gamesPlayed": 0,
+            "wins": 0,
+            "losses": 0,
+            "pointDifferential": 0
+          },
+          "rosterStrengthSummary": {
+            "topPlayerOvr": 90,
+            "fifthPlayerOvr": 65,
+            "top5AvgOvr": 75.8,
+            "top8AvgOvr": 70.5
+          }
+        },
+        "rosterDepth": {
+          "standardCount": 14,
+          "twoWayCount": 1,
+          "standardPositionCounts": {
+            "pg": 3,
+            "sg": 3,
+            "sf": 3,
+            "pf": 3,
+            "c": 2
+          },
+          "twoWayPositionCounts": {
+            "pg": 0,
+            "sg": 0,
+            "sf": 0,
+            "pf": 0,
+            "c": 1
+          },
+          "top8Rotation": [
+            {
+              "position": "sf",
+              "age": 28,
+              "overallRating": 90
+            },
+            {
+              "position": "sf",
+              "age": 29,
+              "overallRating": 81
+            },
+            {
+              "position": "pf",
+              "age": 26,
+              "overallRating": 78
+            },
+            {
+              "position": "sg",
+              "age": 26,
+              "overallRating": 65
+            },
+            {
+              "position": "c",
+              "age": 27,
+              "overallRating": 65
+            },
+            {
+              "position": "pf",
+              "age": 30,
+              "overallRating": 64
+            },
+            {
+              "position": "pg",
+              "age": 26,
+              "overallRating": 64
+            },
+            {
+              "position": "pf",
+              "age": 26,
+              "overallRating": 57
+            }
+          ]
+        },
+        "financialCommitments": {
+          "salaryCapCu": 41000,
+          "currentCapPayrollCu": 33963,
+          "currentCapRoomCu": 7037,
+          "futureCommittedCapPayrollCu": {
+            "y+1 (3)": 17138,
+            "y+2 (4)": 1719,
+            "y+3 (5)": 0
+          },
+          "capGrandfathered": false,
+          "cashCu": 22690,
+          "debtCu": 0,
+          "operatingBudgetCu": 24000,
+          "projectedEndOfSeasonNetCashCu": 37677
+        },
+        "draftInventory": {
+          "currentYearMaterializedPicks": [],
+          "firstRoundPicksOwnedYearsBefore": [
+            3,
+            4,
+            5,
+            6
+          ],
+          "futureRound1Picks": [
+            {
+              "draftYear": 3,
+              "yearsOut": 1,
+              "originalOwnerTeamId": "team-9",
+              "originalOwnerRank": 9
+            },
+            {
+              "draftYear": 4,
+              "yearsOut": 2,
+              "originalOwnerTeamId": "team-9",
+              "originalOwnerRank": 9
+            },
+            {
+              "draftYear": 5,
+              "yearsOut": 3,
+              "originalOwnerTeamId": "team-9",
+              "originalOwnerRank": 9
+            },
+            {
+              "draftYear": 6,
+              "yearsOut": 4,
+              "originalOwnerTeamId": "team-9",
+              "originalOwnerRank": 9
+            }
+          ],
+          "futureRound2Count": 4,
+          "futureRound2OwnedYears": [
+            3,
+            4,
+            5,
+            6
+          ]
+        }
+      },
+      "proposalSummary": {
+        "firstTeamSends": [
+          {
+            "kind": "player",
+            "playerId": "player-1-10",
+            "position": "sg",
+            "age": 26,
+            "overallRating": 62,
+            "remainingAnnualSalariesCu": [
+              400
+            ],
+            "contractDurationYears": 1,
+            "guaranteedYears": 1,
+            "truePotentialAndTrajectory": "UNAVAILABLE (hidden by simulation rules)"
+          },
+          {
+            "kind": "futureDraftPick",
+            "draftYear": 3,
+            "yearsOut": 1,
+            "round": 1,
+            "originalOwnerTeamId": "team-2",
+            "originalOwnerTeamName": "Ironvale Forge",
+            "originalOwnerRank": 2,
+            "protections": "unprotected"
+          },
+          {
+            "kind": "futureDraftPick",
+            "draftYear": 4,
+            "yearsOut": 2,
+            "round": 1,
+            "originalOwnerTeamId": "team-3",
+            "originalOwnerTeamName": "Port Meridian Tides",
+            "originalOwnerRank": 3,
+            "protections": "unprotected"
+          },
+          {
+            "kind": "futureDraftPick",
+            "draftYear": 5,
+            "yearsOut": 3,
+            "round": 1,
+            "originalOwnerTeamId": "team-2",
+            "originalOwnerTeamName": "Ironvale Forge",
+            "originalOwnerRank": 2,
+            "protections": "unprotected"
+          }
+        ],
+        "secondTeamSends": [
+          {
+            "kind": "player",
+            "playerId": "player-9-1",
+            "position": "sf",
+            "age": 28,
+            "overallRating": 90,
+            "remainingAnnualSalariesCu": [
+              4200,
+              4410
+            ],
+            "contractDurationYears": 2,
+            "guaranteedYears": 2,
+            "truePotentialAndTrajectory": "UNAVAILABLE (hidden by simulation rules)"
+          }
+        ]
+      },
+      "unavailableInformation": [
+        "True player potential ceilings and development trajectories are hidden for signed roster players.",
+        "Future draft classes (yearsOut >= 1) are ungenerated; only projecting team rank/strength is observable.",
+        "Injury history, locker-room chemistry, coaching scheme fit, and multi-year owner tactical directives are not modeled."
+      ]
+    },
+    {
+      "caseId": "A4",
+      "seasonYear": 2,
+      "careerPhase": "regularSeason",
+      "completedRegularSeasonRounds": 0,
+      "totalRegularSeasonRounds": 82,
+      "standingsBasis": "priorSeasonStandings",
+      "firstTeam": {
+        "teamId": "team-1",
+        "name": "Aurora Comets",
+        "abbreviation": "AUR",
+        "competitiveContext": {
+          "rankingBasis": "priorSeasonStandings",
+          "observableStandingsOrStrengthRank": 1,
+          "priorSeasonRank": 1,
+          "currentSeasonRecord": {
+            "rank": null,
+            "gamesPlayed": 0,
+            "wins": 0,
+            "losses": 0,
+            "pointDifferential": 0
+          },
+          "rosterStrengthSummary": {
+            "topPlayerOvr": 60,
+            "fifthPlayerOvr": 57,
+            "top5AvgOvr": 58.4,
+            "top8AvgOvr": 56.3
+          }
+        },
+        "rosterDepth": {
+          "standardCount": 15,
+          "twoWayCount": 0,
+          "standardPositionCounts": {
+            "pg": 7,
+            "sg": 3,
+            "sf": 1,
+            "pf": 2,
+            "c": 2
+          },
+          "twoWayPositionCounts": {
+            "pg": 0,
+            "sg": 0,
+            "sf": 0,
+            "pf": 0,
+            "c": 0
+          },
+          "top8Rotation": [
+            {
+              "position": "sg",
+              "age": 24,
+              "overallRating": 60
+            },
+            {
+              "position": "pg",
+              "age": 23,
+              "overallRating": 59
+            },
+            {
+              "position": "pf",
+              "age": 30,
+              "overallRating": 58
+            },
+            {
+              "position": "pg",
+              "age": 27,
+              "overallRating": 58
+            },
+            {
+              "position": "sg",
+              "age": 27,
+              "overallRating": 57
+            },
+            {
+              "position": "c",
+              "age": 23,
+              "overallRating": 56
+            },
+            {
+              "position": "pg",
+              "age": 21,
+              "overallRating": 52
+            },
+            {
+              "position": "pg",
+              "age": 22,
+              "overallRating": 50
+            }
+          ]
+        },
+        "financialCommitments": {
+          "salaryCapCu": 41000,
+          "currentCapPayrollCu": 15802,
+          "currentCapRoomCu": 25198,
+          "futureCommittedCapPayrollCu": {
+            "y+1 (3)": 1785,
+            "y+2 (4)": 0,
+            "y+3 (5)": 0
+          },
+          "capGrandfathered": false,
+          "cashCu": 32350,
+          "debtCu": 0,
+          "operatingBudgetCu": 21000,
+          "projectedEndOfSeasonNetCashCu": 60748
+        },
+        "draftInventory": {
+          "currentYearMaterializedPicks": [],
+          "firstRoundPicksOwnedYearsBefore": [
+            3,
+            3,
+            4,
+            5,
+            6
+          ],
+          "futureRound1Picks": [
+            {
+              "draftYear": 3,
+              "yearsOut": 1,
+              "originalOwnerTeamId": "team-1",
+              "originalOwnerRank": 1
+            },
+            {
+              "draftYear": 3,
+              "yearsOut": 1,
+              "originalOwnerTeamId": "team-27",
+              "originalOwnerRank": 27
+            },
+            {
+              "draftYear": 4,
+              "yearsOut": 2,
+              "originalOwnerTeamId": "team-1",
+              "originalOwnerRank": 1
+            },
+            {
+              "draftYear": 5,
+              "yearsOut": 3,
+              "originalOwnerTeamId": "team-1",
+              "originalOwnerRank": 1
+            },
+            {
+              "draftYear": 6,
+              "yearsOut": 4,
+              "originalOwnerTeamId": "team-1",
+              "originalOwnerRank": 1
+            }
+          ],
+          "futureRound2Count": 5,
+          "futureRound2OwnedYears": [
+            3,
+            3,
+            4,
+            4,
+            6
+          ]
+        }
+      },
+      "secondTeam": {
+        "teamId": "team-26",
+        "name": "Blackwood Ravens",
+        "abbreviation": "BWR",
+        "competitiveContext": {
+          "rankingBasis": "priorSeasonStandings",
+          "observableStandingsOrStrengthRank": 26,
+          "priorSeasonRank": 26,
+          "currentSeasonRecord": {
+            "rank": null,
+            "gamesPlayed": 0,
+            "wins": 0,
+            "losses": 0,
+            "pointDifferential": 0
+          },
+          "rosterStrengthSummary": {
+            "topPlayerOvr": 82,
+            "fifthPlayerOvr": 71,
+            "top5AvgOvr": 74.6,
+            "top8AvgOvr": 70.8
+          }
+        },
+        "rosterDepth": {
+          "standardCount": 14,
+          "twoWayCount": 1,
+          "standardPositionCounts": {
+            "pg": 3,
+            "sg": 3,
+            "sf": 3,
+            "pf": 2,
+            "c": 3
+          },
+          "twoWayPositionCounts": {
+            "pg": 0,
+            "sg": 0,
+            "sf": 0,
+            "pf": 1,
+            "c": 0
+          },
+          "top8Rotation": [
+            {
+              "position": "sg",
+              "age": 26,
+              "overallRating": 82
+            },
+            {
+              "position": "sg",
+              "age": 22,
+              "overallRating": 75
+            },
+            {
+              "position": "sg",
+              "age": 28,
+              "overallRating": 74
+            },
+            {
+              "position": "pg",
+              "age": 26,
+              "overallRating": 71
+            },
+            {
+              "position": "pg",
+              "age": 24,
+              "overallRating": 71
+            },
+            {
+              "position": "c",
+              "age": 22,
+              "overallRating": 69
+            },
+            {
+              "position": "pf",
+              "age": 21,
+              "overallRating": 65
+            },
+            {
+              "position": "sf",
+              "age": 24,
+              "overallRating": 59
+            }
+          ]
+        },
+        "financialCommitments": {
+          "salaryCapCu": 41000,
+          "currentCapPayrollCu": 28915,
+          "currentCapRoomCu": 12085,
+          "futureCommittedCapPayrollCu": {
+            "y+1 (3)": 23303,
+            "y+2 (4)": 12047,
+            "y+3 (5)": 0
+          },
+          "capGrandfathered": false,
+          "cashCu": 30600,
+          "debtCu": 0,
+          "operatingBudgetCu": 21000,
+          "projectedEndOfSeasonNetCashCu": 45635
+        },
+        "draftInventory": {
+          "currentYearMaterializedPicks": [],
+          "firstRoundPicksOwnedYearsBefore": [
+            3,
+            4,
+            5,
+            6
+          ],
+          "futureRound1Picks": [
+            {
+              "draftYear": 3,
+              "yearsOut": 1,
+              "originalOwnerTeamId": "team-26",
+              "originalOwnerRank": 26
+            },
+            {
+              "draftYear": 4,
+              "yearsOut": 2,
+              "originalOwnerTeamId": "team-26",
+              "originalOwnerRank": 26
+            },
+            {
+              "draftYear": 5,
+              "yearsOut": 3,
+              "originalOwnerTeamId": "team-26",
+              "originalOwnerRank": 26
+            },
+            {
+              "draftYear": 6,
+              "yearsOut": 4,
+              "originalOwnerTeamId": "team-26",
+              "originalOwnerRank": 26
+            }
+          ],
+          "futureRound2Count": 4,
+          "futureRound2OwnedYears": [
+            3,
+            4,
+            5,
+            6
+          ]
+        }
+      },
+      "proposalSummary": {
+        "firstTeamSends": [
+          {
+            "kind": "player",
+            "playerId": "player-1-10",
+            "position": "sg",
+            "age": 24,
+            "overallRating": 60,
+            "remainingAnnualSalariesCu": [
+              400
+            ],
+            "contractDurationYears": 1,
+            "guaranteedYears": 1,
+            "truePotentialAndTrajectory": "UNAVAILABLE (hidden by simulation rules)"
+          },
+          {
+            "kind": "futureDraftPick",
+            "draftYear": 3,
+            "yearsOut": 1,
+            "round": 1,
+            "originalOwnerTeamId": "team-27",
+            "originalOwnerTeamName": "Ironshore Leviathans",
+            "originalOwnerRank": 27,
+            "protections": "unprotected"
+          },
+          {
+            "kind": "futureDraftPick",
+            "draftYear": 3,
+            "yearsOut": 1,
+            "round": 2,
+            "originalOwnerTeamId": "team-27",
+            "originalOwnerTeamName": "Ironshore Leviathans",
+            "originalOwnerRank": 27,
+            "protections": "unprotected"
+          },
+          {
+            "kind": "futureDraftPick",
+            "draftYear": 4,
+            "yearsOut": 2,
+            "round": 2,
+            "originalOwnerTeamId": "team-27",
+            "originalOwnerTeamName": "Ironshore Leviathans",
+            "originalOwnerRank": 27,
+            "protections": "unprotected"
+          }
+        ],
+        "secondTeamSends": [
+          {
+            "kind": "player",
+            "playerId": "player-26-10",
+            "position": "sg",
+            "age": 26,
+            "overallRating": 82,
+            "remainingAnnualSalariesCu": [
+              4200,
+              4410
+            ],
+            "contractDurationYears": 2,
+            "guaranteedYears": 2,
+            "truePotentialAndTrajectory": "UNAVAILABLE (hidden by simulation rules)"
+          }
+        ]
+      },
+      "unavailableInformation": [
+        "True player potential ceilings and development trajectories are hidden for signed roster players.",
+        "Future draft classes (yearsOut >= 1) are ungenerated; only projecting team rank/strength is observable.",
+        "Injury history, locker-room chemistry, coaching scheme fit, and multi-year owner tactical directives are not modeled."
+      ]
+    },
+    {
+      "caseId": "B1",
+      "seasonYear": 2,
+      "careerPhase": "regularSeason",
+      "completedRegularSeasonRounds": 0,
+      "totalRegularSeasonRounds": 82,
+      "standingsBasis": "priorSeasonStandings",
+      "firstTeam": {
+        "teamId": "team-1",
+        "name": "Aurora Comets",
+        "abbreviation": "AUR",
+        "competitiveContext": {
+          "rankingBasis": "priorSeasonStandings",
+          "observableStandingsOrStrengthRank": 1,
+          "priorSeasonRank": 1,
+          "currentSeasonRecord": {
+            "rank": null,
+            "gamesPlayed": 0,
+            "wins": 0,
+            "losses": 0,
+            "pointDifferential": 0
+          },
+          "rosterStrengthSummary": {
+            "topPlayerOvr": 76,
+            "fifthPlayerOvr": 57,
+            "top5AvgOvr": 61.6,
+            "top8AvgOvr": 58.3
+          }
+        },
+        "rosterDepth": {
+          "standardCount": 15,
+          "twoWayCount": 0,
+          "standardPositionCounts": {
+            "pg": 7,
+            "sg": 3,
+            "sf": 1,
+            "pf": 2,
+            "c": 2
+          },
+          "twoWayPositionCounts": {
+            "pg": 0,
+            "sg": 0,
+            "sf": 0,
+            "pf": 0,
+            "c": 0
+          },
+          "top8Rotation": [
+            {
+              "position": "sg",
+              "age": 29,
+              "overallRating": 76
+            },
+            {
+              "position": "pg",
+              "age": 23,
+              "overallRating": 59
+            },
+            {
+              "position": "pf",
+              "age": 30,
+              "overallRating": 58
+            },
+            {
+              "position": "pg",
+              "age": 27,
+              "overallRating": 58
+            },
+            {
+              "position": "sg",
+              "age": 27,
+              "overallRating": 57
+            },
+            {
+              "position": "c",
+              "age": 23,
+              "overallRating": 56
+            },
+            {
+              "position": "pg",
+              "age": 21,
+              "overallRating": 52
+            },
+            {
+              "position": "pg",
+              "age": 22,
+              "overallRating": 50
+            }
+          ]
+        },
+        "financialCommitments": {
+          "salaryCapCu": 41000,
+          "currentCapPayrollCu": 18065,
+          "currentCapRoomCu": 22935,
+          "futureCommittedCapPayrollCu": {
+            "y+1 (3)": 4305,
+            "y+2 (4)": 2646,
+            "y+3 (5)": 0
+          },
+          "capGrandfathered": false,
+          "cashCu": 32350,
+          "debtCu": 0,
+          "operatingBudgetCu": 21000,
+          "projectedEndOfSeasonNetCashCu": 58485
+        },
+        "draftInventory": {
+          "currentYearMaterializedPicks": [],
+          "firstRoundPicksOwnedYearsBefore": [
+            3,
+            4,
+            4,
+            5,
+            6
+          ],
+          "futureRound1Picks": [
+            {
+              "draftYear": 3,
+              "yearsOut": 1,
+              "originalOwnerTeamId": "team-1",
+              "originalOwnerRank": 1
+            },
+            {
+              "draftYear": 4,
+              "yearsOut": 2,
+              "originalOwnerTeamId": "team-1",
+              "originalOwnerRank": 1
+            },
+            {
+              "draftYear": 4,
+              "yearsOut": 2,
+              "originalOwnerTeamId": "team-3",
+              "originalOwnerRank": 3
+            },
+            {
+              "draftYear": 5,
+              "yearsOut": 3,
+              "originalOwnerTeamId": "team-1",
+              "originalOwnerRank": 1
+            },
+            {
+              "draftYear": 6,
+              "yearsOut": 4,
+              "originalOwnerTeamId": "team-1",
+              "originalOwnerRank": 1
+            }
+          ],
+          "futureRound2Count": 3,
+          "futureRound2OwnedYears": [
+            3,
+            4,
+            6
+          ]
+        }
+      },
+      "secondTeam": {
+        "teamId": "team-2",
+        "name": "Ironvale Forge",
+        "abbreviation": "IRV",
+        "competitiveContext": {
+          "rankingBasis": "priorSeasonStandings",
+          "observableStandingsOrStrengthRank": 2,
+          "priorSeasonRank": 2,
+          "currentSeasonRecord": {
+            "rank": null,
+            "gamesPlayed": 0,
+            "wins": 0,
+            "losses": 0,
+            "pointDifferential": 0
+          },
+          "rosterStrengthSummary": {
+            "topPlayerOvr": 81,
+            "fifthPlayerOvr": 65,
+            "top5AvgOvr": 74.0,
+            "top8AvgOvr": 69.8
+          }
+        },
+        "rosterDepth": {
+          "standardCount": 14,
+          "twoWayCount": 1,
+          "standardPositionCounts": {
+            "pg": 3,
+            "sg": 3,
+            "sf": 3,
+            "pf": 2,
+            "c": 3
+          },
+          "twoWayPositionCounts": {
+            "pg": 0,
+            "sg": 0,
+            "sf": 0,
+            "pf": 1,
+            "c": 0
+          },
+          "top8Rotation": [
+            {
+              "position": "sf",
+              "age": 29,
+              "overallRating": 81
+            },
+            {
+              "position": "sf",
+              "age": 27,
+              "overallRating": 79
+            },
+            {
+              "position": "pf",
+              "age": 26,
+              "overallRating": 75
+            },
+            {
+              "position": "pg",
+              "age": 25,
+              "overallRating": 70
+            },
+            {
+              "position": "c",
+              "age": 21,
+              "overallRating": 65
+            },
+            {
+              "position": "c",
+              "age": 34,
+              "overallRating": 64
+            },
+            {
+              "position": "pg",
+              "age": 26,
+              "overallRating": 62
+            },
+            {
+              "position": "sg",
+              "age": 29,
+              "overallRating": 62
+            }
+          ]
+        },
+        "financialCommitments": {
+          "salaryCapCu": 41000,
+          "currentCapPayrollCu": 30695,
+          "currentCapRoomCu": 10305,
+          "futureCommittedCapPayrollCu": {
+            "y+1 (3)": 17386,
+            "y+2 (4)": 5402,
+            "y+3 (5)": 0
+          },
+          "capGrandfathered": false,
+          "cashCu": 21740,
+          "debtCu": 0,
+          "operatingBudgetCu": 24000,
+          "projectedEndOfSeasonNetCashCu": 39995
+        },
+        "draftInventory": {
+          "currentYearMaterializedPicks": [],
+          "firstRoundPicksOwnedYearsBefore": [
+            3,
+            4,
+            5,
+            6
+          ],
+          "futureRound1Picks": [
+            {
+              "draftYear": 3,
+              "yearsOut": 1,
+              "originalOwnerTeamId": "team-2",
+              "originalOwnerRank": 2
+            },
+            {
+              "draftYear": 4,
+              "yearsOut": 2,
+              "originalOwnerTeamId": "team-2",
+              "originalOwnerRank": 2
+            },
+            {
+              "draftYear": 5,
+              "yearsOut": 3,
+              "originalOwnerTeamId": "team-2",
+              "originalOwnerRank": 2
+            },
+            {
+              "draftYear": 6,
+              "yearsOut": 4,
+              "originalOwnerTeamId": "team-2",
+              "originalOwnerRank": 2
+            }
+          ],
+          "futureRound2Count": 4,
+          "futureRound2OwnedYears": [
+            3,
+            4,
+            5,
+            6
+          ]
+        }
+      },
+      "proposalSummary": {
+        "firstTeamSends": [
+          {
+            "kind": "player",
+            "playerId": "player-1-11",
+            "position": "sg",
+            "age": 29,
+            "overallRating": 76,
+            "remainingAnnualSalariesCu": [
+              2400,
+              2520,
+              2646
+            ],
+            "contractDurationYears": 3,
+            "guaranteedYears": 3,
+            "truePotentialAndTrajectory": "UNAVAILABLE (hidden by simulation rules)"
+          },
+          {
+            "kind": "futureDraftPick",
+            "draftYear": 3,
+            "yearsOut": 1,
+            "round": 1,
+            "originalOwnerTeamId": "team-1",
+            "originalOwnerTeamName": "Aurora Comets",
+            "originalOwnerRank": 1,
+            "protections": "unprotected"
+          },
+          {
+            "kind": "futureDraftPick",
+            "draftYear": 4,
+            "yearsOut": 2,
+            "round": 1,
+            "originalOwnerTeamId": "team-3",
+            "originalOwnerTeamName": "Port Meridian Tides",
+            "originalOwnerRank": 3,
+            "protections": "unprotected"
+          },
+          {
+            "kind": "futureDraftPick",
+            "draftYear": 5,
+            "yearsOut": 3,
+            "round": 1,
+            "originalOwnerTeamId": "team-1",
+            "originalOwnerTeamName": "Aurora Comets",
+            "originalOwnerRank": 1,
+            "protections": "unprotected"
+          }
+        ],
+        "secondTeamSends": [
+          {
+            "kind": "player",
+            "playerId": "player-2-1",
+            "position": "sf",
+            "age": 27,
+            "overallRating": 79,
+            "remainingAnnualSalariesCu": [
+              2400,
+              2520,
+              2646
+            ],
+            "contractDurationYears": 3,
+            "guaranteedYears": 3,
+            "truePotentialAndTrajectory": "UNAVAILABLE (hidden by simulation rules)"
+          }
+        ]
+      },
+      "unavailableInformation": [
+        "True player potential ceilings and development trajectories are hidden for signed roster players.",
+        "Future draft classes (yearsOut >= 1) are ungenerated; only projecting team rank/strength is observable.",
+        "Injury history, locker-room chemistry, coaching scheme fit, and multi-year owner tactical directives are not modeled."
+      ]
+    },
+    {
+      "caseId": "B2",
+      "seasonYear": 2,
+      "careerPhase": "regularSeason",
+      "completedRegularSeasonRounds": 0,
+      "totalRegularSeasonRounds": 82,
+      "standingsBasis": "priorSeasonStandings",
+      "firstTeam": {
+        "teamId": "team-1",
+        "name": "Aurora Comets",
+        "abbreviation": "AUR",
+        "competitiveContext": {
+          "rankingBasis": "priorSeasonStandings",
+          "observableStandingsOrStrengthRank": 1,
+          "priorSeasonRank": 1,
+          "currentSeasonRecord": {
+            "rank": null,
+            "gamesPlayed": 0,
+            "wins": 0,
+            "losses": 0,
+            "pointDifferential": 0
+          },
+          "rosterStrengthSummary": {
+            "topPlayerOvr": 89,
+            "fifthPlayerOvr": 66,
+            "top5AvgOvr": 70.6,
+            "top8AvgOvr": 68.9
+          }
+        },
+        "rosterDepth": {
+          "standardCount": 15,
+          "twoWayCount": 0,
+          "standardPositionCounts": {
+            "pg": 7,
+            "sg": 3,
+            "sf": 1,
+            "pf": 2,
+            "c": 2
+          },
+          "twoWayPositionCounts": {
+            "pg": 0,
+            "sg": 0,
+            "sf": 0,
+            "pf": 0,
+            "c": 0
+          },
+          "top8Rotation": [
+            {
+              "position": "pf",
+              "age": 26,
+              "overallRating": 89
+            },
+            {
+              "position": "sg",
+              "age": 24,
+              "overallRating": 66
+            },
+            {
+              "position": "sg",
+              "age": 26,
+              "overallRating": 66
+            },
+            {
+              "position": "c",
+              "age": 24,
+              "overallRating": 66
+            },
+            {
+              "position": "c",
+              "age": 23,
+              "overallRating": 66
+            },
+            {
+              "position": "pg",
+              "age": 27,
+              "overallRating": 66
+            },
+            {
+              "position": "sg",
+              "age": 27,
+              "overallRating": 66
+            },
+            {
+              "position": "pg",
+              "age": 26,
+              "overallRating": 66
+            }
+          ]
+        },
+        "financialCommitments": {
+          "salaryCapCu": 41000,
+          "currentCapPayrollCu": 17642,
+          "currentCapRoomCu": 23358,
+          "futureCommittedCapPayrollCu": {
+            "y+1 (3)": 5460,
+            "y+2 (4)": 3858,
+            "y+3 (5)": 0
+          },
+          "capGrandfathered": false,
+          "cashCu": 32350,
+          "debtCu": 0,
+          "operatingBudgetCu": 21000,
+          "projectedEndOfSeasonNetCashCu": 58908
+        },
+        "draftInventory": {
+          "currentYearMaterializedPicks": [],
+          "firstRoundPicksOwnedYearsBefore": [
+            3,
+            4,
+            5,
+            6
+          ],
+          "futureRound1Picks": [
+            {
+              "draftYear": 3,
+              "yearsOut": 1,
+              "originalOwnerTeamId": "team-1",
+              "originalOwnerRank": 1
+            },
+            {
+              "draftYear": 4,
+              "yearsOut": 2,
+              "originalOwnerTeamId": "team-1",
+              "originalOwnerRank": 1
+            },
+            {
+              "draftYear": 5,
+              "yearsOut": 3,
+              "originalOwnerTeamId": "team-1",
+              "originalOwnerRank": 1
+            },
+            {
+              "draftYear": 6,
+              "yearsOut": 4,
+              "originalOwnerTeamId": "team-1",
+              "originalOwnerRank": 1
+            }
+          ],
+          "futureRound2Count": 4,
+          "futureRound2OwnedYears": [
+            3,
+            4,
+            5,
+            6
+          ]
+        }
+      },
+      "secondTeam": {
+        "teamId": "team-2",
+        "name": "Ironvale Forge",
+        "abbreviation": "IRV",
+        "competitiveContext": {
+          "rankingBasis": "priorSeasonStandings",
+          "observableStandingsOrStrengthRank": 2,
+          "priorSeasonRank": 2,
+          "currentSeasonRecord": {
+            "rank": null,
+            "gamesPlayed": 0,
+            "wins": 0,
+            "losses": 0,
+            "pointDifferential": 0
+          },
+          "rosterStrengthSummary": {
+            "topPlayerOvr": 74,
+            "fifthPlayerOvr": 74,
+            "top5AvgOvr": 74.0,
+            "top8AvgOvr": 74.0
+          }
+        },
+        "rosterDepth": {
+          "standardCount": 14,
+          "twoWayCount": 1,
+          "standardPositionCounts": {
+            "pg": 3,
+            "sg": 3,
+            "sf": 3,
+            "pf": 2,
+            "c": 3
+          },
+          "twoWayPositionCounts": {
+            "pg": 0,
+            "sg": 0,
+            "sf": 0,
+            "pf": 1,
+            "c": 0
+          },
+          "top8Rotation": [
+            {
+              "position": "pf",
+              "age": 26,
+              "overallRating": 74
+            },
+            {
+              "position": "sf",
+              "age": 29,
+              "overallRating": 74
+            },
+            {
+              "position": "sf",
+              "age": 25,
+              "overallRating": 74
+            },
+            {
+              "position": "pg",
+              "age": 22,
+              "overallRating": 74
+            },
+            {
+              "position": "sg",
+              "age": 27,
+              "overallRating": 74
+            },
+            {
+              "position": "sf",
+              "age": 30,
+              "overallRating": 74
+            },
+            {
+              "position": "pg",
+              "age": 26,
+              "overallRating": 74
+            },
+            {
+              "position": "sg",
+              "age": 29,
+              "overallRating": 74
+            }
+          ]
+        },
+        "financialCommitments": {
+          "salaryCapCu": 41000,
+          "currentCapPayrollCu": 34525,
+          "currentCapRoomCu": 6475,
+          "futureCommittedCapPayrollCu": {
+            "y+1 (3)": 18541,
+            "y+2 (4)": 6614,
+            "y+3 (5)": 0
+          },
+          "capGrandfathered": false,
+          "cashCu": 21740,
+          "debtCu": 0,
+          "operatingBudgetCu": 24000,
+          "projectedEndOfSeasonNetCashCu": 36165
+        },
+        "draftInventory": {
+          "currentYearMaterializedPicks": [],
+          "firstRoundPicksOwnedYearsBefore": [
+            3,
+            4,
+            5,
+            6
+          ],
+          "futureRound1Picks": [
+            {
+              "draftYear": 3,
+              "yearsOut": 1,
+              "originalOwnerTeamId": "team-2",
+              "originalOwnerRank": 2
+            },
+            {
+              "draftYear": 4,
+              "yearsOut": 2,
+              "originalOwnerTeamId": "team-2",
+              "originalOwnerRank": 2
+            },
+            {
+              "draftYear": 5,
+              "yearsOut": 3,
+              "originalOwnerTeamId": "team-2",
+              "originalOwnerRank": 2
+            },
+            {
+              "draftYear": 6,
+              "yearsOut": 4,
+              "originalOwnerTeamId": "team-2",
+              "originalOwnerRank": 2
+            }
+          ],
+          "futureRound2Count": 4,
+          "futureRound2OwnedYears": [
+            3,
+            4,
+            5,
+            6
+          ]
+        }
+      },
+      "proposalSummary": {
+        "firstTeamSends": [
+          {
+            "kind": "player",
+            "playerId": "player-1-1",
+            "position": "pf",
+            "age": 26,
+            "overallRating": 89,
+            "remainingAnnualSalariesCu": [
+              3500,
+              3675,
+              3858
+            ],
+            "contractDurationYears": 3,
+            "guaranteedYears": 3,
+            "truePotentialAndTrajectory": "UNAVAILABLE (hidden by simulation rules)"
+          }
+        ],
+        "secondTeamSends": [
+          {
+            "kind": "player",
+            "playerId": "player-2-6",
+            "position": "pf",
+            "age": 30,
+            "overallRating": 72,
+            "remainingAnnualSalariesCu": [
+              3500,
+              3675,
+              3858
+            ],
+            "contractDurationYears": 3,
+            "guaranteedYears": 3,
+            "truePotentialAndTrajectory": "UNAVAILABLE (hidden by simulation rules)"
+          },
+          {
+            "kind": "futureDraftPick",
+            "draftYear": 3,
+            "yearsOut": 1,
+            "round": 1,
+            "originalOwnerTeamId": "team-2",
+            "originalOwnerTeamName": "Ironvale Forge",
+            "originalOwnerRank": 2,
+            "protections": "unprotected"
+          },
+          {
+            "kind": "futureDraftPick",
+            "draftYear": 5,
+            "yearsOut": 3,
+            "round": 1,
+            "originalOwnerTeamId": "team-2",
+            "originalOwnerTeamName": "Ironvale Forge",
+            "originalOwnerRank": 2,
+            "protections": "unprotected"
+          }
+        ]
+      },
+      "unavailableInformation": [
+        "True player potential ceilings and development trajectories are hidden for signed roster players.",
+        "Future draft classes (yearsOut >= 1) are ungenerated; only projecting team rank/strength is observable.",
+        "Injury history, locker-room chemistry, coaching scheme fit, and multi-year owner tactical directives are not modeled."
+      ]
+    },
+    {
+      "caseId": "B3",
+      "seasonYear": 2,
+      "careerPhase": "regularSeason",
+      "completedRegularSeasonRounds": 0,
+      "totalRegularSeasonRounds": 82,
+      "standingsBasis": "priorSeasonStandings",
+      "firstTeam": {
+        "teamId": "team-1",
+        "name": "Aurora Comets",
+        "abbreviation": "AUR",
+        "competitiveContext": {
+          "rankingBasis": "priorSeasonStandings",
+          "observableStandingsOrStrengthRank": 1,
+          "priorSeasonRank": 1,
+          "currentSeasonRecord": {
+            "rank": null,
+            "gamesPlayed": 0,
+            "wins": 0,
+            "losses": 0,
+            "pointDifferential": 0
+          },
+          "rosterStrengthSummary": {
+            "topPlayerOvr": 78,
+            "fifthPlayerOvr": 56,
+            "top5AvgOvr": 61.6,
+            "top8AvgOvr": 57.3
+          }
+        },
+        "rosterDepth": {
+          "standardCount": 15,
+          "twoWayCount": 0,
+          "standardPositionCounts": {
+            "pg": 7,
+            "sg": 3,
+            "sf": 1,
+            "pf": 2,
+            "c": 2
+          },
+          "twoWayPositionCounts": {
+            "pg": 0,
+            "sg": 0,
+            "sf": 0,
+            "pf": 0,
+            "c": 0
+          },
+          "top8Rotation": [
+            {
+              "position": "pf",
+              "age": 33,
+              "overallRating": 78
+            },
+            {
+              "position": "pg",
+              "age": 23,
+              "overallRating": 59
+            },
+            {
+              "position": "pg",
+              "age": 27,
+              "overallRating": 58
+            },
+            {
+              "position": "sg",
+              "age": 27,
+              "overallRating": 57
+            },
+            {
+              "position": "c",
+              "age": 23,
+              "overallRating": 56
+            },
+            {
+              "position": "pg",
+              "age": 21,
+              "overallRating": 52
+            },
+            {
+              "position": "pg",
+              "age": 22,
+              "overallRating": 50
+            },
+            {
+              "position": "sg",
+              "age": 24,
+              "overallRating": 48
+            }
+          ]
+        },
+        "financialCommitments": {
+          "salaryCapCu": 41000,
+          "currentCapPayrollCu": 15742,
+          "currentCapRoomCu": 25258,
+          "futureCommittedCapPayrollCu": {
+            "y+1 (3)": 1785,
+            "y+2 (4)": 0,
+            "y+3 (5)": 0
+          },
+          "capGrandfathered": false,
+          "cashCu": 32350,
+          "debtCu": 0,
+          "operatingBudgetCu": 21000,
+          "projectedEndOfSeasonNetCashCu": 60808
+        },
+        "draftInventory": {
+          "currentYearMaterializedPicks": [],
+          "firstRoundPicksOwnedYearsBefore": [
+            3,
+            4,
+            5,
+            6
+          ],
+          "futureRound1Picks": [
+            {
+              "draftYear": 3,
+              "yearsOut": 1,
+              "originalOwnerTeamId": "team-1",
+              "originalOwnerRank": 1
+            },
+            {
+              "draftYear": 4,
+              "yearsOut": 2,
+              "originalOwnerTeamId": "team-1",
+              "originalOwnerRank": 1
+            },
+            {
+              "draftYear": 5,
+              "yearsOut": 3,
+              "originalOwnerTeamId": "team-1",
+              "originalOwnerRank": 1
+            },
+            {
+              "draftYear": 6,
+              "yearsOut": 4,
+              "originalOwnerTeamId": "team-1",
+              "originalOwnerRank": 1
+            }
+          ],
+          "futureRound2Count": 4,
+          "futureRound2OwnedYears": [
+            3,
+            4,
+            5,
+            6
+          ]
+        }
+      },
+      "secondTeam": {
+        "teamId": "team-2",
+        "name": "Ironvale Forge",
+        "abbreviation": "IRV",
+        "competitiveContext": {
+          "rankingBasis": "priorSeasonStandings",
+          "observableStandingsOrStrengthRank": 2,
+          "priorSeasonRank": 2,
+          "currentSeasonRecord": {
+            "rank": null,
+            "gamesPlayed": 0,
+            "wins": 0,
+            "losses": 0,
+            "pointDifferential": 0
+          },
+          "rosterStrengthSummary": {
+            "topPlayerOvr": 81,
+            "fifthPlayerOvr": 70,
+            "top5AvgOvr": 74.8,
+            "top8AvgOvr": 70.6
+          }
+        },
+        "rosterDepth": {
+          "standardCount": 14,
+          "twoWayCount": 1,
+          "standardPositionCounts": {
+            "pg": 3,
+            "sg": 3,
+            "sf": 3,
+            "pf": 2,
+            "c": 3
+          },
+          "twoWayPositionCounts": {
+            "pg": 0,
+            "sg": 0,
+            "sf": 0,
+            "pf": 1,
+            "c": 0
+          },
+          "top8Rotation": [
+            {
+              "position": "sf",
+              "age": 29,
+              "overallRating": 81
+            },
+            {
+              "position": "sg",
+              "age": 28,
+              "overallRating": 76
+            },
+            {
+              "position": "pf",
+              "age": 26,
+              "overallRating": 75
+            },
+            {
+              "position": "sf",
+              "age": 25,
+              "overallRating": 72
+            },
+            {
+              "position": "pg",
+              "age": 25,
+              "overallRating": 70
+            },
+            {
+              "position": "c",
+              "age": 21,
+              "overallRating": 65
+            },
+            {
+              "position": "c",
+              "age": 34,
+              "overallRating": 64
+            },
+            {
+              "position": "pg",
+              "age": 26,
+              "overallRating": 62
+            }
+          ]
+        },
+        "financialCommitments": {
+          "salaryCapCu": 41000,
+          "currentCapPayrollCu": 32625,
+          "currentCapRoomCu": 8375,
+          "futureCommittedCapPayrollCu": {
+            "y+1 (3)": 16546,
+            "y+2 (4)": 2756,
+            "y+3 (5)": 0
+          },
+          "capGrandfathered": false,
+          "cashCu": 21740,
+          "debtCu": 0,
+          "operatingBudgetCu": 24000,
+          "projectedEndOfSeasonNetCashCu": 38065
+        },
+        "draftInventory": {
+          "currentYearMaterializedPicks": [],
+          "firstRoundPicksOwnedYearsBefore": [
+            3,
+            4,
+            5,
+            6
+          ],
+          "futureRound1Picks": [
+            {
+              "draftYear": 3,
+              "yearsOut": 1,
+              "originalOwnerTeamId": "team-2",
+              "originalOwnerRank": 2
+            },
+            {
+              "draftYear": 4,
+              "yearsOut": 2,
+              "originalOwnerTeamId": "team-2",
+              "originalOwnerRank": 2
+            },
+            {
+              "draftYear": 5,
+              "yearsOut": 3,
+              "originalOwnerTeamId": "team-2",
+              "originalOwnerRank": 2
+            },
+            {
+              "draftYear": 6,
+              "yearsOut": 4,
+              "originalOwnerTeamId": "team-2",
+              "originalOwnerRank": 2
+            }
+          ],
+          "futureRound2Count": 4,
+          "futureRound2OwnedYears": [
+            3,
+            4,
+            5,
+            6
+          ]
+        }
+      },
+      "proposalSummary": {
+        "firstTeamSends": [
+          {
+            "kind": "player",
+            "playerId": "player-1-1",
+            "position": "pf",
+            "age": 33,
+            "overallRating": 78,
+            "remainingAnnualSalariesCu": [
+              1600
+            ],
+            "contractDurationYears": 1,
+            "guaranteedYears": 1,
+            "truePotentialAndTrajectory": "UNAVAILABLE (hidden by simulation rules)"
+          }
+        ],
+        "secondTeamSends": [
+          {
+            "kind": "player",
+            "playerId": "player-2-11",
+            "position": "sg",
+            "age": 28,
+            "overallRating": 76,
+            "remainingAnnualSalariesCu": [
+              1600,
+              1680
+            ],
+            "contractDurationYears": 2,
+            "guaranteedYears": 2,
+            "truePotentialAndTrajectory": "UNAVAILABLE (hidden by simulation rules)"
+          },
+          {
+            "kind": "futureDraftPick",
+            "draftYear": 4,
+            "yearsOut": 2,
+            "round": 1,
+            "originalOwnerTeamId": "team-2",
+            "originalOwnerTeamName": "Ironvale Forge",
+            "originalOwnerRank": 2,
+            "protections": "unprotected"
+          }
+        ]
+      },
+      "unavailableInformation": [
+        "True player potential ceilings and development trajectories are hidden for signed roster players.",
+        "Future draft classes (yearsOut >= 1) are ungenerated; only projecting team rank/strength is observable.",
+        "Injury history, locker-room chemistry, coaching scheme fit, and multi-year owner tactical directives are not modeled."
+      ]
+    }
+  ]
+}

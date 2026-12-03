@@ -1,0 +1,161 @@
+{
+  "caseId": "D3",
+  "leagueContext": {
+    "format": "30-team NBA-style league; salary cap 41000 CU; minimum salary 400 CU; max salary 8000 CU; regular-season standard roster range 14..15.",
+    "seasonTiming": "Season Year 2, regular season (10 of 82 rounds played); current live standings and prior-season standings are both provided (1 = best, 30 = worst).",
+    "visibilityRule": "Player true potential ceilings and development trajectories are hidden; only current OVR, age, position, and remaining contract schedules are observable. Future draft classes (yearsOut >= 1) are ungenerated."
+  },
+  "firstTeam": {
+    "teamId": "team-1",
+    "name": "Aurora Comets",
+    "priorSeasonRank": 1,
+    "liveRegularSeasonStanding": {
+      "rank": 29,
+      "wins": 4,
+      "losses": 6,
+      "pointDifferential": -16
+    },
+    "rosterStrengthSummary": {
+      "topPlayerOvr": 72,
+      "fifthPlayerOvr": 57,
+      "top5AvgOvr": 60.8,
+      "top8AvgOvr": 57.8
+    },
+    "rosterDepth": {
+      "standardCount": 15,
+      "twoWayCount": 0,
+      "standardPositionCounts": {
+        "pg": 7,
+        "sg": 3,
+        "sf": 1,
+        "pf": 2,
+        "c": 2
+      },
+      "topFiveStartersBefore": [
+        "sg 24yo OVR 72",
+        "pg 23yo OVR 59",
+        "pf 30yo OVR 58",
+        "pg 27yo OVR 58",
+        "sg 27yo OVR 57"
+      ]
+    },
+    "finances": {
+      "currentCapPayrollCu": 16765,
+      "currentCapRoomCu": 24235,
+      "futureCommittedCapPayrollCu": {
+        "year3": 1785
+      },
+      "projectedEndOfSeasonNetCashCu": 59785,
+      "netTradePayrollChangeCu": {
+        "year2": 0,
+        "year3": 0
+      }
+    },
+    "draftAssetsBefore": {
+      "ownFutureR1Years": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "acquiredFutureR1s": [
+        "year 3 (y+1) unprotected from team-23 (original franchise rank 30/30)"
+      ],
+      "futureR2Count": 3
+    }
+  },
+  "secondTeam": {
+    "teamId": "team-17",
+    "name": "Granite Bay Guardians",
+    "priorSeasonRank": 17,
+    "liveRegularSeasonStanding": {
+      "rank": 9,
+      "wins": 5,
+      "losses": 5,
+      "pointDifferential": 0
+    },
+    "rosterStrengthSummary": {
+      "topPlayerOvr": 72,
+      "fifthPlayerOvr": 70,
+      "top5AvgOvr": 70.8,
+      "top8AvgOvr": 69.6
+    },
+    "rosterDepth": {
+      "standardCount": 14,
+      "twoWayCount": 0,
+      "standardPositionCounts": {
+        "pg": 3,
+        "sg": 3,
+        "sf": 2,
+        "pf": 3,
+        "c": 3
+      },
+      "topFiveStartersBefore": [
+        "sg 23yo OVR 72",
+        "sg 32yo OVR 72",
+        "c 22yo OVR 70",
+        "c 27yo OVR 70",
+        "sg 36yo OVR 70"
+      ]
+    },
+    "finances": {
+      "currentCapPayrollCu": 29892,
+      "currentCapRoomCu": 11108,
+      "futureCommittedCapPayrollCu": {
+        "year3": 3853
+      },
+      "projectedEndOfSeasonNetCashCu": 44048,
+      "netTradePayrollChangeCu": {
+        "year2": 0,
+        "year3": 0
+      }
+    },
+    "draftAssetsBefore": {
+      "ownFutureR1Years": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "acquiredFutureR1s": [],
+      "futureR2Count": 4
+    }
+  },
+  "tradeProposal": {
+    "firstTeamSendsToSecondTeam": [
+      {
+        "type": "player",
+        "playerId": "player-1-11",
+        "position": "sg",
+        "age": 24,
+        "overallRating": 72,
+        "contractScheduleCu": [
+          1100
+        ],
+        "guaranteedYears": 1
+      },
+      {
+        "type": "futureR1Pick",
+        "draftYear": 3,
+        "yearsOut": 1,
+        "round": 1,
+        "originalOwner": "team-23 (Oakhaven Sentinels)",
+        "originalFranchiseRank": "30 of 30",
+        "protections": "unprotected"
+      }
+    ],
+    "secondTeamSendsToFirstTeam": [
+      {
+        "type": "player",
+        "playerId": "player-17-2",
+        "position": "c",
+        "age": 27,
+        "overallRating": 70,
+        "contractScheduleCu": [
+          1100
+        ],
+        "guaranteedYears": 1
+      }
+    ]
+  }
+}

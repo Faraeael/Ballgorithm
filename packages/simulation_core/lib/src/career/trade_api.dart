@@ -1,10 +1,38 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+
+import '../draft/ai_rookie_signing_service.dart';
+import '../models/free_agent_acquisition.dart';
 import '../models/ids.dart';
+import 'career_phase.dart';
 import 'gm_career.dart';
 import 'trade_service.dart';
 import 'trade_valuation.dart';
+import 'trade_window.dart';
 
 /// Public-safe trade decision; never exposes a candidate career.
 enum TradeOfferStatus { illegal, legalRejected, legalAccepted }
+
+/// Machine-readable reason why [TradeOfferService.executeAccepted] rejected a quote.
+enum TradeQuoteRejectionReason {
+  unsupportedValuationVersion,
+  outdatedBalancingRevision,
+  forgedOrUnverifiedQuote,
+  quoteNotAccepted,
+  proposalMismatch,
+  franchiseMismatch,
+  careerMismatch,
+  staleStateFingerprint,
+  liveValidationRejected,
+}
+
+typedef TradeQuoteCareerContext = ({
+  String careerId,
+  int seasonYear,
+  CareerPhase phase,
+  int expectedTradeCount,
+});
 
 typedef TradePayrollYearPreview = ({
   int year,
@@ -47,38 +75,424 @@ final class TradeTeamPreview {
   final List<TradePayrollYearPreview> payrollByYear;
 }
 
+/// Ephemeral, read-only trade evaluation quote bound to a canonical proposal and
+/// authoritative pre-trade state fingerprint. Never serialized into career JSON.
 final class TradeOfferQuote {
   const TradeOfferQuote._(
     this.status,
     this.legalReason,
     this.valuation,
     this.teamPreviews,
+    this.valuationVersion,
+    this.balancingRevision,
+    this.proposalId,
+    this.initiatingFranchiseId,
+    this.counterpartyFranchiseId,
+    this.careerContext,
+    this.stateFingerprint,
     this._career,
     this._proposal,
+    this._authenticProductionQuote,
+  );
+
+  /// Test-only factory used to construct modified or unverified quotes so tests
+  /// can assert [TradeOfferService.executeAccepted] rejects tampered metadata.
+  factory TradeOfferQuote.forTesting({
+    required TradeOfferStatus status,
+    PlayerTradeRejection? legalReason,
+    TradeValuation? valuation,
+    Map<TeamId, TradeTeamPreview> teamPreviews = const {},
+    int valuationVersion = TradeValuationService.currentValuationVersion,
+    int balancingRevision = TradeValuationService.currentBalancingRevision,
+    required String proposalId,
+    required TeamId initiatingFranchiseId,
+    required TeamId counterpartyFranchiseId,
+    required TradeQuoteCareerContext careerContext,
+    required String stateFingerprint,
+    required GmCareer career,
+    required PlayerTradeProposal proposal,
+    bool authenticProductionQuote = false,
+  }) => TradeOfferQuote._(
+    status,
+    legalReason,
+    valuation,
+    teamPreviews,
+    valuationVersion,
+    balancingRevision,
+    proposalId,
+    initiatingFranchiseId,
+    counterpartyFranchiseId,
+    careerContext,
+    stateFingerprint,
+    career,
+    proposal,
+    authenticProductionQuote,
   );
 
   final TradeOfferStatus status;
   final PlayerTradeRejection? legalReason;
   final TradeValuation? valuation;
   final Map<TeamId, TradeTeamPreview> teamPreviews;
+  final int valuationVersion;
+  final int balancingRevision;
+  final String proposalId;
+  final TeamId initiatingFranchiseId;
+  final TeamId counterpartyFranchiseId;
+  final TradeQuoteCareerContext careerContext;
+  final String stateFingerprint;
   final GmCareer _career;
   final PlayerTradeProposal _proposal;
+  final bool _authenticProductionQuote;
 }
 
 final class TradeQuoteRejected implements Exception {
-  const TradeQuoteRejected(this.status, {this.reason});
+  const TradeQuoteRejected(
+    this.status, {
+    this.reason,
+    this.quoteRejectionReason,
+  });
   final TradeOfferStatus status;
   final Object? reason;
+  final TradeQuoteRejectionReason? quoteRejectionReason;
+
+  @override
+  String toString() =>
+      'TradeQuoteRejected(${status.name}'
+      '${quoteRejectionReason == null ? '' : ', quoteReason=${quoteRejectionReason!.name}'}'
+      '${reason == null ? '' : ', detail=$reason'})';
 }
 
-/// Evaluation is read-only. Execution accepts only an unchanged accepted quote.
+/// Evaluation is read-only. Execution accepts only an unchanged, freshly
+/// revalidated production quote.
 abstract final class TradeOfferService {
+  /// Returns the canonical counterparty team ID for [proposal] relative to
+  /// [career.userFranchiseId].
+  static TeamId counterpartyFor(
+    GmCareer career,
+    PlayerTradeProposal proposal,
+  ) => proposal.firstTeam == career.userFranchiseId
+      ? proposal.secondTeam
+      : proposal.firstTeam;
+
+  /// Canonical SHA-256 identity digest for [proposal].
+  static String canonicalProposalDigest(PlayerTradeProposal proposal) {
+    final payload = {
+      'careerId': proposal.careerId,
+      'seasonYear': proposal.seasonYear,
+      'expectedTradeCount': proposal.expectedTradeCount,
+      'firstTeam': proposal.firstTeam.value,
+      'secondTeam': proposal.secondTeam.value,
+      'fromFirst': [
+        for (final a in proposal.fromFirst)
+          {'p': a.playerId.value, 'c': a.contractId},
+      ],
+      'fromSecond': [
+        for (final a in proposal.fromSecond)
+          {'p': a.playerId.value, 'c': a.contractId},
+      ],
+      'picksFromFirst': [
+        for (final a in proposal.picksFromFirst)
+          {'y': a.draftYear, 'o': a.overallPick, 'e': a.expectedOwner.value},
+      ],
+      'picksFromSecond': [
+        for (final a in proposal.picksFromSecond)
+          {'y': a.draftYear, 'o': a.overallPick, 'e': a.expectedOwner.value},
+      ],
+      'rightsFromFirst': [
+        for (final a in proposal.rightsFromFirst)
+          {
+            'p': a.prospectId.value,
+            'y': a.draftYear,
+            'o': a.overallPick,
+            'e': a.expectedOwner.value,
+          },
+      ],
+      'rightsFromSecond': [
+        for (final a in proposal.rightsFromSecond)
+          {
+            'p': a.prospectId.value,
+            'y': a.draftYear,
+            'o': a.overallPick,
+            'e': a.expectedOwner.value,
+          },
+      ],
+      'futurePicksFromFirst': [
+        for (final a in proposal.futurePicksFromFirst)
+          {
+            'y': a.draftYear,
+            'r': a.round,
+            'o': a.originalOwner.value,
+            'e': a.expectedOwner.value,
+          },
+      ],
+      'futurePicksFromSecond': [
+        for (final a in proposal.futurePicksFromSecond)
+          {
+            'y': a.draftYear,
+            'r': a.round,
+            'o': a.originalOwner.value,
+            'e': a.expectedOwner.value,
+          },
+      ],
+    };
+    return sha256.convert(utf8.encode(jsonEncode(payload))).toString();
+  }
+
+  /// Deterministic SHA-256 fingerprint covering every material dependency for
+  /// structural legality, valuation v2, competitive ranking, and execution.
+  static String stateFingerprint(
+    GmCareer career,
+    PlayerTradeProposal proposal, {
+    bool commandInProgress = false,
+    bool recoveryRequired = false,
+  }) {
+    final window = CareerTradeWindowPolicy.evaluate(
+      career,
+      commandInProgress: commandInProgress,
+      recoveryRequired: recoveryRequired,
+    );
+    final currentYearKeys = <String>{};
+    for (final record in career.tradeHistory) {
+      if (record.seasonYear != career.currentYear) continue;
+      for (final asset in record.assets) {
+        currentYearKeys.add(asset.canonicalKey);
+        if (asset.logicalPickId != null) {
+          currentYearKeys.add(asset.logicalPickId!);
+        }
+      }
+    }
+    final sortedTradedKeys = currentYearTradedKeys(currentYearKeys);
+    final signedRookies = career.rookieSigningLedger.contracts.keys.toList()
+      ..sort();
+    final pendingAiRights =
+        const RookieAiSigningService()
+            .pendingRights(career)
+            .map((r) => r.prospectId.value)
+            .toList()
+          ..sort();
+    final emergencyOffers =
+        (career.emergencySettlement?.offers ?? const [])
+            .map((o) => '${o.teamId.value}:${o.playerId.value}')
+            .toList()
+          ..sort();
+    final hardshipPlayerIds = [
+      for (final acq in career.freeAgentPool.acquisitions.entries.values)
+        if (acq.origin == AcquisitionOrigin.hardship) acq.playerId.value,
+    ]..sort();
+
+    final relevantRightIds = <String>{
+      for (final r in proposal.rightsFromFirst) r.prospectId.value,
+      for (final r in proposal.rightsFromSecond) r.prospectId.value,
+    };
+    for (final entry in career.draftExecutionState.draftRights.entries) {
+      if (entry.value.owningTeamId == proposal.firstTeam ||
+          entry.value.owningTeamId == proposal.secondTeam) {
+        relevantRightIds.add(entry.key);
+      }
+    }
+    for (final entry in career.careerDraftRights.entries) {
+      if (entry.value.owningTeamId == proposal.firstTeam ||
+          entry.value.owningTeamId == proposal.secondTeam) {
+        relevantRightIds.add(entry.key);
+      }
+    }
+    final sortedRightIds = relevantRightIds.toList()..sort();
+
+    final teamsById = {for (final t in career.league.teams) t.id: t};
+    Map<String, Object?>? teamSnapshot(TeamId teamId) {
+      final team = teamsById[teamId];
+      if (team == null) return null;
+      final contracts =
+          career.finances.contracts.values
+              .where((c) => c.teamId == teamId)
+              .toList()
+            ..sort((a, b) => a.id.compareTo(b.id));
+      final schedules = [
+        for (final c in contracts) career.finances.scheduleFor(c.id),
+      ];
+      final liabilities = [
+        for (final l in career.finances.guaranteedLiabilities.values)
+          if (l.teamId == teamId)
+            '${l.id}:${l.playerId.value}:${l.retirementYear}:${[for (final e in l.salariesByYear.entries) '${e.key}=${e.value}'].join(',')}',
+      ]..sort();
+      return {
+        'teamId': teamId.value,
+        'standardPlayers': [
+          for (final p in team.roster.standardPlayers)
+            '${p.id.value}:${p.position.name}:${p.attributes.overallRating}:age=${career.careerProfiles.forPlayer(p.id)?.age ?? -1}',
+        ],
+        'twoWayPlayers': [
+          for (final p in team.roster.twoWayPlayers)
+            '${p.id.value}:${p.position.name}:${p.attributes.overallRating}:age=${career.careerProfiles.forPlayer(p.id)?.age ?? -1}',
+        ],
+        'contracts': [
+          for (var i = 0; i < contracts.length; i++)
+            {
+              'id': contracts[i].id,
+              'p': contracts[i].playerId.value,
+              'cat': contracts[i].category.name,
+              'sy': contracts[i].startYear,
+              'dur': contracts[i].durationYears,
+              'src': contracts[i].source.name,
+              'rc': contracts[i].rookieContractId,
+              'sal': schedules[i]?.annualSalaries,
+              'guar': schedules[i]?.guaranteedYears,
+              'signed': schedules[i]?.signedYear,
+            },
+        ],
+        'debt': career.finances.debtFor(teamId),
+        'liabilities': liabilities,
+        'payrolls': [
+          for (var y = career.currentYear; y <= career.currentYear + 4; y++)
+            {
+              'y': y,
+              'cap': career.finances.capPayrollFor(teamId, y),
+              'cash': career.finances.cashPayrollFor(teamId, y),
+              'proj': career.finances.projectedEndOfSeasonCash(teamId, y),
+              'gl': career.finances.guaranteedLiabilityCashFor(teamId, y),
+            },
+        ],
+      };
+    }
+
+    final sortedLeagueTeams = career.league.teams.toList()
+      ..sort((a, b) => a.id.value.compareTo(b.id.value));
+    final rankSnapshot = TradeValuationService.projectTeamRanks(career);
+    final strategies = {
+      for (final tid in [proposal.firstTeam, proposal.secondTeam])
+        if (teamsById.containsKey(tid))
+          tid.value: TradeValuationService.strategyV2ForTeam(career, tid).name,
+    };
+
+    final payload = {
+      'valuationVersion': TradeValuationService.currentValuationVersion,
+      'balancingRevision': TradeValuationService.currentBalancingRevision,
+      'proposalId': canonicalProposalDigest(proposal),
+      'career': {
+        'id': career.id,
+        'schemaVersion': career.schemaVersion,
+        'currentYear': career.currentYear,
+        'phase': career.phase.name,
+        'userFranchiseId': career.userFranchiseId.value,
+        'tradeHistoryCount': career.tradeHistory.length,
+        'currentYearTradedKeys': sortedTradedKeys,
+        'window': {
+          'isOpen': window.isOpen,
+          'reason': window.reason?.name,
+          'completedRounds': window.completedRounds,
+          'roundsRemaining': window.roundsRemaining,
+        },
+        'draftStatus': career.draftExecutionState.status.name,
+        'draftSelections': career.draftExecutionState.selections.length,
+        'signedRookies': signedRookies,
+        'pendingAiRights': pendingAiRights,
+        'freeAgentMarketStatus': career.freeAgentMarket.status.name,
+        'clearanceStatus': career.offseasonClearance.status.name,
+        'hardshipStatus': career.hardshipSettlement.status.name,
+        'emergencyOffers': emergencyOffers,
+        'hardshipPlayers': hardshipPlayerIds,
+        'userRotation': career.userRotation.toJson(),
+      },
+      'draftAndFuturePicks': {
+        'futureDraftYears': career.futureDraftPicks.draftYears,
+        'futurePicks': [
+          for (final p in career.futureDraftPicks.picks)
+            '${p.draftYear}:r${p.round}:${p.originalOwnerTeamId.value}->${p.currentOwnerTeamId.value}',
+        ],
+        'draftOrderPicks': [
+          for (final p in career.draftOrder.picks)
+            '${p.overallPick}:r${p.round}:${p.originalOwnerTeamId.value}->${p.currentOwnerTeamId.value}',
+        ],
+        'relevantDraftRights': [
+          for (final id in sortedRightIds)
+            () {
+              final dr =
+                  career.draftExecutionState.draftRights[id] ??
+                  career.careerDraftRights[id];
+              final current = career.draftClass.byId(PlayerId(id));
+              final carried = career.carriedUnsignedProspects[id];
+              return {
+                'id': id,
+                'owner': dr?.owningTeamId.value,
+                'year': dr?.seasonYear,
+                'pick': dr?.overallPick,
+                'grade':
+                    current?.estimatedPotentialGrade ??
+                    carried?.estimatedPotentialGrade,
+                'age': current?.age ?? carried?.age,
+              };
+            }(),
+        ],
+      },
+      'transactingTeams': [
+        teamSnapshot(proposal.firstTeam),
+        teamSnapshot(proposal.secondTeam),
+      ],
+      'leagueCompetitiveContext': {
+        'priorStandings': career.seasonHistory.isEmpty
+            ? null
+            : [
+                for (final s
+                    in (career.seasonHistory.last.regularSeasonStandings
+                        .toList()
+                      ..sort((a, b) => a.rank.compareTo(b.rank))))
+                  '${s.teamId.value}:${s.rank}',
+              ],
+        'liveCompletedRounds': career.regularSeasonState?.completedRounds,
+        'liveStandings': career.regularSeasonState == null
+            ? null
+            : [
+                for (final row in career.regularSeasonState!.standings.ranked)
+                  '${row.teamId.value}:${row.wins}-${row.losses}:${row.pointDifferential}:${row.pointsFor}',
+              ],
+        'teamRostersPublicStrength': [
+          for (final t in sortedLeagueTeams)
+            {
+              'id': t.id.value,
+              'std': [
+                for (final p in t.roster.standardPlayers)
+                  '${p.id.value}:${p.position.name}:${p.attributes.overallRating}',
+              ],
+              'tw': [
+                for (final p in t.roster.twoWayPlayers)
+                  '${p.id.value}:${p.attributes.overallRating}',
+              ],
+            },
+        ],
+        'projectedRankSource': rankSnapshot.source.name,
+        'projectedRanks': [
+          for (final t in sortedLeagueTeams)
+            '${t.id.value}:${rankSnapshot.ranks[t.id.value]}',
+        ],
+        'strategies': strategies,
+      },
+    };
+    return sha256.convert(utf8.encode(jsonEncode(payload))).toString();
+  }
+
+  static List<String> currentYearTradedKeys(Set<String> keys) =>
+      keys.toList()..sort();
+
   static TradeOfferQuote evaluate(
     GmCareer career,
     PlayerTradeProposal proposal, {
     bool commandInProgress = false,
     bool recoveryRequired = false,
   }) {
+    final proposalId = canonicalProposalDigest(proposal);
+    final fingerprint = stateFingerprint(
+      career,
+      proposal,
+      commandInProgress: commandInProgress,
+      recoveryRequired: recoveryRequired,
+    );
+    final counterparty = counterpartyFor(career, proposal);
+    final context = (
+      careerId: career.id,
+      seasonYear: career.currentYear,
+      phase: career.phase,
+      expectedTradeCount: career.tradeHistory.length,
+    );
     try {
       final candidate = PlayerTradeService.buildCandidate(
         career,
@@ -98,8 +512,16 @@ abstract final class TradeOfferService {
         null,
         valuation,
         _previews(career, candidate, proposal),
+        TradeValuationService.currentValuationVersion,
+        TradeValuationService.currentBalancingRevision,
+        proposalId,
+        career.userFranchiseId,
+        counterparty,
+        context,
+        fingerprint,
         career,
         proposal,
+        true,
       );
     } on PlayerTradeRejected catch (error) {
       return TradeOfferQuote._(
@@ -107,8 +529,16 @@ abstract final class TradeOfferService {
         error.reason,
         null,
         const {},
+        TradeValuationService.currentValuationVersion,
+        TradeValuationService.currentBalancingRevision,
+        proposalId,
+        career.userFranchiseId,
+        counterparty,
+        context,
+        fingerprint,
         career,
         proposal,
+        true,
       );
     }
   }
@@ -194,20 +624,100 @@ abstract final class TradeOfferService {
   static GmCareer executeAccepted(
     GmCareer current,
     PlayerTradeProposal proposal,
-    TradeOfferQuote quote,
-  ) {
-    if (!identical(current, quote._career) ||
-        !identical(proposal, quote._proposal) ||
-        quote.status != TradeOfferStatus.legalAccepted) {
-      throw TradeQuoteRejected(quote.status);
-    }
-    final live = evaluate(current, proposal);
-    if (live.status != TradeOfferStatus.legalAccepted) {
-      throw TradeQuoteRejected(
-        live.status,
-        reason: live.legalReason ?? live.valuation?.reason,
+    TradeOfferQuote quote, {
+    bool commandInProgress = false,
+    bool recoveryRequired = false,
+  }) {
+    Never reject(
+      TradeOfferStatus status,
+      TradeQuoteRejectionReason quoteReason, [
+      Object? detail,
+    ]) => throw TradeQuoteRejected(
+      status,
+      reason: detail ?? quoteReason,
+      quoteRejectionReason: quoteReason,
+    );
+
+    if (quote.valuationVersion !=
+        TradeValuationService.currentValuationVersion) {
+      reject(
+        quote.status,
+        TradeQuoteRejectionReason.unsupportedValuationVersion,
       );
     }
-    return PlayerTradeService.buildCandidate(current, proposal);
+    if (quote.balancingRevision !=
+        TradeValuationService.currentBalancingRevision) {
+      reject(quote.status, TradeQuoteRejectionReason.outdatedBalancingRevision);
+    }
+    if (!quote._authenticProductionQuote) {
+      reject(quote.status, TradeQuoteRejectionReason.forgedOrUnverifiedQuote);
+    }
+    final quotedValuation = quote.valuation;
+    if (quote.status != TradeOfferStatus.legalAccepted ||
+        quotedValuation == null ||
+        !quotedValuation.accepted ||
+        quotedValuation.valuationVersion !=
+            TradeValuationService.currentValuationVersion ||
+        quotedValuation.balancingRevision !=
+            TradeValuationService.currentBalancingRevision) {
+      reject(quote.status, TradeQuoteRejectionReason.quoteNotAccepted);
+    }
+    final proposalDigest = canonicalProposalDigest(proposal);
+    if (quote.proposalId != proposalDigest ||
+        !identical(proposal, quote._proposal)) {
+      reject(quote.status, TradeQuoteRejectionReason.proposalMismatch);
+    }
+    final expectedCounterparty = counterpartyFor(current, proposal);
+    if ((proposal.firstTeam != current.userFranchiseId &&
+            proposal.secondTeam != current.userFranchiseId) ||
+        proposal.firstTeam == proposal.secondTeam ||
+        quote.initiatingFranchiseId != current.userFranchiseId ||
+        quote.counterpartyFranchiseId != expectedCounterparty) {
+      reject(quote.status, TradeQuoteRejectionReason.franchiseMismatch);
+    }
+    if (quote.careerContext.careerId != current.id) {
+      reject(quote.status, TradeQuoteRejectionReason.careerMismatch);
+    }
+    final currentFingerprint = stateFingerprint(
+      current,
+      proposal,
+      commandInProgress: commandInProgress,
+      recoveryRequired: recoveryRequired,
+    );
+    if (quote.stateFingerprint != currentFingerprint) {
+      reject(quote.status, TradeQuoteRejectionReason.staleStateFingerprint);
+    }
+    if (quote.careerContext.seasonYear != current.currentYear ||
+        quote.careerContext.phase != current.phase ||
+        quote.careerContext.expectedTradeCount != current.tradeHistory.length ||
+        !identical(current, quote._career)) {
+      reject(quote.status, TradeQuoteRejectionReason.careerMismatch);
+    }
+
+    final live = evaluate(
+      current,
+      proposal,
+      commandInProgress: commandInProgress,
+      recoveryRequired: recoveryRequired,
+    );
+    if (live.status != TradeOfferStatus.legalAccepted ||
+        live.stateFingerprint != quote.stateFingerprint ||
+        live.proposalId != quote.proposalId ||
+        live.valuationVersion !=
+            TradeValuationService.currentValuationVersion ||
+        live.balancingRevision !=
+            TradeValuationService.currentBalancingRevision) {
+      reject(
+        live.status,
+        TradeQuoteRejectionReason.liveValidationRejected,
+        live.legalReason ?? live.valuation?.reason,
+      );
+    }
+    return PlayerTradeService.buildCandidate(
+      current,
+      proposal,
+      commandInProgress: commandInProgress,
+      recoveryRequired: recoveryRequired,
+    );
   }
 }

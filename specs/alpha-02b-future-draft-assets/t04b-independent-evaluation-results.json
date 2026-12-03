@@ -1,0 +1,171 @@
+{
+  "evidenceVersion": "alpha-02b-t04b-03b-v1",
+  "model": "jev-latest",
+  "collectionMethod": "Manual TypeSafe AI Playground screenshot-derived observations (single-scenario standalone JSON pairs; structural legality and exploitability questions excluded)",
+  "notes": [
+    "All top-choice verdicts, winning probabilities, and reported confidence values are preserved verbatim from owner-reported Playground screenshots.",
+    "Full raw Playground response JSON exports and omitted minor-option probabilities were not provided and are not interpolated.",
+    "Actual Playground credit billing charges were not reported and remain unavailable.",
+    "JEV confidence values reflect internal distribution concentration rather than empirically calibrated accuracy measurements."
+  ],
+  "summary": {
+    "structurallyLegalScenariosEvaluated": 8,
+    "bilateralAcceptanceJudgments": 16,
+    "fairnessJudgments": 8,
+    "totalSubjectiveJudgments": 24,
+    "averageReportedConfidenceAll24Pct": 46.58,
+    "averageReportedConfidenceNew7ScenariosPct": 45.14,
+    "excludedDeterministicControls": [
+      {
+        "caseId": "F1",
+        "reason": "Structurally illegal Stepien violation; remains deterministic engine legality control and excluded from subjective calibration metrics."
+      }
+    ]
+  },
+  "scenarios": [
+    {
+      "caseId": "A1",
+      "firstTeamAcceptance": {
+        "verdict": "ACCEPT",
+        "probabilityPct": 73,
+        "confidencePct": 64
+      },
+      "secondTeamAcceptance": {
+        "verdict": "REJECT",
+        "probabilityPct": 60,
+        "confidencePct": 47
+      },
+      "overallFairness": {
+        "verdict": "LOPSIDED_FIRST_TEAM_WIN",
+        "probabilityPct": 66,
+        "confidencePct": 59
+      }
+    },
+    {
+      "caseId": "A3",
+      "firstTeamAcceptance": {
+        "verdict": "ACCEPT",
+        "probabilityPct": 69,
+        "confidencePct": 59
+      },
+      "secondTeamAcceptance": {
+        "verdict": "REJECT",
+        "probabilityPct": 67,
+        "confidencePct": 56
+      },
+      "overallFairness": {
+        "verdict": "LOPSIDED_FIRST_TEAM_WIN",
+        "probabilityPct": 72,
+        "confidencePct": 66
+      }
+    },
+    {
+      "caseId": "B3",
+      "firstTeamAcceptance": {
+        "verdict": "ACCEPT",
+        "probabilityPct": 60,
+        "confidencePct": 47
+      },
+      "secondTeamAcceptance": {
+        "verdict": "REJECT",
+        "probabilityPct": 46,
+        "confidencePct": 28
+      },
+      "overallFairness": {
+        "verdict": "SLIGHT_FIRST_TEAM_EDGE",
+        "probabilityPct": 31,
+        "confidencePct": 17
+      }
+    },
+    {
+      "caseId": "C2",
+      "firstTeamAcceptance": {
+        "verdict": "REJECT",
+        "probabilityPct": 81,
+        "confidencePct": 75
+      },
+      "secondTeamAcceptance": {
+        "verdict": "REJECT",
+        "probabilityPct": 59,
+        "confidencePct": 45
+      },
+      "overallFairness": {
+        "verdict": "LOPSIDED_SECOND_TEAM_WIN",
+        "probabilityPct": 47,
+        "confidencePct": 36
+      }
+    },
+    {
+      "caseId": "D3",
+      "firstTeamAcceptance": {
+        "verdict": "REJECT",
+        "probabilityPct": 66,
+        "confidencePct": 55
+      },
+      "secondTeamAcceptance": {
+        "verdict": "REJECT",
+        "probabilityPct": 69,
+        "confidencePct": 59
+      },
+      "overallFairness": {
+        "verdict": "LOPSIDED_SECOND_TEAM_WIN",
+        "probabilityPct": 31,
+        "confidencePct": 17
+      }
+    },
+    {
+      "caseId": "E1",
+      "firstTeamAcceptance": {
+        "verdict": "ACCEPT",
+        "probabilityPct": 59,
+        "confidencePct": 45
+      },
+      "secondTeamAcceptance": {
+        "verdict": "REJECT",
+        "probabilityPct": 63,
+        "confidencePct": 51
+      },
+      "overallFairness": {
+        "verdict": "LOPSIDED_FIRST_TEAM_WIN",
+        "probabilityPct": 53,
+        "confidencePct": 44
+      }
+    },
+    {
+      "caseId": "E4",
+      "firstTeamAcceptance": {
+        "verdict": "REJECT",
+        "probabilityPct": 56,
+        "confidencePct": 41
+      },
+      "secondTeamAcceptance": {
+        "verdict": "ACCEPT",
+        "probabilityPct": 49,
+        "confidencePct": 32
+      },
+      "overallFairness": {
+        "verdict": "LOPSIDED_FIRST_TEAM_WIN",
+        "probabilityPct": 40,
+        "confidencePct": 28
+      }
+    },
+    {
+      "caseId": "F4",
+      "firstTeamAcceptance": {
+        "verdict": "ACCEPT",
+        "probabilityPct": 63,
+        "confidencePct": 51
+      },
+      "secondTeamAcceptance": {
+        "verdict": "REJECT",
+        "probabilityPct": 71,
+        "confidencePct": 61
+      },
+      "overallFairness": {
+        "verdict": "LOPSIDED_SECOND_TEAM_WIN",
+        "probabilityPct": 46,
+        "confidencePct": 35
+      }
+    }
+  ]
+}

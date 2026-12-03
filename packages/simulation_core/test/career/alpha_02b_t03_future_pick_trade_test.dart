@@ -1011,7 +1011,7 @@ void main() {
 
   group('ALPHA-02B-T03 valuation gate & trade-window integration', () {
     test(
-      'gates TradeValuationService and TradeOfferService against 0-value future picks while preserving structural checks and M012 trades',
+      'evaluates future-pick proposals via active TradeValuation v2 while preserving legacy v1 gate and structural checks',
       () {
         final validFutureProposal = PlayerTradeProposal(
           careerId: y1PreDraft.id,
@@ -1040,16 +1040,27 @@ void main() {
           y1PreDraft,
           validFutureProposal,
         );
+        final v2Eval = TradeValuationService.evaluate(
+          y1PreDraft,
+          validFutureProposal,
+          candidate,
+        );
+        expect(v2Eval.valuationVersion, 2);
+        expect(v2Eval.balancingRevision, 2);
+        final v2Quote = TradeOfferService.evaluate(
+          y1PreDraft,
+          validFutureProposal,
+        );
+        expect(v2Quote.status, isNot(TradeOfferStatus.illegal));
+        expect(v2Quote.valuationVersion, 2);
+        expect(v2Quote.balancingRevision, 2);
+        expect(v2Quote.valuation?.score, v2Eval.score);
         expect(
-          () => TradeValuationService.evaluate(
+          () => TradeValuationService.evaluateLegacyV1(
             y1PreDraft,
             validFutureProposal,
             candidate,
           ),
-          throwsUnsupportedError,
-        );
-        expect(
-          () => TradeOfferService.evaluate(y1PreDraft, validFutureProposal),
           throwsUnsupportedError,
         );
 

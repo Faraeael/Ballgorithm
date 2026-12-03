@@ -1,0 +1,158 @@
+{
+  "caseId": "C2",
+  "leagueContext": {
+    "format": "30-team NBA-style league; salary cap 41000 CU; minimum salary 400 CU; max salary 8000 CU; regular-season standard roster range 14..15.",
+    "seasonTiming": "Season Year 2, regular season (0 of 82 rounds played); prior-season standings rank all clubs 1 (best) to 30 (worst).",
+    "visibilityRule": "Player true potential ceilings and development trajectories are hidden; only current OVR, age, position, and remaining contract schedules are observable. Future draft classes (yearsOut >= 1) are ungenerated."
+  },
+  "firstTeam": {
+    "teamId": "team-1",
+    "name": "Aurora Comets",
+    "priorSeasonRank": 1,
+    "rosterStrengthSummary": {
+      "topPlayerOvr": 69,
+      "fifthPlayerOvr": 69,
+      "top5AvgOvr": 69.0,
+      "top8AvgOvr": 69.0
+    },
+    "rosterDepth": {
+      "standardCount": 15,
+      "twoWayCount": 0,
+      "standardPositionCounts": {
+        "pg": 7,
+        "sg": 3,
+        "sf": 1,
+        "pf": 2,
+        "c": 2
+      },
+      "topFiveStartersBefore": [
+        "pf 30yo OVR 69",
+        "sg 24yo OVR 69",
+        "sg 25yo OVR 69",
+        "c 24yo OVR 69",
+        "c 23yo OVR 69"
+      ]
+    },
+    "finances": {
+      "currentCapPayrollCu": 16865,
+      "currentCapRoomCu": 24135,
+      "futureCommittedCapPayrollCu": {
+        "year3": 1785
+      },
+      "projectedEndOfSeasonNetCashCu": 59685,
+      "netTradePayrollChangeCu": {
+        "year2": 0,
+        "year3": 0
+      }
+    },
+    "draftAssetsBefore": {
+      "ownFutureR1Years": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "acquiredFutureR1s": [
+        "year 3 (y+1) unprotected from team-2 (original franchise rank 2/30)"
+      ],
+      "futureR2Count": 3
+    }
+  },
+  "secondTeam": {
+    "teamId": "team-9",
+    "name": "Metro City Vipers",
+    "priorSeasonRank": 9,
+    "rosterStrengthSummary": {
+      "topPlayerOvr": 69,
+      "fifthPlayerOvr": 69,
+      "top5AvgOvr": 69.0,
+      "top8AvgOvr": 69.0
+    },
+    "rosterDepth": {
+      "standardCount": 14,
+      "twoWayCount": 1,
+      "standardPositionCounts": {
+        "pg": 3,
+        "sg": 3,
+        "sf": 3,
+        "pf": 3,
+        "c": 2
+      },
+      "topFiveStartersBefore": [
+        "pf 26yo OVR 69",
+        "sf 29yo OVR 69",
+        "sf 28yo OVR 69",
+        "pg 30yo OVR 69",
+        "c 26yo OVR 69"
+      ]
+    },
+    "finances": {
+      "currentCapPayrollCu": 31698,
+      "currentCapRoomCu": 9302,
+      "futureCommittedCapPayrollCu": {
+        "year3": 12728
+      },
+      "projectedEndOfSeasonNetCashCu": 39942,
+      "netTradePayrollChangeCu": {
+        "year2": 0,
+        "year3": 0
+      }
+    },
+    "draftAssetsBefore": {
+      "ownFutureR1Years": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "acquiredFutureR1s": [],
+      "futureR2Count": 4
+    }
+  },
+  "tradeProposal": {
+    "firstTeamSendsToSecondTeam": [
+      {
+        "type": "player",
+        "playerId": "player-1-11",
+        "position": "sg",
+        "age": 25,
+        "overallRating": 69,
+        "contractScheduleCu": [
+          1200
+        ],
+        "guaranteedYears": 1
+      },
+      {
+        "type": "futureR1Pick",
+        "draftYear": 3,
+        "yearsOut": 1,
+        "round": 1,
+        "originalOwner": "team-2 (Ironvale Forge)",
+        "originalFranchiseRank": "2 of 30",
+        "protections": "unprotected"
+      }
+    ],
+    "secondTeamSendsToFirstTeam": [
+      {
+        "type": "player",
+        "playerId": "player-9-4",
+        "position": "sg",
+        "age": 25,
+        "overallRating": 69,
+        "contractScheduleCu": [
+          1200
+        ],
+        "guaranteedYears": 1
+      },
+      {
+        "type": "futureR1Pick",
+        "draftYear": 3,
+        "yearsOut": 1,
+        "round": 1,
+        "originalOwner": "team-9 (Metro City Vipers)",
+        "originalFranchiseRank": "9 of 30",
+        "protections": "unprotected"
+      }
+    ]
+  }
+}

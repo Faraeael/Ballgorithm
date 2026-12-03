@@ -1,0 +1,145 @@
+{
+  "caseId": "A1",
+  "leagueContext": {
+    "format": "30-team NBA-style league; salary cap 41000 CU; minimum salary 400 CU; max salary 8000 CU; regular-season standard roster range 14..15.",
+    "seasonTiming": "Season Year 2, regular season (0 of 82 rounds played); prior-season standings rank all clubs 1 (best) to 30 (worst).",
+    "visibilityRule": "Player true potential ceilings and development trajectories are hidden; only current OVR, age, position, and remaining contract schedules are observable. Future draft classes (yearsOut >= 1) are ungenerated."
+  },
+  "firstTeam": {
+    "teamId": "team-1",
+    "name": "Aurora Comets",
+    "priorSeasonRank": 1,
+    "rosterStrengthSummary": {
+      "topPlayerOvr": 62,
+      "fifthPlayerOvr": 57,
+      "top5AvgOvr": 58.8,
+      "top8AvgOvr": 56.5
+    },
+    "rosterDepth": {
+      "standardCount": 15,
+      "twoWayCount": 0,
+      "standardPositionCounts": {
+        "pg": 7,
+        "sg": 3,
+        "sf": 1,
+        "pf": 2,
+        "c": 2
+      },
+      "topFiveStartersBefore": [
+        "sg 25yo OVR 62",
+        "pg 23yo OVR 59",
+        "pf 30yo OVR 58",
+        "pg 27yo OVR 58",
+        "sg 27yo OVR 57"
+      ]
+    },
+    "finances": {
+      "currentCapPayrollCu": 15802,
+      "currentCapRoomCu": 25198,
+      "futureCommittedCapPayrollCu": {
+        "year3": 1785,
+        "year4": 0
+      },
+      "projectedEndOfSeasonNetCashCu": 60748,
+      "netTradePayrollChangeCu": {
+        "year2": 3800,
+        "year3": 4410
+      }
+    },
+    "draftAssetsBefore": {
+      "ownFutureR1Years": [3, 4, 5, 6],
+      "acquiredFutureR1s": [
+        "year 3 (y+1) unprotected from team-2 (original franchise rank 2/30)",
+        "year 5 (y+3) unprotected from team-2 (original franchise rank 2/30)"
+      ],
+      "futureR2Count": 3
+    }
+  },
+  "secondTeam": {
+    "teamId": "team-26",
+    "name": "Blackwood Ravens",
+    "priorSeasonRank": 26,
+    "rosterStrengthSummary": {
+      "topPlayerOvr": 82,
+      "fifthPlayerOvr": 71,
+      "top5AvgOvr": 74.6,
+      "top8AvgOvr": 70.8
+    },
+    "rosterDepth": {
+      "standardCount": 14,
+      "twoWayCount": 1,
+      "standardPositionCounts": {
+        "pg": 3,
+        "sg": 3,
+        "sf": 3,
+        "pf": 2,
+        "c": 3
+      },
+      "topFiveStartersBefore": [
+        "sg 27yo OVR 82",
+        "sg 22yo OVR 75",
+        "sg 28yo OVR 74",
+        "pg 26yo OVR 71",
+        "pg 24yo OVR 71"
+      ]
+    },
+    "finances": {
+      "currentCapPayrollCu": 28915,
+      "currentCapRoomCu": 12085,
+      "futureCommittedCapPayrollCu": {
+        "year3": 23303,
+        "year4": 12047
+      },
+      "projectedEndOfSeasonNetCashCu": 45635,
+      "netTradePayrollChangeCu": {
+        "year2": -3800,
+        "year3": -4410
+      }
+    },
+    "draftAssetsBefore": {
+      "ownFutureR1Years": [3, 4, 5, 6],
+      "acquiredFutureR1s": [],
+      "futureR2Count": 4
+    }
+  },
+  "tradeProposal": {
+    "firstTeamSendsToSecondTeam": [
+      {
+        "type": "player",
+        "playerId": "player-1-10",
+        "position": "sg",
+        "age": 25,
+        "overallRating": 62,
+        "contractScheduleCu": [400],
+        "guaranteedYears": 1
+      },
+      {
+        "type": "futureR1Pick",
+        "draftYear": 3,
+        "yearsOut": 1,
+        "originalOwner": "team-2 (Ironvale Forge)",
+        "originalFranchiseRank": "2 of 30",
+        "protections": "unprotected"
+      },
+      {
+        "type": "futureR1Pick",
+        "draftYear": 5,
+        "yearsOut": 3,
+        "originalOwner": "team-2 (Ironvale Forge)",
+        "originalFranchiseRank": "2 of 30",
+        "protections": "unprotected"
+      }
+    ],
+    "secondTeamSendsToFirstTeam": [
+      {
+        "type": "player",
+        "playerId": "player-26-10",
+        "position": "sg",
+        "age": 27,
+        "overallRating": 82,
+        "contractScheduleCu": [4200, 4410],
+        "guaranteedYears": 2
+      }
+    ]
+  }
+}

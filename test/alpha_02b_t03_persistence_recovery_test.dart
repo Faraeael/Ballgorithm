@@ -258,7 +258,7 @@ void main() {
   });
 
   test(
-    'gates controller future-pick quotes pending T04, persists mixed transactions atomically, and recovers cleanly from write failure',
+    'evaluates controller future-pick quotes via active v2, persists mixed transactions atomically, and recovers cleanly from write failure',
     () async {
       final storage = _FaultInjectingStorage(directoryPath: tempDir.path);
       final controller = GmCareerController(storage: storage);
@@ -311,7 +311,7 @@ void main() {
       expect(illegalQuote.legalReason, PlayerTradeRejection.stepienRule);
       expect(storage.writesAttempted, writesBefore);
 
-      // Valid future-pick trade fails explicitly in valuation pending TradeValuation v2 (T04).
+      // Valid future-pick trade evaluates cleanly under active TradeValuation v2 (rev 2).
       final legalFuture = PlayerTradeProposal(
         careerId: initial.id,
         seasonYear: 1,
@@ -335,10 +335,11 @@ void main() {
           ),
         ],
       );
-      expect(
-        () => controller.evaluateTrade(legalFuture),
-        throwsUnsupportedError,
-      );
+      final legalFutureQuote = controller.evaluateTrade(legalFuture);
+      expect(legalFutureQuote.status, isNot(TradeOfferStatus.illegal));
+      expect(legalFutureQuote.valuationVersion, 2);
+      expect(legalFutureQuote.balancingRevision, 2);
+      expect(storage.writesAttempted, writesBefore);
 
       // Pure mixed player+future-pick candidate constructed cleanly; test storage failure & retry.
       final userP = initial.userTeam.roster.standardPlayers.first;

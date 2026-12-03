@@ -1,0 +1,148 @@
+{
+  "caseId": "B3",
+  "leagueContext": {
+    "format": "30-team NBA-style league; salary cap 41000 CU; minimum salary 400 CU; max salary 8000 CU; regular-season standard roster range 14..15.",
+    "seasonTiming": "Season Year 2, regular season (0 of 82 rounds played); prior-season standings rank all clubs 1 (best) to 30 (worst).",
+    "visibilityRule": "Player true potential ceilings and development trajectories are hidden; only current OVR, age, position, and remaining contract schedules are observable. Future draft classes (yearsOut >= 1) are ungenerated."
+  },
+  "firstTeam": {
+    "teamId": "team-1",
+    "name": "Aurora Comets",
+    "priorSeasonRank": 1,
+    "rosterStrengthSummary": {
+      "topPlayerOvr": 78,
+      "fifthPlayerOvr": 56,
+      "top5AvgOvr": 61.6,
+      "top8AvgOvr": 57.3
+    },
+    "rosterDepth": {
+      "standardCount": 15,
+      "twoWayCount": 0,
+      "standardPositionCounts": {
+        "pg": 7,
+        "sg": 3,
+        "sf": 1,
+        "pf": 2,
+        "c": 2
+      },
+      "topFiveStartersBefore": [
+        "pf 33yo OVR 78",
+        "pg 23yo OVR 59",
+        "pg 27yo OVR 58",
+        "sg 27yo OVR 57",
+        "c 23yo OVR 56"
+      ]
+    },
+    "finances": {
+      "currentCapPayrollCu": 15742,
+      "currentCapRoomCu": 25258,
+      "futureCommittedCapPayrollCu": {
+        "year3": 1785
+      },
+      "projectedEndOfSeasonNetCashCu": 60808,
+      "netTradePayrollChangeCu": {
+        "year2": 0,
+        "year3": 1680
+      }
+    },
+    "draftAssetsBefore": {
+      "ownFutureR1Years": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "acquiredFutureR1s": [],
+      "futureR2Count": 4
+    }
+  },
+  "secondTeam": {
+    "teamId": "team-2",
+    "name": "Ironvale Forge",
+    "priorSeasonRank": 2,
+    "rosterStrengthSummary": {
+      "topPlayerOvr": 81,
+      "fifthPlayerOvr": 70,
+      "top5AvgOvr": 74.8,
+      "top8AvgOvr": 70.6
+    },
+    "rosterDepth": {
+      "standardCount": 14,
+      "twoWayCount": 1,
+      "standardPositionCounts": {
+        "pg": 3,
+        "sg": 3,
+        "sf": 3,
+        "pf": 2,
+        "c": 3
+      },
+      "topFiveStartersBefore": [
+        "sf 29yo OVR 81",
+        "sg 28yo OVR 76",
+        "pf 26yo OVR 75",
+        "sf 25yo OVR 72",
+        "pg 25yo OVR 70"
+      ]
+    },
+    "finances": {
+      "currentCapPayrollCu": 32625,
+      "currentCapRoomCu": 8375,
+      "futureCommittedCapPayrollCu": {
+        "year3": 16546
+      },
+      "projectedEndOfSeasonNetCashCu": 38065,
+      "netTradePayrollChangeCu": {
+        "year2": 0,
+        "year3": -1680
+      }
+    },
+    "draftAssetsBefore": {
+      "ownFutureR1Years": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "acquiredFutureR1s": [],
+      "futureR2Count": 4
+    }
+  },
+  "tradeProposal": {
+    "firstTeamSendsToSecondTeam": [
+      {
+        "type": "player",
+        "playerId": "player-1-1",
+        "position": "pf",
+        "age": 33,
+        "overallRating": 78,
+        "contractScheduleCu": [
+          1600
+        ],
+        "guaranteedYears": 1
+      }
+    ],
+    "secondTeamSendsToFirstTeam": [
+      {
+        "type": "player",
+        "playerId": "player-2-11",
+        "position": "sg",
+        "age": 28,
+        "overallRating": 76,
+        "contractScheduleCu": [
+          1600,
+          1680
+        ],
+        "guaranteedYears": 2
+      },
+      {
+        "type": "futureR1Pick",
+        "draftYear": 4,
+        "yearsOut": 2,
+        "round": 1,
+        "originalOwner": "team-2 (Ironvale Forge)",
+        "originalFranchiseRank": "2 of 30",
+        "protections": "unprotected"
+      }
+    ]
+  }
+}

@@ -1,0 +1,183 @@
+{
+  "caseId": "E1",
+  "leagueContext": {
+    "format": "30-team NBA-style league; salary cap 41000 CU; minimum salary 400 CU; max salary 8000 CU; regular-season standard roster range 14..15.",
+    "seasonTiming": "Season Year 2, regular season (0 of 82 rounds played); prior-season standings rank all clubs 1 (best) to 30 (worst).",
+    "visibilityRule": "Player true potential ceilings and development trajectories are hidden; only current OVR, age, position, and remaining contract schedules are observable. Future draft classes (yearsOut >= 1) are ungenerated."
+  },
+  "firstTeam": {
+    "teamId": "team-1",
+    "name": "Aurora Comets",
+    "priorSeasonRank": 1,
+    "rosterStrengthSummary": {
+      "topPlayerOvr": 66,
+      "fifthPlayerOvr": 57,
+      "top5AvgOvr": 59.6,
+      "top8AvgOvr": 57.0
+    },
+    "rosterDepth": {
+      "standardCount": 15,
+      "twoWayCount": 0,
+      "standardPositionCounts": {
+        "pg": 7,
+        "sg": 3,
+        "sf": 1,
+        "pf": 2,
+        "c": 2
+      },
+      "topFiveStartersBefore": [
+        "sg 26yo OVR 66",
+        "pg 23yo OVR 59",
+        "pf 30yo OVR 58",
+        "pg 27yo OVR 58",
+        "sg 27yo OVR 57"
+      ]
+    },
+    "finances": {
+      "currentCapPayrollCu": 16665,
+      "currentCapRoomCu": 24335,
+      "futureCommittedCapPayrollCu": {
+        "year3": 1785
+      },
+      "projectedEndOfSeasonNetCashCu": 59885,
+      "netTradePayrollChangeCu": {
+        "year2": 0,
+        "year3": 0
+      }
+    },
+    "draftAssetsBefore": {
+      "ownFutureR1Years": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "acquiredFutureR1s": [],
+      "futureR2Count": 6
+    }
+  },
+  "secondTeam": {
+    "teamId": "team-17",
+    "name": "Granite Bay Guardians",
+    "priorSeasonRank": 17,
+    "rosterStrengthSummary": {
+      "topPlayerOvr": 72,
+      "fifthPlayerOvr": 70,
+      "top5AvgOvr": 71.2,
+      "top8AvgOvr": 69.9
+    },
+    "rosterDepth": {
+      "standardCount": 14,
+      "twoWayCount": 0,
+      "standardPositionCounts": {
+        "pg": 3,
+        "sg": 3,
+        "sf": 2,
+        "pf": 3,
+        "c": 3
+      },
+      "topFiveStartersBefore": [
+        "sg 23yo OVR 72",
+        "c 24yo OVR 72",
+        "sg 32yo OVR 72",
+        "c 22yo OVR 70",
+        "sg 36yo OVR 70"
+      ]
+    },
+    "finances": {
+      "currentCapPayrollCu": 29792,
+      "currentCapRoomCu": 11208,
+      "futureCommittedCapPayrollCu": {
+        "year3": 3853
+      },
+      "projectedEndOfSeasonNetCashCu": 44148,
+      "netTradePayrollChangeCu": {
+        "year2": 0,
+        "year3": 0
+      }
+    },
+    "draftAssetsBefore": {
+      "ownFutureR1Years": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "acquiredFutureR1s": [],
+      "futureR2Count": 4
+    }
+  },
+  "tradeProposal": {
+    "firstTeamSendsToSecondTeam": [
+      {
+        "type": "player",
+        "playerId": "player-1-11",
+        "position": "sg",
+        "age": 26,
+        "overallRating": 66,
+        "contractScheduleCu": [
+          1000
+        ],
+        "guaranteedYears": 1
+      },
+      {
+        "type": "futureR2Pick",
+        "draftYear": 3,
+        "yearsOut": 1,
+        "round": 2,
+        "originalOwner": "team-26 (Blackwood Ravens)",
+        "originalFranchiseRank": "26 of 30",
+        "protections": "unprotected"
+      },
+      {
+        "type": "futureR2Pick",
+        "draftYear": 3,
+        "yearsOut": 1,
+        "round": 2,
+        "originalOwner": "team-27 (Ironshore Leviathans)",
+        "originalFranchiseRank": "27 of 30",
+        "protections": "unprotected"
+      },
+      {
+        "type": "futureR2Pick",
+        "draftYear": 4,
+        "yearsOut": 2,
+        "round": 2,
+        "originalOwner": "team-27 (Ironshore Leviathans)",
+        "originalFranchiseRank": "27 of 30",
+        "protections": "unprotected"
+      },
+      {
+        "type": "futureR2Pick",
+        "draftYear": 5,
+        "yearsOut": 3,
+        "round": 2,
+        "originalOwner": "team-21 (Wildwood Raptors)",
+        "originalFranchiseRank": "21 of 30",
+        "protections": "unprotected"
+      },
+      {
+        "type": "futureR2Pick",
+        "draftYear": 5,
+        "yearsOut": 3,
+        "round": 2,
+        "originalOwner": "team-26 (Blackwood Ravens)",
+        "originalFranchiseRank": "26 of 30",
+        "protections": "unprotected"
+      }
+    ],
+    "secondTeamSendsToFirstTeam": [
+      {
+        "type": "player",
+        "playerId": "player-17-2",
+        "position": "c",
+        "age": 24,
+        "overallRating": 72,
+        "contractScheduleCu": [
+          1000
+        ],
+        "guaranteedYears": 1
+      }
+    ]
+  }
+}

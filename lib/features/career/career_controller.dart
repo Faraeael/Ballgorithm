@@ -483,6 +483,8 @@ class GmCareerController extends ChangeNotifier {
         TradeQuoteRejected(
           TradeOfferStatus.illegal,
           reason: PlayerTradeRejection.windowClosed,
+          quoteRejectionReason:
+              TradeQuoteRejectionReason.liveValidationRejected,
         ),
       );
     }
@@ -491,6 +493,7 @@ class GmCareerController extends ChangeNotifier {
         _requireCareer(),
         proposal,
         quote,
+        recoveryRequired: _draftRecoveryRequired,
       );
       await _saveCareerState(next, slot);
     });

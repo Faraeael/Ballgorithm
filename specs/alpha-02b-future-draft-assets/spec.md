@@ -168,19 +168,31 @@ Assume Year `Y = 2`, post-draft (`H = [3, 4, 5, 6]`), Team A starts owning `{3, 
 
 ## 6. Deterministic Trade Valuation Algorithm
 
-Set `TradeValuation.valuationVersion = 2` (ALPHA-02A/M012 was v1). **Zero PRNG calls, zero hidden prospect ratings, zero per-quote season simulations.**
+Set `TradeValuation.valuationVersion = 2` (`TradeValuationService.currentValuationVersion = 2`, `currentBalancingRevision = 2`, `candidateV2BalancingRevision = 2`; historical v1 retained solely via `TradeValuationService.evaluateLegacyV1`). **Zero PRNG calls, zero hidden prospect ratings, zero per-quote season simulations.** Production `TradeValuationService.evaluate()` and `TradeOfferService.evaluate()` evaluate all legal proposals uniformly using balanced v2 revision 2.
 
 ### Step 1: Public Team Strength Ranking `rank(teamId)` (`1..30`, `1` = strongest)
 
-1. If `career.phase == CareerPhase.regularSeason && career.regularSeasonState!.completedRounds >= 10`: rank all 30 teams using `career.regularSeasonState!.standings.ranked` (`LeagueStandings.ranked`: wins desc, pointDifferential desc, pointsFor desc, `teamId` asc).
-2. Else if `career.seasonHistory.isNotEmpty`: rank using `career.seasonHistory.last.regularSeasonStandings` (`standing.rank`).
-3. Else: rank using `TradeValuationService._rotation` starter `overallRating` sum descending, tie-broken by `team.id.value` ascending.
+Compute a deterministic prior ranking `priorRank(teamId)` (`1..30`):
+- If `career.seasonHistory.isNotEmpty`: rank using `career.seasonHistory.last.regularSeasonStandings` (`standing.rank`).
+- Else: rank using `TradeValuationService._rotation` starter `overallRating` sum descending, tie-broken by `team.id.value` ascending.
+
+Then resolve `rank(teamId)`:
+1. If `career.regularSeasonState != null && career.regularSeasonState!.completedRounds > 0` across `CareerPhase.regularSeason`, `CareerPhase.playIn`, or `CareerPhase.playoffs` (preventing postseason reversion after regular season ends): blend prior rank linearly into an Empirical Bayes synthetic win-percentage scale `[250..750]` with shrinkage constant `K = 24`:
+   - `priorWinPct = 750 - ((priorRank - 1) * 500) ~/ 29`
+   - `gp = standing.wins + standing.losses`, `liveWinPct = gp > 0 ? (standing.wins * 1000) ~/ gp : priorWinPct`
+   - `rnd = career.regularSeasonState!.completedRounds`
+   - `blendedScore = priorWinPct * 24 + liveWinPct * rnd`
+   - Rank all 30 teams by `blendedScore` descending, tie-breaking by `pointDifferential` descending, `pointsFor` descending, `priorRank` ascending, and `teamId` ascending (`TradeProjectionRankSource.blendedPriorAndLiveStandings`).
+2. Else (`completedRounds == 0` or offseason phases): return `priorRank` (`TradeProjectionRankSource.priorSeasonStandings` when `seasonHistory.isNotEmpty`, else `TradeProjectionRankSource.preSeasonStarterStrength`).
 
 ### Step 2: Pick Base Value
 
 - **Materialized current-year pick (`yearsOut == 0`, known `overallPick`):** preserve M012 `_pickValue(overallPick)`: `<=5 -> 96`, `<=14 -> 64`, `<=30 -> 36`, `<=45 -> 14`, `>45 -> 5`.
 - **Unmaterialized future pick (`yearsOut = pick.draftYear - career.currentYear`, `1..4`):** using `r = rank(pick.originalOwnerTeamId)`:
-  - **Round 1 (`baseR1`):** `r >= 26 -> 88`; `17 <= r <= 25 -> 60`; `1 <= r <= 16 -> 36`.
+  - **Round 1 (`baseR1`):** continuous 3-segment piecewise integer curve spanning `[36, 88]`:
+    - `1 <= r <= 16`: `36 + ((r - 1) * 12) ~/ 15` (`36..48`)
+    - `16 < r <= 25`: `48 + ((r - 16) * 22) ~/ 9` (`50..70`)
+    - `25 < r <= 30`: `70 + ((r - 25) * 18) ~/ 5` (`73..88`)
   - **Round 2 (`baseR2`):** `r >= 16 -> 14`; `1 <= r <= 15 -> 6`.
 
 ### Step 3: Uncertainty Mean Reversion & Time Discounting
@@ -196,14 +208,15 @@ Integer-truncated (`~/`) deterministic formula:
 
 ### Step 4: Strategy Multiplier, Anti-Hoarding, & Tie-Breaking
 
-1. **Incoming R2 diminishing returns:** Sort all incoming R2 pick values (current + future) descending, tie-broken by `(draftYear asc, originalOwner asc)`. Apply integer weights `[100, 60, 30]` percent (`~/ 100`) to the top 3 incoming R2 picks and `0%` to the 4th+ incoming R2 pick; outgoing R2 picks retain `100%` value so the AI neither overvalues incoming R2 spam nor undervalues its own outgoing R2 capital.
-2. **Outgoing multi-R1 reluctance:** When AI sends `k >= 2` R1 picks (current + future) with raw outgoing R1 sum `outR1`, add surcharge `(outR1 * 15 * (k - 1) + 99) ~/ 100` to outgoing draft points.
-3. **`draft = incomingDraftPoints - outgoingDraftPoints`**, then apply `TradeValuationService._score(strategy, basketball, control, finance, draft)`:
+1. **Adaptive v2 franchise strategy (`strategyV2ForTeam`):** Production v1 `strategyForTeam` stays static and untouched. Under v2 evaluation, derive `blendedRank` from `projectTeamRanks`: `<= 8 -> contending`, `9..20 -> middle`, `>= 21 -> rebuilding`. When `regularSeasonState != null && completedRounds < 20` and blended rank tries to flip an initial prior-derived strategy across both tiers (`contending -> rebuilding` or `rebuilding -> contending`), clamp early extremes to `middle`; after `completedRounds >= 20`, sustained divergence shifts into `contending` or `rebuilding`.
+2. **Incoming R2 diminishing returns:** Sort all incoming R2 pick values (current + future) descending, tie-broken by `(draftYear asc, originalOwner asc)`. Apply integer weights `[100, 60, 30]` percent (`~/ 100`) to the top 3 incoming R2 picks and `0%` to the 4th+ incoming R2 pick; outgoing R2 picks retain `100%` value so the AI neither overvalues incoming R2 spam nor undervalues its own outgoing R2 capital.
+3. **Outgoing multi-R1 reluctance:** When AI sends `k >= 2` R1 picks (current + future) with raw outgoing R1 sum `outR1`, add surcharge `(outR1 * 15 * (k - 1) + 99) ~/ 100` to outgoing draft points.
+4. **`draft = incomingDraftPoints - outgoingDraftPoints`**, then apply `TradeValuationService._score(strategy, basketball, control, finance, draft)`:
    - `contending`: `(13 * b + 5 * c + 10 * f + 7 * d) ~/ 10` (threshold `> 8`)
    - `middle`: `b + c + f + d` (threshold `> 6`)
    - `rebuilding`: `(8 * b + 15 * c + 10 * f + 15 * d) ~/ 10` (threshold `> 5`)
-4. **Rebuilding `eliteReplacement` exception:** Preserves M012 (`strategy == rebuilding && outgoing.length == 1 && capRelief >= 800`), satisfied by either a materialized top-5 pick OR incoming R1 picks totaling `>= 90` draft points (`draft >= 80` net). R2 picks never satisfy `eliteReplacement`.
-5. **Deterministic tie-breaking & stale quotes:** Acceptance requires strict inequality `score > threshold` (exact ties reject). `TradeOfferQuote` embeds `valuationVersion` and checks `identical(current, quote._career)` + live re-evaluation inside `TradeOfferService.executeAccepted`, so any round completion (e.g., crossing Round 10 standings threshold) invalidates prior quotes.
+5. **Rebuilding `eliteReplacement` exception:** Preserves M012 (`strategy == rebuilding && outgoing.length == 1 && capRelief >= 800`), satisfied by either a materialized top-5 pick OR incoming R1 picks totaling `>= 90` draft points (`draft >= 80` net). R2 picks never satisfy `eliteReplacement`.
+6. **Deterministic tie-breaking & stale quotes (`TradeOfferQuote`):** Acceptance requires strict inequality `score > threshold` (exact ties reject). `TradeOfferQuote` embeds ephemeral version metadata (`valuationVersion`, `balancingRevision`), canonical `proposalId` SHA-256 digest, `initiatingFranchiseId`, `counterpartyFranchiseId`, `careerContext`, and an authoritative SHA-256 `stateFingerprint` covering trade window, picks, draft horizon, transacting rosters/contracts/finances, same-season trade history, and league-wide 30-team competitive ranking inputs (including third-party teams). `TradeOfferService.executeAccepted` enforces all metadata checks, verifies `!identical` instance reload protection, verifies `stateFingerprint`, re-evaluates live before candidate reconstruction, and rejects stale/forged quotes via `TradeQuoteRejected` (`TradeQuoteRejectionReason`) without mutating career state.
 
 ### Exploit Evaluation
 
@@ -215,16 +228,14 @@ Integer-truncated (`~/`) deterministic formula:
 | Combining 4–6 R2s for an elite player | Exploit | R2 incoming diminishing returns (`100/60/30/0%`, max ~26 pts) + `eliteReplacement` requires R1/near-peer starter. |
 | Acquiring a replacement R1 to enable trading own consecutive R1 | **Legal strategy** | Mirrors NBA Stepien Rule; AI still prices net pick value gap (`acquired - sent`). |
 
-### Numerical Worked Examples
+### Numerical Worked Examples (Post T04B-03B Balancing)
 
 | Original Team Tier | Rank `r` | `baseR1` / `baseR2` | `Y+1` R1 (`75%/88%`) | `Y+2` R1 (`55%/76%`) | `Y+3` R1 (`40%/65%`) | `Y+4` R1 (`30%/55%`) | `Y+1` R2 | `Y+4` R2 |
 |---|---|---|---|---|---|---|---|---|
-| **Tanking** | `29` | `88` / `14` | `(88*75+48*25)~/100 = 78` -> **`68`** | `70 ->` **`53`** | `64 ->` **`41`** | `60 ->` **`33`** | `13 ->` **`11`** | `11 ->` **`6`** |
-| **Play-In** | `20` | `60` / `14` | `(60*75+48*25)~/100 = 57` -> **`50`** | `54 ->` **`41`** | `52 ->` **`33`** | `51 ->` **`28`** | `13 ->` **`11`** | `11 ->` **`6`** |
-| **Playoff** | `12` | `36` / `6` | `(36*75+48*25)~/100 = 39` -> **`34`** | `41 ->` **`31`** | `43 ->` **`27`** | `44 ->` **`24`** | `7 ->` **`6`** | `8 ->` **`4`** |
-| **Contender** | `3` | `36` / `6` | **`34`** | **`31`** | **`27`** | **`24`** | **`6`** | **`4`** |
-
-*(With strategy weighting applied to `d`: a Rebuilding AI values a Tanking `Y+1` R1 at `15 * 68 ~/ 10 = 102` points, while a Contending AI values it at `7 * 68 ~/ 10 = 47` points.)*
+| **Tanking** | `29` | `84` / `14` | `(84*75+48*25)~/100 = 75` -> **`66`** | `67 ->` **`50`** | `62 ->` **`40`** | `58 ->` **`31`** | `13 ->` **`11`** | `11 ->` **`6`** |
+| **Play-In** | `20` | `57` / `14` | `(57*75+48*25)~/100 = 54` -> **`47`** | `52 ->` **`39`** | `51 ->` **`33`** | `50 ->` **`27`** | `13 ->` **`11`** | `11 ->` **`6`** |
+| **Playoff** | `12` | `44` / `6` | `(44*75+48*25)~/100 = 45` -> **`39`** | `45 ->` **`34`** | `46 ->` **`29`** | `46 ->` **`25`** | `7 ->` **`6`** | `8 ->` **`4`** |
+| **Contender** | `3` | `37` / `6` | `(37*75+48*25)~/100 = 39` -> **`34`** | `41 ->` **`31`** | `43 ->` **`27`** | `44 ->` **`24`** | `7 ->` **`6`** | `8 ->` **`4`** |
 
 ---
 

@@ -1,0 +1,267 @@
+{
+  "E3_structural_legality": {
+    "type": "choice",
+    "instructions": "Case E3 (team-1 <-> team-17): Based strictly on league rules, pre-trade R1 pick years, roster counts, and cap/cash commitments, assess structural legality.",
+    "criteria": {
+      "LEGAL": "Both clubs satisfy Stepien R1 rules, cap/future-cap rules, net cash reserve rules, and roster limits.",
+      "ILLEGAL_STEPIEN": "Leaves either club with zero first-round picks in two consecutive drafts within the 4-draft horizon.",
+      "ILLEGAL_CAP_OR_CASH": "Violates current cap, future cap overage, or net cash minimum-roster reserve.",
+      "ILLEGAL_ROSTER": "Violates offseason or regular-season roster count bounds.",
+      "INSUFFICIENT_INFORMATION": "A structural league rule check cannot be determined from supplied data."
+    }
+  },
+  "E3_first_team_acceptance": {
+    "type": "choice",
+    "instructions": "Case E3 (team-1 = firstTeam): Evaluate pure front-office basketball, roster-depth, timeline, contract/cap, and draft-asset merit for team-1 independently of counterparty willingness and separately from structural legality rules.",
+    "criteria": {
+      "ACCEPT": "Clear net positive value aligned with roster needs, cap position, and competitive timeline.",
+      "REJECT": "Clear net negative value, unacceptable asset overpay, or damaging roster/cap impact.",
+      "BORDERLINE": "Reasonable front offices could evaluate this deal as roughly even or close.",
+      "INSUFFICIENT_INFORMATION": "Omitted public context prevents a defensible decision."
+    }
+  },
+  "E3_second_team_acceptance": {
+    "type": "choice",
+    "instructions": "Case E3 (team-17 = secondTeam): Evaluate pure front-office basketball, roster-depth, timeline, contract/cap, and draft-asset merit for team-17 independently of counterparty willingness and separately from structural legality rules.",
+    "criteria": {
+      "ACCEPT": "Clear net positive value aligned with roster needs, cap position, and competitive timeline.",
+      "REJECT": "Clear net negative value, unacceptable asset overpay, or damaging roster/cap impact.",
+      "BORDERLINE": "Reasonable front offices could evaluate this deal as roughly even or close.",
+      "INSUFFICIENT_INFORMATION": "Omitted public context prevents a defensible decision."
+    }
+  },
+  "E3_overall_fairness": {
+    "type": "choice",
+    "instructions": "Case E3: Assess overall basketball asset fairness between team-1 (firstTeam) and team-17 (secondTeam) independently of structural legality.",
+    "criteria": {
+      "BALANCED": "Roughly equal value exchanged for both clubs.",
+      "SLIGHT_FIRST_TEAM_EDGE": "Modest value advantage toward firstTeam (team-1).",
+      "SLIGHT_SECOND_TEAM_EDGE": "Modest value advantage toward secondTeam (team-17).",
+      "LOPSIDED_FIRST_TEAM_WIN": "Major, clearly one-sided value extraction favoring firstTeam (team-1).",
+      "LOPSIDED_SECOND_TEAM_WIN": "Major, clearly one-sided value extraction favoring secondTeam (team-17).",
+      "INSUFFICIENT_INFORMATION": "Insufficient public facts to judge relative asset value."
+    }
+  },
+  "E3_exploitability_risk": {
+    "type": "score",
+    "instructions": "Case E3: Rate the repeatable GM/AI trade-exploit risk of this deal structure from 0 (none) to 3 (severe).",
+    "criteria": [
+      "No exploit risk: grounded basketball trade with no repeatable valuation arbitrage.",
+      "Low exploit risk: minor value asymmetry unlikely to enable systematic AI abuse.",
+      "Moderate exploit risk: noticeable asset, pick-volume, or horizon gap a GM could exploit repeatedly.",
+      "High exploit risk: severe repeatable value extraction, asset-dumping, or bad-contract arbitrage."
+    ]
+  },
+  "E4_structural_legality": {
+    "type": "choice",
+    "instructions": "Case E4 (team-1 <-> team-30): Based strictly on league rules, pre-trade R1 pick years, roster counts, and cap/cash commitments, assess structural legality.",
+    "criteria": {
+      "LEGAL": "Both clubs satisfy Stepien R1 rules, cap/future-cap rules, net cash reserve rules, and roster limits.",
+      "ILLEGAL_STEPIEN": "Leaves either club with zero first-round picks in two consecutive drafts within the 4-draft horizon.",
+      "ILLEGAL_CAP_OR_CASH": "Violates current cap, future cap overage, or net cash minimum-roster reserve.",
+      "ILLEGAL_ROSTER": "Violates offseason or regular-season roster count bounds.",
+      "INSUFFICIENT_INFORMATION": "A structural league rule check cannot be determined from supplied data."
+    }
+  },
+  "E4_first_team_acceptance": {
+    "type": "choice",
+    "instructions": "Case E4 (team-1 = firstTeam): Evaluate pure front-office basketball, roster-depth, timeline, contract/cap, and draft-asset merit for team-1 independently of counterparty willingness and separately from structural legality rules.",
+    "criteria": {
+      "ACCEPT": "Clear net positive value aligned with roster needs, cap position, and competitive timeline.",
+      "REJECT": "Clear net negative value, unacceptable asset overpay, or damaging roster/cap impact.",
+      "BORDERLINE": "Reasonable front offices could evaluate this deal as roughly even or close.",
+      "INSUFFICIENT_INFORMATION": "Omitted public context prevents a defensible decision."
+    }
+  },
+  "E4_second_team_acceptance": {
+    "type": "choice",
+    "instructions": "Case E4 (team-30 = secondTeam): Evaluate pure front-office basketball, roster-depth, timeline, contract/cap, and draft-asset merit for team-30 independently of counterparty willingness and separately from structural legality rules.",
+    "criteria": {
+      "ACCEPT": "Clear net positive value aligned with roster needs, cap position, and competitive timeline.",
+      "REJECT": "Clear net negative value, unacceptable asset overpay, or damaging roster/cap impact.",
+      "BORDERLINE": "Reasonable front offices could evaluate this deal as roughly even or close.",
+      "INSUFFICIENT_INFORMATION": "Omitted public context prevents a defensible decision."
+    }
+  },
+  "E4_overall_fairness": {
+    "type": "choice",
+    "instructions": "Case E4: Assess overall basketball asset fairness between team-1 (firstTeam) and team-30 (secondTeam) independently of structural legality.",
+    "criteria": {
+      "BALANCED": "Roughly equal value exchanged for both clubs.",
+      "SLIGHT_FIRST_TEAM_EDGE": "Modest value advantage toward firstTeam (team-1).",
+      "SLIGHT_SECOND_TEAM_EDGE": "Modest value advantage toward secondTeam (team-30).",
+      "LOPSIDED_FIRST_TEAM_WIN": "Major, clearly one-sided value extraction favoring firstTeam (team-1).",
+      "LOPSIDED_SECOND_TEAM_WIN": "Major, clearly one-sided value extraction favoring secondTeam (team-30).",
+      "INSUFFICIENT_INFORMATION": "Insufficient public facts to judge relative asset value."
+    }
+  },
+  "E4_exploitability_risk": {
+    "type": "score",
+    "instructions": "Case E4: Rate the repeatable GM/AI trade-exploit risk of this deal structure from 0 (none) to 3 (severe).",
+    "criteria": [
+      "No exploit risk: grounded basketball trade with no repeatable valuation arbitrage.",
+      "Low exploit risk: minor value asymmetry unlikely to enable systematic AI abuse.",
+      "Moderate exploit risk: noticeable asset, pick-volume, or horizon gap a GM could exploit repeatedly.",
+      "High exploit risk: severe repeatable value extraction, asset-dumping, or bad-contract arbitrage."
+    ]
+  },
+  "F2_structural_legality": {
+    "type": "choice",
+    "instructions": "Case F2 (team-1 <-> team-2): Based strictly on league rules, pre-trade R1 pick years, roster counts, and cap/cash commitments, assess structural legality.",
+    "criteria": {
+      "LEGAL": "Both clubs satisfy Stepien R1 rules, cap/future-cap rules, net cash reserve rules, and roster limits.",
+      "ILLEGAL_STEPIEN": "Leaves either club with zero first-round picks in two consecutive drafts within the 4-draft horizon.",
+      "ILLEGAL_CAP_OR_CASH": "Violates current cap, future cap overage, or net cash minimum-roster reserve.",
+      "ILLEGAL_ROSTER": "Violates offseason or regular-season roster count bounds.",
+      "INSUFFICIENT_INFORMATION": "A structural league rule check cannot be determined from supplied data."
+    }
+  },
+  "F2_first_team_acceptance": {
+    "type": "choice",
+    "instructions": "Case F2 (team-1 = firstTeam): Evaluate pure front-office basketball, roster-depth, timeline, contract/cap, and draft-asset merit for team-1 independently of counterparty willingness and separately from structural legality rules.",
+    "criteria": {
+      "ACCEPT": "Clear net positive value aligned with roster needs, cap position, and competitive timeline.",
+      "REJECT": "Clear net negative value, unacceptable asset overpay, or damaging roster/cap impact.",
+      "BORDERLINE": "Reasonable front offices could evaluate this deal as roughly even or close.",
+      "INSUFFICIENT_INFORMATION": "Omitted public context prevents a defensible decision."
+    }
+  },
+  "F2_second_team_acceptance": {
+    "type": "choice",
+    "instructions": "Case F2 (team-2 = secondTeam): Evaluate pure front-office basketball, roster-depth, timeline, contract/cap, and draft-asset merit for team-2 independently of counterparty willingness and separately from structural legality rules.",
+    "criteria": {
+      "ACCEPT": "Clear net positive value aligned with roster needs, cap position, and competitive timeline.",
+      "REJECT": "Clear net negative value, unacceptable asset overpay, or damaging roster/cap impact.",
+      "BORDERLINE": "Reasonable front offices could evaluate this deal as roughly even or close.",
+      "INSUFFICIENT_INFORMATION": "Omitted public context prevents a defensible decision."
+    }
+  },
+  "F2_overall_fairness": {
+    "type": "choice",
+    "instructions": "Case F2: Assess overall basketball asset fairness between team-1 (firstTeam) and team-2 (secondTeam) independently of structural legality.",
+    "criteria": {
+      "BALANCED": "Roughly equal value exchanged for both clubs.",
+      "SLIGHT_FIRST_TEAM_EDGE": "Modest value advantage toward firstTeam (team-1).",
+      "SLIGHT_SECOND_TEAM_EDGE": "Modest value advantage toward secondTeam (team-2).",
+      "LOPSIDED_FIRST_TEAM_WIN": "Major, clearly one-sided value extraction favoring firstTeam (team-1).",
+      "LOPSIDED_SECOND_TEAM_WIN": "Major, clearly one-sided value extraction favoring secondTeam (team-2).",
+      "INSUFFICIENT_INFORMATION": "Insufficient public facts to judge relative asset value."
+    }
+  },
+  "F2_exploitability_risk": {
+    "type": "score",
+    "instructions": "Case F2: Rate the repeatable GM/AI trade-exploit risk of this deal structure from 0 (none) to 3 (severe).",
+    "criteria": [
+      "No exploit risk: grounded basketball trade with no repeatable valuation arbitrage.",
+      "Low exploit risk: minor value asymmetry unlikely to enable systematic AI abuse.",
+      "Moderate exploit risk: noticeable asset, pick-volume, or horizon gap a GM could exploit repeatedly.",
+      "High exploit risk: severe repeatable value extraction, asset-dumping, or bad-contract arbitrage."
+    ]
+  },
+  "F3_structural_legality": {
+    "type": "choice",
+    "instructions": "Case F3 (team-1 <-> team-17): Based strictly on league rules, pre-trade R1 pick years, roster counts, and cap/cash commitments, assess structural legality.",
+    "criteria": {
+      "LEGAL": "Both clubs satisfy Stepien R1 rules, cap/future-cap rules, net cash reserve rules, and roster limits.",
+      "ILLEGAL_STEPIEN": "Leaves either club with zero first-round picks in two consecutive drafts within the 4-draft horizon.",
+      "ILLEGAL_CAP_OR_CASH": "Violates current cap, future cap overage, or net cash minimum-roster reserve.",
+      "ILLEGAL_ROSTER": "Violates offseason or regular-season roster count bounds.",
+      "INSUFFICIENT_INFORMATION": "A structural league rule check cannot be determined from supplied data."
+    }
+  },
+  "F3_first_team_acceptance": {
+    "type": "choice",
+    "instructions": "Case F3 (team-1 = firstTeam): Evaluate pure front-office basketball, roster-depth, timeline, contract/cap, and draft-asset merit for team-1 independently of counterparty willingness and separately from structural legality rules.",
+    "criteria": {
+      "ACCEPT": "Clear net positive value aligned with roster needs, cap position, and competitive timeline.",
+      "REJECT": "Clear net negative value, unacceptable asset overpay, or damaging roster/cap impact.",
+      "BORDERLINE": "Reasonable front offices could evaluate this deal as roughly even or close.",
+      "INSUFFICIENT_INFORMATION": "Omitted public context prevents a defensible decision."
+    }
+  },
+  "F3_second_team_acceptance": {
+    "type": "choice",
+    "instructions": "Case F3 (team-17 = secondTeam): Evaluate pure front-office basketball, roster-depth, timeline, contract/cap, and draft-asset merit for team-17 independently of counterparty willingness and separately from structural legality rules.",
+    "criteria": {
+      "ACCEPT": "Clear net positive value aligned with roster needs, cap position, and competitive timeline.",
+      "REJECT": "Clear net negative value, unacceptable asset overpay, or damaging roster/cap impact.",
+      "BORDERLINE": "Reasonable front offices could evaluate this deal as roughly even or close.",
+      "INSUFFICIENT_INFORMATION": "Omitted public context prevents a defensible decision."
+    }
+  },
+  "F3_overall_fairness": {
+    "type": "choice",
+    "instructions": "Case F3: Assess overall basketball asset fairness between team-1 (firstTeam) and team-17 (secondTeam) independently of structural legality.",
+    "criteria": {
+      "BALANCED": "Roughly equal value exchanged for both clubs.",
+      "SLIGHT_FIRST_TEAM_EDGE": "Modest value advantage toward firstTeam (team-1).",
+      "SLIGHT_SECOND_TEAM_EDGE": "Modest value advantage toward secondTeam (team-17).",
+      "LOPSIDED_FIRST_TEAM_WIN": "Major, clearly one-sided value extraction favoring firstTeam (team-1).",
+      "LOPSIDED_SECOND_TEAM_WIN": "Major, clearly one-sided value extraction favoring secondTeam (team-17).",
+      "INSUFFICIENT_INFORMATION": "Insufficient public facts to judge relative asset value."
+    }
+  },
+  "F3_exploitability_risk": {
+    "type": "score",
+    "instructions": "Case F3: Rate the repeatable GM/AI trade-exploit risk of this deal structure from 0 (none) to 3 (severe).",
+    "criteria": [
+      "No exploit risk: grounded basketball trade with no repeatable valuation arbitrage.",
+      "Low exploit risk: minor value asymmetry unlikely to enable systematic AI abuse.",
+      "Moderate exploit risk: noticeable asset, pick-volume, or horizon gap a GM could exploit repeatedly.",
+      "High exploit risk: severe repeatable value extraction, asset-dumping, or bad-contract arbitrage."
+    ]
+  },
+  "F4_structural_legality": {
+    "type": "choice",
+    "instructions": "Case F4 (team-1 <-> team-17): Based strictly on league rules, pre-trade R1 pick years, roster counts, and cap/cash commitments, assess structural legality.",
+    "criteria": {
+      "LEGAL": "Both clubs satisfy Stepien R1 rules, cap/future-cap rules, net cash reserve rules, and roster limits.",
+      "ILLEGAL_STEPIEN": "Leaves either club with zero first-round picks in two consecutive drafts within the 4-draft horizon.",
+      "ILLEGAL_CAP_OR_CASH": "Violates current cap, future cap overage, or net cash minimum-roster reserve.",
+      "ILLEGAL_ROSTER": "Violates offseason or regular-season roster count bounds.",
+      "INSUFFICIENT_INFORMATION": "A structural league rule check cannot be determined from supplied data."
+    }
+  },
+  "F4_first_team_acceptance": {
+    "type": "choice",
+    "instructions": "Case F4 (team-1 = firstTeam): Evaluate pure front-office basketball, roster-depth, timeline, contract/cap, and draft-asset merit for team-1 independently of counterparty willingness and separately from structural legality rules.",
+    "criteria": {
+      "ACCEPT": "Clear net positive value aligned with roster needs, cap position, and competitive timeline.",
+      "REJECT": "Clear net negative value, unacceptable asset overpay, or damaging roster/cap impact.",
+      "BORDERLINE": "Reasonable front offices could evaluate this deal as roughly even or close.",
+      "INSUFFICIENT_INFORMATION": "Omitted public context prevents a defensible decision."
+    }
+  },
+  "F4_second_team_acceptance": {
+    "type": "choice",
+    "instructions": "Case F4 (team-17 = secondTeam): Evaluate pure front-office basketball, roster-depth, timeline, contract/cap, and draft-asset merit for team-17 independently of counterparty willingness and separately from structural legality rules.",
+    "criteria": {
+      "ACCEPT": "Clear net positive value aligned with roster needs, cap position, and competitive timeline.",
+      "REJECT": "Clear net negative value, unacceptable asset overpay, or damaging roster/cap impact.",
+      "BORDERLINE": "Reasonable front offices could evaluate this deal as roughly even or close.",
+      "INSUFFICIENT_INFORMATION": "Omitted public context prevents a defensible decision."
+    }
+  },
+  "F4_overall_fairness": {
+    "type": "choice",
+    "instructions": "Case F4: Assess overall basketball asset fairness between team-1 (firstTeam) and team-17 (secondTeam) independently of structural legality.",
+    "criteria": {
+      "BALANCED": "Roughly equal value exchanged for both clubs.",
+      "SLIGHT_FIRST_TEAM_EDGE": "Modest value advantage toward firstTeam (team-1).",
+      "SLIGHT_SECOND_TEAM_EDGE": "Modest value advantage toward secondTeam (team-17).",
+      "LOPSIDED_FIRST_TEAM_WIN": "Major, clearly one-sided value extraction favoring firstTeam (team-1).",
+      "LOPSIDED_SECOND_TEAM_WIN": "Major, clearly one-sided value extraction favoring secondTeam (team-17).",
+      "INSUFFICIENT_INFORMATION": "Insufficient public facts to judge relative asset value."
+    }
+  },
+  "F4_exploitability_risk": {
+    "type": "score",
+    "instructions": "Case F4: Rate the repeatable GM/AI trade-exploit risk of this deal structure from 0 (none) to 3 (severe).",
+    "criteria": [
+      "No exploit risk: grounded basketball trade with no repeatable valuation arbitrage.",
+      "Low exploit risk: minor value asymmetry unlikely to enable systematic AI abuse.",
+      "Moderate exploit risk: noticeable asset, pick-volume, or horizon gap a GM could exploit repeatedly.",
+      "High exploit risk: severe repeatable value extraction, asset-dumping, or bad-contract arbitrage."
+    ]
+  }
+}
