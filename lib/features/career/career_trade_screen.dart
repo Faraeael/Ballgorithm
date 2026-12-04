@@ -5,10 +5,19 @@ import '../../theme/hardwood_command_theme.dart';
 import 'career_controller.dart';
 import 'career_player_profile_screen.dart';
 import 'career_rotation_screen.dart';
+import 'career_ui_labels.dart';
 import 'widgets/hardwood_components.dart';
 
+enum _TradeAssetCategory {
+  all,
+  players,
+  materializedPicks,
+  futurePicks,
+  rights,
+}
+
 /// Three-step Trade Center: choose a partner, build a package, read the
-/// AI response. The trade engine, quotes and save safeguards are unchanged.
+/// AI response. The trade engine, quotes and save safeguards are preserved.
 class CareerTradeScreen extends StatefulWidget {
   const CareerTradeScreen({super.key, required this.controller});
 
@@ -21,12 +30,26 @@ class CareerTradeScreen extends StatefulWidget {
 class _CareerTradeScreenState extends State<CareerTradeScreen> {
   TeamId? _partner;
   final Set<String> _selected = {};
+  _TradeAssetCategory _assetCategory = _TradeAssetCategory.all;
   TradeOfferQuote? _quote;
   PlayerTradeProposal? _proposal;
   GmCareer? _quotedCareer;
+  GmCareer? _projectionCareer;
+  TradeDraftCapitalProjection? _cachedProjection;
+  bool _isEvaluating = false;
+  bool _isExecuting = false;
   String? _message;
 
   GmCareerController get controller => widget.controller;
+
+  TradeDraftCapitalProjection _projectionFor(GmCareer career) {
+    if (identical(_projectionCareer, career) && _cachedProjection != null) {
+      return _cachedProjection!;
+    }
+    _projectionCareer = career;
+    _cachedProjection = TradeOfferService.projectDraftCapital(career);
+    return _cachedProjection!;
+  }
 
   void _invalidate() {
     _quote = null;
@@ -72,11 +95,10 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
   }
 
   List<_TradeAsset> _assets(GmCareer career, Team team) {
-    final previouslyTraded = {
-      for (final record in career.tradeHistory)
-        if (record.seasonYear == career.currentYear)
-          for (final asset in record.assets) asset.canonicalKey,
-    };
+    final previouslyTraded = CareerUiLabels.currentSeasonTradedAssetKeys(
+      career,
+    );
+    final projection = _projectionFor(career);
     final assets = <_TradeAsset>[];
     for (final player in team.players) {
       final contract = career.finances.contractForPlayer(player.id);
@@ -133,7 +155,11 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
     if (career.draftExecutionState.isNotStarted) {
       for (final pick in career.draftOrder.picksForTeam(team.id)) {
         final key = 'pick:${career.currentYear}:${pick.overallPick}';
-        final unavailable = previouslyTraded.contains(key);
+        final logicalKey =
+            'logicalPick:${career.currentYear}:r${pick.round}:${pick.originalOwnerTeamId.value}';
+        final unavailable =
+            previouslyTraded.contains(key) ||
+            previouslyTraded.contains(logicalKey);
         assets.add(
           _TradeAsset(
             key: key,
@@ -148,6 +174,33 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
           ),
         );
       }
+    }
+    for (final pick in career.futureDraftPicks.forCurrentOwner(team.id)) {
+      final key =
+          'futurePick:${pick.draftYear}:r${pick.round}:${pick.originalOwnerTeamId.value}';
+      final unavailable =
+          previouslyTraded.contains(key) ||
+          previouslyTraded.contains(pick.logicalId);
+      final origAbbr = CareerUiLabels.teamAbbreviation(
+        career,
+        pick.originalOwnerTeamId,
+      );
+      final bandLabel = CareerUiLabels.pickQualityBand(
+        projection.qualityBandFor(
+          round: pick.round,
+          originalOwner: pick.originalOwnerTeamId,
+        ),
+      );
+      assets.add(
+        _TradeAsset(
+          key: key,
+          title: 'Year ${pick.draftYear} Round ${pick.round} pick',
+          summary: 'Orig: $origAbbr • Owner: ${team.abbreviation} • $bandLabel',
+          futurePick: pick,
+          unavailable: unavailable,
+          unavailableReason: unavailable ? 'Already traded this season' : null,
+        ),
+      );
     }
     final rights = <DraftRights>[
       ...career.unsignedDraftRights,
@@ -198,11 +251,11 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
     final first = _assets(
       career,
       career.userTeam,
-    ).where((a) => _selected.contains(a.key)).toList();
+    ).where((a) => _selected.contains(a.key) && !a.unavailable).toList();
     final second = _assets(
       career,
       other,
-    ).where((a) => _selected.contains(a.key)).toList();
+    ).where((a) => _selected.contains(a.key) && !a.unavailable).toList();
     List<PlayerTradeAsset> players(List<_TradeAsset> items) => [
       for (final a in items)
         if (a.player != null)
@@ -228,6 +281,19 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
                 expectedOwner: owner,
               ),
         ];
+    List<FutureDraftPickTradeAsset> futurePicks(
+      List<_TradeAsset> items,
+      TeamId owner,
+    ) => [
+      for (final a in items)
+        if (a.futurePick != null)
+          (
+            draftYear: a.futurePick!.draftYear,
+            round: a.futurePick!.round,
+            originalOwner: a.futurePick!.originalOwnerTeamId,
+            expectedOwner: owner,
+          ),
+    ];
     return PlayerTradeProposal(
       careerId: career.id,
       seasonYear: career.currentYear,
@@ -240,10 +306,14 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
       picksFromSecond: picks(second, other.id),
       rightsFromFirst: rights(first, career.userFranchiseId),
       rightsFromSecond: rights(second, other.id),
+      futurePicksFromFirst: futurePicks(first, career.userFranchiseId),
+      futurePicksFromSecond: futurePicks(second, other.id),
     );
   }
 
   void _preview(GmCareer career, Team other) {
+    if (_isEvaluating || _isExecuting) return;
+    setState(() => _isEvaluating = true);
     try {
       final proposal = _makeProposal(career, other);
       final quote = controller.evaluateTrade(proposal);
@@ -256,17 +326,27 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
     } catch (error) {
       setState(() {
         _invalidate();
-        _message = 'Unable to preview trade: $error';
+        _message = 'Unable to evaluate trade: $error';
       });
+    } finally {
+      if (mounted) {
+        setState(() => _isEvaluating = false);
+      }
     }
   }
 
   Future<void> _confirm(GmCareer career, Team other) async {
+    if (_isExecuting || _isEvaluating) return;
     final quote = _quote;
     final proposal = _proposal;
     if (quote == null ||
         proposal == null ||
-        !identical(career, controller.career)) {
+        !identical(career, controller.career) ||
+        !identical(_quotedCareer, career)) {
+      setState(() {
+        _invalidate();
+        _message = 'Trade quote is stale. Evaluate again before confirming.';
+      });
       return;
     }
     final first = _assets(
@@ -296,7 +376,7 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
                 for (final asset in second) _assetLine(asset),
                 SizedBox(height: t.space300),
                 Text(
-                  'Existing contracts and their guaranteed salaries transfer with the players.',
+                  'Existing contracts, guaranteed salaries, and draft-pick obligations transfer atomically on confirmation.',
                   style: TextStyle(color: t.textSecondary, fontSize: 12),
                 ),
                 for (final team in [career.userTeam, other])
@@ -323,6 +403,7 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
               child: const Text('Cancel'),
             ),
             FilledButton(
+              key: const ValueKey('trade-dialog-confirm'),
               onPressed: () => Navigator.pop(dialogContext, true),
               child: const Text('Confirm trade'),
             ),
@@ -332,14 +413,16 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
     );
     if (confirmed != true || !mounted) return;
     if (!identical(career, controller.career) ||
+        !identical(_quotedCareer, controller.career) ||
         controller.isLoading ||
         controller.draftRecoveryRequired) {
       setState(() {
         _invalidate();
-        _message = 'Trade quote is stale. Preview again before confirming.';
+        _message = 'Trade quote is stale. Evaluate again before confirming.';
       });
       return;
     }
+    setState(() => _isExecuting = true);
     try {
       await controller.executeTrade(proposal, quote);
       if (!mounted) return;
@@ -350,16 +433,45 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
             ? 'Save failed or its outcome is uncertain. Reload and check trade history before retrying.'
             : 'Trade saved. See trade history below.';
       });
+    } on TradeQuoteRejected catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _invalidate();
+        _message = _quoteRejectionMessage(error);
+      });
     } catch (error) {
       if (!mounted) return;
       setState(() {
         _invalidate();
         _message = controller.draftRecoveryRequired
             ? 'Save failed or its outcome is uncertain. Reload and check trade history before retrying.'
-            : 'Trade not completed. The quote may be stale; preview again. $error';
+            : 'Trade not completed. The quote may be stale; evaluate again. $error';
       });
+    } finally {
+      if (mounted) {
+        setState(() => _isExecuting = false);
+      }
     }
   }
+
+  String _quoteRejectionMessage(
+    TradeQuoteRejected error,
+  ) => switch (error.quoteRejectionReason) {
+    TradeQuoteRejectionReason.proposalMismatch =>
+      'Package changed or proposal identity did not match quote. Evaluate again.',
+    TradeQuoteRejectionReason.careerMismatch =>
+      'Career changed or reloaded since evaluation. Evaluate again.',
+    TradeQuoteRejectionReason.staleStateFingerprint =>
+      'League or team state changed after preview. Evaluate again.',
+    TradeQuoteRejectionReason.liveValidationRejected =>
+      'Trade window or live eligibility changed before confirmation. Evaluate again.',
+    TradeQuoteRejectionReason.forgedOrUnverifiedQuote ||
+    TradeQuoteRejectionReason.unsupportedValuationVersion ||
+    TradeQuoteRejectionReason.outdatedBalancingRevision ||
+    TradeQuoteRejectionReason.franchiseMismatch ||
+    TradeQuoteRejectionReason.quoteNotAccepted ||
+    null => 'Trade quote is no longer valid ($error). Evaluate again.',
+  };
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -380,10 +492,18 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
       final blocked =
           !window.isOpen ||
           controller.isLoading ||
-          controller.draftRecoveryRequired;
+          controller.draftRecoveryRequired ||
+          _isEvaluating ||
+          _isExecuting;
       final stale = _quote != null && !identical(_quotedCareer, career);
       final quote = stale ? null : _quote;
       final step = other == null ? 1 : (quote == null ? 2 : 3);
+      final userAssets = other == null
+          ? const <_TradeAsset>[]
+          : _assets(career, career.userTeam);
+      final otherAssets = other == null
+          ? const <_TradeAsset>[]
+          : _assets(career, other);
       return Scaffold(
         backgroundColor: t.bgCanvas,
         appBar: AppBar(title: const Text('Trade Center')),
@@ -492,13 +612,44 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _assetSection(career, career.userTeam, blocked),
-                      _assetSection(career, other, blocked),
-                      _packageTray(career, other),
+                      _categoryFilterBar(t, userAssets, otherAssets),
+                      SizedBox(height: t.space200),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final sideBySide = constraints.maxWidth >= 900;
+                          final sendSection = _assetSection(
+                            career,
+                            career.userTeam,
+                            userAssets,
+                            blocked,
+                          );
+                          final receiveSection = _assetSection(
+                            career,
+                            other,
+                            otherAssets,
+                            blocked,
+                          );
+                          if (!sideBySide) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [sendSection, receiveSection],
+                            );
+                          }
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(child: sendSection),
+                              SizedBox(width: t.space300),
+                              Expanded(child: receiveSection),
+                            ],
+                          );
+                        },
+                      ),
+                      _packageTray(career, other, userAssets, otherAssets),
                       SizedBox(height: t.space200),
                       HardwoodSecondaryButton(
                         key: const ValueKey('trade-preview'),
-                        label: 'Preview trade',
+                        label: 'Evaluate trade',
                         icon: Icons.balance,
                         onPressed: blocked
                             ? null
@@ -520,6 +671,7 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
                             key: const ValueKey('trade-confirm'),
                             label: 'Review and confirm trade',
                             icon: Icons.handshake,
+                            isBusy: _isExecuting,
                             onPressed: blocked
                                 ? null
                                 : () => _confirm(career, other),
@@ -655,7 +807,7 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
           ),
           for (final asset in receipt.assets)
             Text(
-              '${_receiptAsset(career, asset.kind.name, asset.playerId, asset.draftYear, asset.overallPick, asset.contractId, asset.startYear, asset.endYear)}: ${_teamName(career, asset.from)} → ${_teamName(career, asset.to)}',
+              '${_receiptAsset(career, kind: asset.kind.name, playerId: asset.playerId, draftYear: asset.draftYear, round: asset.round, originalOwner: asset.originalOwner, overallPick: asset.overallPick, contractId: asset.contractId, startYear: asset.startYear, endYear: asset.endYear)}: ${_teamName(career, asset.from)} → ${_teamName(career, asset.to)}',
               style: TextStyle(color: t.textSecondary, fontSize: 12.5),
             ),
           SizedBox(height: t.space100),
@@ -687,16 +839,24 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
   }
 
   String _receiptAsset(
-    GmCareer career,
-    String kind,
-    PlayerId? playerId,
-    int? draftYear,
-    int? overallPick,
-    String? contractId,
-    int? startYear,
-    int? endYear,
-  ) {
+    GmCareer career, {
+    required String kind,
+    required PlayerId? playerId,
+    required int? draftYear,
+    required int? round,
+    required TeamId? originalOwner,
+    required int? overallPick,
+    required String? contractId,
+    required int? startYear,
+    required int? endYear,
+  }) {
     if (kind == 'pick') return 'Year $draftYear pick #$overallPick';
+    if (kind == 'futurePick') {
+      final origAbbr = originalOwner == null
+          ? '?'
+          : CareerUiLabels.teamAbbreviation(career, originalOwner);
+      return 'Year $draftYear Round $round future pick (orig. $origAbbr)';
+    }
     final id = playerId!;
     final player = career.league.teams
         .expand((t) => t.players)
@@ -717,17 +877,86 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
         : '$name (contract $contractId, Years $startYear–$endYear)';
   }
 
-  Widget _packageTray(GmCareer career, Team other) {
+  Widget _categoryFilterBar(
+    HardwoodCommandTokens t,
+    List<_TradeAsset> userAssets,
+    List<_TradeAsset> otherAssets,
+  ) {
+    final all = [...userAssets, ...otherAssets];
+    int count(_TradeAssetCategory cat) => switch (cat) {
+      _TradeAssetCategory.all => all.length,
+      _TradeAssetCategory.players => all.where((a) => a.player != null).length,
+      _TradeAssetCategory.materializedPicks =>
+        all.where((a) => a.pick != null).length,
+      _TradeAssetCategory.futurePicks =>
+        all.where((a) => a.futurePick != null).length,
+      _TradeAssetCategory.rights => all.where((a) => a.rights != null).length,
+    };
+    String label(_TradeAssetCategory cat) => switch (cat) {
+      _TradeAssetCategory.all => 'ALL (${count(cat)})',
+      _TradeAssetCategory.players => 'PLAYERS (${count(cat)})',
+      _TradeAssetCategory.materializedPicks => 'THIS YEAR (${count(cat)})',
+      _TradeAssetCategory.futurePicks => 'FUTURE PICKS (${count(cat)})',
+      _TradeAssetCategory.rights => 'RIGHTS (${count(cat)})',
+    };
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (var i = 0; i < _TradeAssetCategory.values.length; i++) ...[
+            if (i > 0) SizedBox(width: t.space100),
+            Builder(
+              builder: (context) {
+                final cat = _TradeAssetCategory.values[i];
+                final selected = _assetCategory == cat;
+                return AppPressable(
+                  key: ValueKey('trade-filter-${cat.name}'),
+                  minHeight: t.touchMin,
+                  semanticLabel: label(cat),
+                  onPressed: () => setState(() => _assetCategory = cat),
+                  child: Container(
+                    constraints: BoxConstraints(minHeight: t.touchMin),
+                    alignment: Alignment.center,
+                    padding: EdgeInsets.symmetric(horizontal: t.space200),
+                    decoration: BoxDecoration(
+                      color: selected ? t.accentPrimaryTint : t.bgElevated,
+                      borderRadius: BorderRadius.circular(t.radiusMd),
+                      border: Border.all(
+                        color: selected ? t.borderActive : t.borderSubtle,
+                      ),
+                    ),
+                    child: Text(
+                      label(cat),
+                      style: TextStyle(
+                        color: selected ? t.accentPrimary : t.textSecondary,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _packageTray(
+    GmCareer career,
+    Team other,
+    List<_TradeAsset> userAssets,
+    List<_TradeAsset> otherAssets,
+  ) {
     final t = context.tokens;
-    final sending = _assets(
-      career,
-      career.userTeam,
-    ).where((a) => _selected.contains(a.key)).length;
-    final receiving = _assets(
-      career,
-      other,
-    ).where((a) => _selected.contains(a.key)).length;
-    final ready = sending > 0 && receiving > 0;
+    final outgoing = userAssets
+        .where((a) => _selected.contains(a.key))
+        .toList();
+    final incoming = otherAssets
+        .where((a) => _selected.contains(a.key))
+        .toList();
+    final ready = outgoing.isNotEmpty && incoming.isNotEmpty;
     return Container(
       key: const ValueKey('trade-package-summary'),
       padding: EdgeInsets.all(t.space300),
@@ -736,32 +965,69 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
         borderRadius: BorderRadius.circular(t.radiusMd),
         border: Border.all(color: ready ? t.borderActive : t.borderSubtle),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            ready ? Icons.inventory_2 : Icons.pending_actions,
-            color: ready ? t.accentPrimary : t.textMuted,
-            size: 20,
+          Row(
+            children: [
+              Icon(
+                ready ? Icons.inventory_2 : Icons.pending_actions,
+                color: ready ? t.accentPrimary : t.textMuted,
+                size: 20,
+              ),
+              SizedBox(width: t.space200),
+              Expanded(
+                child: Text(
+                  ready
+                      ? 'You send ${outgoing.length} • You receive ${incoming.length}. Evaluate to ask ${other.name}.'
+                      : 'Pick at least one asset on each side to build an offer.',
+                  style: TextStyle(
+                    color: t.textPrimary,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
           ),
-          SizedBox(width: t.space200),
-          Expanded(
-            child: Text(
-              ready
-                  ? 'You send $sending • You receive $receiving. Preview to ask ${other.name}.'
-                  : 'Pick at least one asset on each side to build an offer.',
-              style: TextStyle(color: t.textPrimary, fontSize: 12.5),
-            ),
-          ),
+          if (outgoing.isNotEmpty || incoming.isNotEmpty) ...[
+            SizedBox(height: t.space200),
+            if (outgoing.isNotEmpty)
+              Text(
+                'Sending: ${outgoing.map((a) => a.title).join(', ')}',
+                style: TextStyle(color: t.textSecondary, fontSize: 12),
+              ),
+            if (incoming.isNotEmpty)
+              Text(
+                'Receiving: ${incoming.map((a) => a.title).join(', ')}',
+                style: TextStyle(color: t.textSecondary, fontSize: 12),
+              ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _assetSection(GmCareer career, Team team, bool blocked) {
+  Widget _assetSection(
+    GmCareer career,
+    Team team,
+    List<_TradeAsset> allAssets,
+    bool blocked,
+  ) {
     final t = context.tokens;
-    final assets = _assets(career, team);
+    final assets = switch (_assetCategory) {
+      _TradeAssetCategory.all => allAssets,
+      _TradeAssetCategory.players =>
+        allAssets.where((a) => a.player != null).toList(),
+      _TradeAssetCategory.materializedPicks =>
+        allAssets.where((a) => a.pick != null).toList(),
+      _TradeAssetCategory.futurePicks =>
+        allAssets.where((a) => a.futurePick != null).toList(),
+      _TradeAssetCategory.rights =>
+        allAssets.where((a) => a.rights != null).toList(),
+    };
     final userSide = team.id == career.userFranchiseId;
-    final picked = assets.where((a) => _selected.contains(a.key)).length;
+    final picked = allAssets.where((a) => _selected.contains(a.key)).length;
     return Padding(
       padding: EdgeInsets.only(bottom: t.space300),
       child: Column(
@@ -795,12 +1061,77 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
           SizedBox(height: t.space100),
           if (assets.isEmpty)
             Text(
-              'No available trade assets.',
+              'No available trade assets in this category.',
               style: TextStyle(color: t.textSecondary),
+            )
+          else if (_assetCategory == _TradeAssetCategory.all) ...[
+            _groupedTiles(
+              t,
+              career,
+              team,
+              'PLAYERS',
+              assets.where((a) => a.player != null).toList(),
+              blocked,
             ),
-          for (final asset in assets) _assetTile(career, team, asset, blocked),
+            _groupedTiles(
+              t,
+              career,
+              team,
+              'THIS YEAR PICKS',
+              assets.where((a) => a.pick != null).toList(),
+              blocked,
+            ),
+            _groupedTiles(
+              t,
+              career,
+              team,
+              'FUTURE PICKS',
+              assets.where((a) => a.futurePick != null).toList(),
+              blocked,
+            ),
+            _groupedTiles(
+              t,
+              career,
+              team,
+              'DRAFT RIGHTS',
+              assets.where((a) => a.rights != null).toList(),
+              blocked,
+            ),
+          ] else ...[
+            for (final asset in assets)
+              _assetTile(career, team, asset, blocked),
+          ],
         ],
       ),
+    );
+  }
+
+  Widget _groupedTiles(
+    HardwoodCommandTokens t,
+    GmCareer career,
+    Team team,
+    String heading,
+    List<_TradeAsset> items,
+    bool blocked,
+  ) {
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: EdgeInsets.only(top: t.space200),
+          child: Text(
+            '$heading (${items.length})',
+            style: TextStyle(
+              color: t.textMuted,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.5,
+            ),
+          ),
+        ),
+        for (final asset in items) _assetTile(career, team, asset, blocked),
+      ],
     );
   }
 
@@ -965,22 +1296,22 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
         _BannerKind.danger,
         Icons.gavel,
         'BREAKS LEAGUE RULES',
-        'Illegal trade: ${_legalReason(quote.legalReason)}',
-        'No team can accept this package. Change the assets.',
+        'Illegal trade: ${_legalDetail(career, quote)}',
+        'No team can accept this package while it violates league rules. Adjust the selected assets.',
       ),
       TradeOfferStatus.legalRejected => (
         _BannerKind.warning,
         Icons.thumb_down_alt_outlined,
         '${other.name.toUpperCase()} SAYS NO',
         'Legal trade, rejected: ${_valuationReason(quote.valuation!.reason)}',
-        'The trade follows league rules. Improve the offer to change their mind.',
+        'The trade follows league rules. Improve the offer if you want ${other.name} to accept.',
       ),
       TradeOfferStatus.legalAccepted => (
         _BannerKind.success,
         Icons.handshake,
         'DEAL AGREED',
         'Legal trade, accepted by ${other.name}.',
-        'Review the financial impact, then confirm to make it official.',
+        'Your franchise keeps final say: review the roster, cap, and draft-capital impact before confirming.',
       ),
     };
     return Column(
@@ -1179,6 +1510,20 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
     );
   }
 
+  String _legalDetail(GmCareer career, TradeOfferQuote quote) {
+    if (quote.legalReason == PlayerTradeRejection.stepienRule) {
+      final teamLabel = quote.legalRejectionTeamId == null
+          ? 'Affected franchise'
+          : _teamName(career, quote.legalRejectionTeamId!);
+      final detail = quote.legalRejectionDetail?.toString();
+      if (detail != null && detail.isNotEmpty) {
+        return '$teamLabel: $detail (Stepien Rule — acquired 1st-round picks satisfy this rule).';
+      }
+      return '$teamLabel would hold zero first-round picks in two consecutive upcoming drafts (Stepien Rule).';
+    }
+    return _legalReason(quote.legalReason);
+  }
+
   String _legalReason(PlayerTradeRejection? reason) => switch (reason) {
     PlayerTradeRejection.windowClosed => 'Trade window is closed.',
     PlayerTradeRejection.invalidFranchises => 'Choose a valid trade partner.',
@@ -1238,6 +1583,7 @@ class _TradeAsset {
     this.player,
     this.contract,
     this.pick,
+    this.futurePick,
     this.rights,
   });
   final String key;
@@ -1257,6 +1603,7 @@ class _TradeAsset {
   final Player? player;
   final PlayerContract? contract;
   final DraftPick? pick;
+  final FutureDraftPick? futurePick;
   final DraftRights? rights;
 }
 

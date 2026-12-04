@@ -3,13 +3,14 @@ import 'package:simulation_core/simulation_core.dart';
 
 import '../../theme/hardwood_command_theme.dart';
 import 'career_controller.dart';
+import 'career_draft_assets_view.dart';
 import 'career_player_profile_screen.dart';
 import 'career_rotation_screen.dart';
 import 'career_staff_view.dart';
 import 'career_ui_labels.dart';
 import 'widgets/hardwood_components.dart';
 
-enum _TeamSubView { rosterAndDepth, capAndContracts, staff }
+enum _TeamSubView { rosterAndDepth, capAndContracts, draftAssets, staff }
 
 /// D02 Team Roster & Depth + Cap & Contracts + M011 Staff destination.
 class CareerTeamTab extends StatefulWidget {
@@ -29,62 +30,69 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final career = widget.controller.career;
-    if (career == null) {
-      return const Center(child: CircularProgressIndicator());
-    }
+    return ListenableBuilder(
+      listenable: widget.controller,
+      builder: (context, _) {
+        final career = widget.controller.career;
+        if (career == null) {
+          return const Center(child: CircularProgressIndicator());
+        }
 
-    final team = career.userTeam;
-    final finances = career.finances.financesFor(team.id);
-    final capPayroll = career.finances.capPayrollFor(
-      team.id,
-      career.currentYear,
-    );
-    final capRoom = FinancialRules.salaryCap - capPayroll;
-    final projectedCash = career.finances.projectedEndOfSeasonCash(
-      team.id,
-      career.currentYear,
-    );
+        final team = career.userTeam;
+        final finances = career.finances.financesFor(team.id);
+        final capPayroll = career.finances.capPayrollFor(
+          team.id,
+          career.currentYear,
+        );
+        final capRoom = FinancialRules.salaryCap - capPayroll;
+        final projectedCash = career.finances.projectedEndOfSeasonCash(
+          team.id,
+          career.currentYear,
+        );
 
-    return ListView(
-      key: const ValueKey('career-team-tab'),
-      padding: EdgeInsets.all(t.space300),
-      children: [
-        _buildSubViewSwitcher(t),
-        SizedBox(height: t.space300),
-        if (_subView == _TeamSubView.rosterAndDepth) ...[
-          // M010: lineup/rotation lives with roster & depth, above the roster.
-          _buildRotationEntry(context, t, career),
-          SizedBox(height: t.space300),
-          _buildRosterSummaryCard(t, career, team, capRoom),
-          SizedBox(height: t.space200),
-          _buildPositionFilterBar(t, team),
-          SizedBox(height: t.space200),
-          for (final pos
-              in _selectedPosition == null
-                  ? Position.values
-                  : <Position>[_selectedPosition!])
-            _buildPositionGroup(context, t, career, team, pos),
-        ] else if (_subView == _TeamSubView.staff) ...[
-          CareerStaffView(controller: widget.controller),
-        ] else ...[
-          _buildCapOverviewCard(
-            t,
-            career: career,
-            team: team,
-            finances: finances,
-            capPayroll: capPayroll,
-            capRoom: capRoom,
-            projectedCash: projectedCash,
-          ),
-          SizedBox(height: t.space300),
-          _buildMultiYearCommitmentsCard(t, career, team),
-          SizedBox(height: t.space300),
-          _buildExpiringContractsSection(context, t, career, team),
-          SizedBox(height: t.space300),
-          _buildAllContractsSection(context, t, career, team),
-        ],
-      ],
+        return ListView(
+          key: const ValueKey('career-team-tab'),
+          padding: EdgeInsets.all(t.space300),
+          children: [
+            _buildSubViewSwitcher(t),
+            SizedBox(height: t.space300),
+            if (_subView == _TeamSubView.rosterAndDepth) ...[
+              // M010: lineup/rotation lives with roster & depth, above the roster.
+              _buildRotationEntry(context, t, career),
+              SizedBox(height: t.space300),
+              _buildRosterSummaryCard(t, career, team, capRoom),
+              SizedBox(height: t.space200),
+              _buildPositionFilterBar(t, team),
+              SizedBox(height: t.space200),
+              for (final pos
+                  in _selectedPosition == null
+                      ? Position.values
+                      : <Position>[_selectedPosition!])
+                _buildPositionGroup(context, t, career, team, pos),
+            ] else if (_subView == _TeamSubView.draftAssets) ...[
+              CareerDraftAssetsView(controller: widget.controller),
+            ] else if (_subView == _TeamSubView.staff) ...[
+              CareerStaffView(controller: widget.controller),
+            ] else ...[
+              _buildCapOverviewCard(
+                t,
+                career: career,
+                team: team,
+                finances: finances,
+                capPayroll: capPayroll,
+                capRoom: capRoom,
+                projectedCash: projectedCash,
+              ),
+              SizedBox(height: t.space300),
+              _buildMultiYearCommitmentsCard(t, career, team),
+              SizedBox(height: t.space300),
+              _buildExpiringContractsSection(context, t, career, team),
+              SizedBox(height: t.space300),
+              _buildAllContractsSection(context, t, career, team),
+            ],
+          ],
+        );
+      },
     );
   }
 
@@ -177,39 +185,64 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
   }
 
   Widget _buildSubViewSwitcher(HardwoodCommandTokens t) {
-    return Row(
-      children: [
-        Expanded(
-          child: _subViewButton(
-            t,
-            key: const ValueKey('team-view-roster'),
-            label: 'ROSTER & DEPTH',
-            selected: _subView == _TeamSubView.rosterAndDepth,
-            onTap: () => setState(() => _subView = _TeamSubView.rosterAndDepth),
+    final rosterBtn = _subViewButton(
+      t,
+      key: const ValueKey('team-view-roster'),
+      label: 'ROSTER & DEPTH',
+      selected: _subView == _TeamSubView.rosterAndDepth,
+      onTap: () => setState(() => _subView = _TeamSubView.rosterAndDepth),
+    );
+    final capBtn = _subViewButton(
+      t,
+      key: const ValueKey('team-view-cap'),
+      label: 'CAP & CONTRACTS',
+      selected: _subView == _TeamSubView.capAndContracts,
+      onTap: () => setState(() => _subView = _TeamSubView.capAndContracts),
+    );
+    final draftAssetsBtn = _subViewButton(
+      t,
+      key: const ValueKey('team-view-draft-assets'),
+      label: 'DRAFT ASSETS',
+      selected: _subView == _TeamSubView.draftAssets,
+      onTap: () => setState(() => _subView = _TeamSubView.draftAssets),
+    );
+    final staffBtn = _subViewButton(
+      t,
+      key: const ValueKey('team-view-staff'),
+      label: 'STAFF',
+      selected: _subView == _TeamSubView.staff,
+      onTap: () => setState(() => _subView = _TeamSubView.staff),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= 560) {
+          return Row(
+            children: [
+              Expanded(child: rosterBtn),
+              SizedBox(width: t.space200),
+              Expanded(child: capBtn),
+              SizedBox(width: t.space200),
+              Expanded(child: draftAssetsBtn),
+              SizedBox(width: t.space200),
+              Expanded(child: staffBtn),
+            ],
+          );
+        }
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              rosterBtn,
+              SizedBox(width: t.space200),
+              capBtn,
+              SizedBox(width: t.space200),
+              draftAssetsBtn,
+              SizedBox(width: t.space200),
+              staffBtn,
+            ],
           ),
-        ),
-        SizedBox(width: t.space200),
-        Expanded(
-          child: _subViewButton(
-            t,
-            key: const ValueKey('team-view-cap'),
-            label: 'CAP & CONTRACTS',
-            selected: _subView == _TeamSubView.capAndContracts,
-            onTap: () =>
-                setState(() => _subView = _TeamSubView.capAndContracts),
-          ),
-        ),
-        SizedBox(width: t.space200),
-        Expanded(
-          child: _subViewButton(
-            t,
-            key: const ValueKey('team-view-staff'),
-            label: 'STAFF',
-            selected: _subView == _TeamSubView.staff,
-            onTap: () => setState(() => _subView = _TeamSubView.staff),
-          ),
-        ),
-      ],
+        );
+      },
     );
   }
 

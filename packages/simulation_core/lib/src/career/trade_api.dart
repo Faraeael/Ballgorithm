@@ -75,6 +75,35 @@ final class TradeTeamPreview {
   final List<TradePayrollYearPreview> payrollByYear;
 }
 
+/// Ephemeral, read-only league-wide public rank & quality-tier projection for UI
+/// presentation. Computed once per career state without RNG or hidden inputs.
+final class TradeDraftCapitalProjection {
+  const TradeDraftCapitalProjection._(this.rankSource, this._ranksByTeamId);
+
+  final TradeProjectionRankSource rankSource;
+  final Map<String, int> _ranksByTeamId;
+
+  /// Public projected team strength rank (`1..30`, `1` strongest) for
+  /// [originalOwner].
+  int projectedRankFor(TeamId originalOwner) =>
+      _ranksByTeamId[originalOwner.value] ??
+      (throw ArgumentError.value(
+        originalOwner.value,
+        'originalOwner',
+        'Unknown franchise id in career projection',
+      ));
+
+  /// Public quality classification for a future pick originating from
+  /// [originalOwner].
+  TradePickQualityBand qualityBandFor({
+    required int round,
+    required TeamId originalOwner,
+  }) => TradeValuationService.qualityBandForFuturePick(
+    round: round,
+    projectedRank: projectedRankFor(originalOwner),
+  );
+}
+
 /// Ephemeral, read-only trade evaluation quote bound to a canonical proposal and
 /// authoritative pre-trade state fingerprint. Never serialized into career JSON.
 final class TradeOfferQuote {
@@ -92,14 +121,18 @@ final class TradeOfferQuote {
     this.stateFingerprint,
     this._career,
     this._proposal,
-    this._authenticProductionQuote,
-  );
+    this._authenticProductionQuote, {
+    this.legalRejectionTeamId,
+    this.legalRejectionDetail,
+  });
 
   /// Test-only factory used to construct modified or unverified quotes so tests
   /// can assert [TradeOfferService.executeAccepted] rejects tampered metadata.
   factory TradeOfferQuote.forTesting({
     required TradeOfferStatus status,
     PlayerTradeRejection? legalReason,
+    TeamId? legalRejectionTeamId,
+    Object? legalRejectionDetail,
     TradeValuation? valuation,
     Map<TeamId, TradeTeamPreview> teamPreviews = const {},
     int valuationVersion = TradeValuationService.currentValuationVersion,
@@ -127,10 +160,14 @@ final class TradeOfferQuote {
     career,
     proposal,
     authenticProductionQuote,
+    legalRejectionTeamId: legalRejectionTeamId,
+    legalRejectionDetail: legalRejectionDetail,
   );
 
   final TradeOfferStatus status;
   final PlayerTradeRejection? legalReason;
+  final TeamId? legalRejectionTeamId;
+  final Object? legalRejectionDetail;
   final TradeValuation? valuation;
   final Map<TeamId, TradeTeamPreview> teamPreviews;
   final int valuationVersion;
@@ -473,6 +510,18 @@ abstract final class TradeOfferService {
   static List<String> currentYearTradedKeys(Set<String> keys) =>
       keys.toList()..sort();
 
+  /// Computes read-only public team rank projections once per [career] state for
+  /// UI quality labels without exposing internal valuation points.
+  static TradeDraftCapitalProjection projectDraftCapital(GmCareer career) {
+    final snapshot = TradeValuationService.projectTeamRanks(career);
+    return TradeDraftCapitalProjection._(snapshot.source, snapshot.ranks);
+  }
+
+  /// Evaluates current simplified Stepien Rule inventory compliance for [teamId]
+  /// using the authoritative [PlayerTradeService] rule.
+  static TradeStepienStatus stepienStatus(GmCareer career, TeamId teamId) =>
+      PlayerTradeService.evaluateStepienStatus(career: career, teamId: teamId);
+
   static TradeOfferQuote evaluate(
     GmCareer career,
     PlayerTradeProposal proposal, {
@@ -539,6 +588,8 @@ abstract final class TradeOfferService {
         career,
         proposal,
         true,
+        legalRejectionTeamId: error.teamId,
+        legalRejectionDetail: error.detail,
       );
     }
   }

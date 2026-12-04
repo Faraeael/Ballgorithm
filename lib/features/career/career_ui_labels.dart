@@ -94,4 +94,49 @@ abstract final class CareerUiLabels {
     StaffRejectionCode.renewalExceedsMaximum =>
       'Total contract length cannot exceed 5 years.',
   };
+
+  static String pickQualityBand(TradePickQualityBand band) => switch (band) {
+    TradePickQualityBand.projectedEarlyFirst => 'Projected early first round',
+    TradePickQualityBand.projectedMidFirst => 'Projected mid first round',
+    TradePickQualityBand.projectedLateFirst => 'Projected late first round',
+    TradePickQualityBand.futureSecondRound => 'Future second-round pick',
+  };
+
+  static String projectionRankSource(TradeProjectionRankSource source) =>
+      switch (source) {
+        TradeProjectionRankSource.blendedPriorAndLiveStandings =>
+          'Projected from blended prior & live standings',
+        TradeProjectionRankSource.currentRegularSeasonStandings =>
+          'Projected from regular-season standings',
+        TradeProjectionRankSource.priorSeasonStandings =>
+          'Projected from prior-season standings',
+        TradeProjectionRankSource.preSeasonStarterStrength =>
+          'Projected from pre-season team strength',
+      };
+
+  static String teamAbbreviation(GmCareer career, TeamId teamId) =>
+      career.league.teams
+          .where((t) => t.id == teamId)
+          .firstOrNull
+          ?.abbreviation ??
+      teamId.value;
+
+  static String teamName(GmCareer career, TeamId teamId) =>
+      career.league.teams.where((t) => t.id == teamId).firstOrNull?.name ??
+      teamId.value;
+
+  /// Canonical and logical pick keys already traded in [career.currentYear].
+  static Set<String> currentSeasonTradedAssetKeys(GmCareer career) {
+    final keys = <String>{};
+    for (final record in career.tradeHistory) {
+      if (record.seasonYear != career.currentYear) continue;
+      for (final asset in record.assets) {
+        keys.add(asset.canonicalKey);
+        if (asset.logicalPickId != null) {
+          keys.add(asset.logicalPickId!);
+        }
+      }
+    }
+    return keys;
+  }
 }

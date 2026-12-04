@@ -23,6 +23,14 @@ enum TradeProjectionRankSource {
   preSeasonStarterStrength,
 }
 
+/// Public-facing projected quality tier for an unmaterialized future pick.
+enum TradePickQualityBand {
+  projectedEarlyFirst,
+  projectedMidFirst,
+  projectedLateFirst,
+  futureSecondRound,
+}
+
 final class TradePickValuationBreakdown {
   const TradePickValuationBreakdown({
     required this.logicalId,
@@ -984,6 +992,20 @@ abstract final class TradeValuationService {
       (ai == p.firstTeam ? p.picksFromSecond : p.picksFromFirst).any(
         (pick) => pick.overallPick <= 5,
       );
+
+  /// Classifies a future draft pick into a public-safe quality band based on
+  /// its round and the original franchise's public projected team rank (`1..30`,
+  /// `1` strongest).
+  static TradePickQualityBand qualityBandForFuturePick({
+    required int round,
+    required int projectedRank,
+  }) {
+    if (round == 2) return TradePickQualityBand.futureSecondRound;
+    RangeError.checkValueInInterval(projectedRank, 1, 30, 'projectedRank');
+    if (projectedRank >= 21) return TradePickQualityBand.projectedEarlyFirst;
+    if (projectedRank >= 11) return TradePickQualityBand.projectedMidFirst;
+    return TradePickQualityBand.projectedLateFirst;
+  }
 
   /// Pure deterministic valuation calculation for a single unmaterialized future
   /// pick (`yearsOut` in 1..4) given original-owner projected rank `1..30`.

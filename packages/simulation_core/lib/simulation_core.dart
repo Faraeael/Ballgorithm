@@ -151,7 +151,13 @@ export 'src/career/trade_service.dart'
         FutureDraftPickTradeAsset,
         PlayerTradeAsset,
         PlayerTradeProposal,
-        PlayerTradeRejection;
+        PlayerTradeRejection,
+        TradeStepienStatus;
 export 'src/career/trade_window.dart';
 export 'src/career/trade_valuation.dart'
-    show FranchiseTradeStrategy, TradeEvaluationReason, TradeValuation;
+    show
+        FranchiseTradeStrategy,
+        TradeEvaluationReason,
+        TradePickQualityBand,
+        TradeProjectionRankSource,
+        TradeValuation;

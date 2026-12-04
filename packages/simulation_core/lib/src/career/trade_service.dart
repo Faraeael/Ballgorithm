@@ -45,6 +45,14 @@ typedef FutureDraftPickTradeAsset = ({
   TeamId expectedOwner,
 });
 
+/// Read-only Stepien Rule status across the active four-draft horizon for a team.
+typedef TradeStepienStatus = ({
+  List<int> horizonYears,
+  Map<int, int> round1CountsByYear,
+  List<({int firstYear, int secondYear})> violatingPairs,
+  bool isCompliant,
+});
+
 final class PlayerTradeProposal {
   PlayerTradeProposal({
     required this.careerId,
@@ -745,15 +753,11 @@ abstract final class PlayerTradeService {
   /// Both participating franchises must hold at least one Round 1 draft pick
   /// (original or acquired) in every adjacent pair of drafts across the active
   /// 4-draft horizon after applying the complete transaction atomically.
-  static void _validateStepienRule({
-    required GmCareer career,
-    required TeamId firstTeam,
-    required TeamId secondTeam,
-    required DraftOrder nextDraftOrder,
-    required FutureDraftPickInventory nextFutureDraftPicks,
-  }) {
+  /// Returns the canonical upcoming four-draft horizon `[Y..Y+3]` pre-draft or
+  /// `[Y+1..Y+4]` post-draft.
+  static List<int> activeStepienHorizonYears(GmCareer career) {
     final isCompleted = career.draftExecutionState.isCompleted;
-    final horizonYears = isCompleted
+    return isCompleted
         ? [
             for (var offset = 1; offset <= 4; offset++)
               career.currentYear + offset,
@@ -762,33 +766,73 @@ abstract final class PlayerTradeService {
             for (var offset = 0; offset <= 3; offset++)
               career.currentYear + offset,
           ];
+  }
 
-    int round1Count(TeamId teamId, int draftYear) {
+  /// Evaluates simplified Stepien compliance on [draftOrder] / [futureDraftPicks]
+  /// (defaulting to [career]'s current inventories) using the authoritative rule.
+  static TradeStepienStatus evaluateStepienStatus({
+    required GmCareer career,
+    required TeamId teamId,
+    DraftOrder? draftOrder,
+    FutureDraftPickInventory? futureDraftPicks,
+  }) {
+    final isCompleted = career.draftExecutionState.isCompleted;
+    final horizonYears = activeStepienHorizonYears(career);
+    final activeDraftOrder = draftOrder ?? career.draftOrder;
+    final activeFuturePicks = futureDraftPicks ?? career.futureDraftPicks;
+
+    int round1Count(int draftYear) {
       if (!isCompleted && draftYear == career.currentYear) {
-        return nextDraftOrder.round1Picks
+        return activeDraftOrder.round1Picks
             .where((pick) => pick.currentOwnerTeamId == teamId)
             .length;
       }
-      return nextFutureDraftPicks
+      return activeFuturePicks
           .forDraftYear(draftYear)
           .where((pick) => pick.round == 1 && pick.currentOwnerTeamId == teamId)
           .length;
     }
 
+    final counts = <int, int>{for (final y in horizonYears) y: round1Count(y)};
+    final violating = <({int firstYear, int secondYear})>[];
+    for (var i = 0; i < horizonYears.length - 1; i++) {
+      final firstYear = horizonYears[i];
+      final secondYear = horizonYears[i + 1];
+      if (counts[firstYear] == 0 && counts[secondYear] == 0) {
+        violating.add((firstYear: firstYear, secondYear: secondYear));
+      }
+    }
+    return (
+      horizonYears: List.unmodifiable(horizonYears),
+      round1CountsByYear: Map.unmodifiable(counts),
+      violatingPairs: List.unmodifiable(violating),
+      isCompliant: violating.isEmpty,
+    );
+  }
+
+  static void _validateStepienRule({
+    required GmCareer career,
+    required TeamId firstTeam,
+    required TeamId secondTeam,
+    required DraftOrder nextDraftOrder,
+    required FutureDraftPickInventory nextFutureDraftPicks,
+  }) {
     for (final teamId in [firstTeam, secondTeam]) {
-      for (var i = 0; i < horizonYears.length - 1; i++) {
-        final firstYear = horizonYears[i];
-        final secondYear = horizonYears[i + 1];
-        if (round1Count(teamId, firstYear) == 0 &&
-            round1Count(teamId, secondYear) == 0) {
-          throw PlayerTradeRejected(
-            PlayerTradeRejection.stepienRule,
-            teamId: teamId,
-            detail:
-                'Cannot hold zero first-round picks in consecutive drafts '
-                '$firstYear and $secondYear',
-          );
-        }
+      final status = evaluateStepienStatus(
+        career: career,
+        teamId: teamId,
+        draftOrder: nextDraftOrder,
+        futureDraftPicks: nextFutureDraftPicks,
+      );
+      if (!status.isCompliant) {
+        final pair = status.violatingPairs.first;
+        throw PlayerTradeRejected(
+          PlayerTradeRejection.stepienRule,
+          teamId: teamId,
+          detail:
+              'Cannot hold zero first-round picks in consecutive drafts '
+              '${pair.firstYear} and ${pair.secondYear}',
+        );
       }
     }
   }
