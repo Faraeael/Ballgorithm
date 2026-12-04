@@ -2523,7 +2523,24 @@ Future<GmCareer?> _reportStartingSituationSeasons(
             ..['schemaVersion'] = GmCareerCodec.currentSchemaVersion
             ..['playInState'] = null
             ..['playoffState'] = null
-            ..['seasonHistory'] = const <Object?>[];
+            ..['seasonHistory'] = const <Object?>[]
+            ..['retiredPlayers'] = const <Object?>[]
+            ..['seasonSettlements'] = const <Object?>[]
+            ..['careerDraftRights'] = const <String, Object?>{}
+            ..['carriedUnsignedProspects'] = const <String, Object?>{}
+            ..['marketHistory'] = const <Object?>[]
+            ..['userRotation'] = CareerRotationSettings.auto.toJson()
+            ..['staff'] = StaffState.incumbentsFor(
+              finances: career.finances,
+              generationSeed: career.generationSeed,
+            ).toJson()
+            ..['tradeHistory'] = const <Object?>[]
+            ..['futureDraftPicks'] = FutureDraftPickInventory.initialFor(
+              currentYear: career.currentYear,
+              isDraftCompleted: career.draftExecutionState.isCompleted,
+              teamIds: career.league.teams.map((t) => t.id),
+            ).toJsonList()
+            ..['emergencySettlement'] = null;
       expect(migratedV20Save, expectedV20Save);
       reportPlayInProgress('v18-migration-complete');
 
@@ -2559,7 +2576,7 @@ Future<GmCareer?> _reportStartingSituationSeasons(
       await tester.pumpWidget(app);
       await tester.pumpAndSettle();
       reportPlayInProgress('completed-career-screen');
-      final enterButton = find.byKey(const ValueKey('btn-enter-play-in'));
+      final enterButton = find.byKey(const ValueKey('home-primary-cta'));
       await tester.ensureVisible(enterButton);
       expect(enterButton, findsOneWidget);
       for (final size in const [Size(360, 640), Size(393, 852)]) {
@@ -2573,6 +2590,7 @@ Future<GmCareer?> _reportStartingSituationSeasons(
       }
       tester.view.resetPhysicalSize();
       final saveBeforeEntryCancel = await storage.read();
+      await tester.ensureVisible(enterButton);
       await tester.tap(enterButton);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cancel'));
@@ -2596,6 +2614,7 @@ Future<GmCareer?> _reportStartingSituationSeasons(
         throwsStateError,
       );
       await controller.loadCareer();
+      await tester.pumpAndSettle();
       expect(controller.career!.phase, CareerPhase.playIn);
       expect(controller.career!.currentYear, career.currentYear);
       expect(
@@ -2609,11 +2628,21 @@ Future<GmCareer?> _reportStartingSituationSeasons(
       expect(controller.career!.playInState!.originalRanking, hasLength(30));
       reportPlayInProgress('entry-reload-records-verified');
 
+      final openPlayInButton = find.byKey(const ValueKey('home-primary-cta'));
+      await tester.ensureVisible(openPlayInButton);
+      await tester.tap(openPlayInButton);
+      await tester.pumpAndSettle();
+
       expect(find.text('Play-In Tournament'), findsOneWidget);
-      expect(
-        find.byKey(ValueKey('simulate-play-in-${state.seasonId}-playin-g1')),
-        findsOneWidget,
+      final playNextGame = find.byKey(
+        ValueKey('simulate-play-in-${state.seasonId}-playin-g1'),
       );
+      await tester.scrollUntilVisible(
+        playNextGame,
+        220,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(playNextGame, findsOneWidget);
       for (final size in const [Size(360, 640), Size(393, 852)]) {
         tester.view.physicalSize = size;
         await tester.pumpAndSettle();
@@ -2624,14 +2653,13 @@ Future<GmCareer?> _reportStartingSituationSeasons(
       reportPlayInProgress('play-in-screen-layout');
 
       final saveBeforeGameCancel = await storage.read();
-      final playNextGame = find.byKey(
-        ValueKey('simulate-play-in-${state.seasonId}-playin-g1'),
-      );
       await tester.scrollUntilVisible(
         playNextGame,
         220,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: find.byType(Scrollable).last,
       );
+      await tester.ensureVisible(playNextGame);
+      await tester.pumpAndSettle();
       await tester.tap(playNextGame);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cancel'));
@@ -2655,7 +2683,13 @@ Future<GmCareer?> _reportStartingSituationSeasons(
       );
       expect(controller.draftRecoveryRequired, isTrue);
       expect(controller.career!.playInState!.gameResults, isEmpty);
+      await tester.scrollUntilVisible(
+        reloadButton,
+        220,
+        scrollable: find.byType(Scrollable).last,
+      );
       await tester.ensureVisible(reloadButton);
+      await tester.pumpAndSettle();
       await tester.tap(reloadButton);
       await tester.pumpAndSettle();
       expect(controller.career!.playInState!.gameResults, isEmpty);
@@ -2674,7 +2708,13 @@ Future<GmCareer?> _reportStartingSituationSeasons(
       );
       expect(controller.draftRecoveryRequired, isTrue);
       expect(controller.career!.playInState!.gameResults, isEmpty);
+      await tester.scrollUntilVisible(
+        reloadButton,
+        220,
+        scrollable: find.byType(Scrollable).last,
+      );
       await tester.ensureVisible(reloadButton);
+      await tester.pumpAndSettle();
       expect(reloadButton, findsOneWidget);
       await tester.tap(reloadButton);
       await tester.pumpAndSettle();
@@ -2779,8 +2819,16 @@ Future<GmCareer?> _reportStartingSituationSeasons(
         MaterialApp(home: PlayInTournamentScreen(controller: reloaded)),
       );
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('play-in-boxscore-1')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('play-in-boxscore-1')));
+      final boxScore1 = find.byKey(const ValueKey('play-in-boxscore-1'));
+      await tester.scrollUntilVisible(
+        boxScore1,
+        220,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.ensureVisible(boxScore1);
+      await tester.pumpAndSettle();
+      expect(boxScore1, findsOneWidget);
+      await tester.tap(boxScore1);
       await tester.pumpAndSettle();
       expect(find.text('Play-In Box Score'), findsOneWidget);
       for (final size in const [Size(360, 640), Size(393, 852)]) {
@@ -2849,8 +2897,19 @@ Future<void> _runPostseasonEndurance(
   await tester.pumpWidget(app);
   await tester.pumpAndSettle();
 
+  final viewPlayInResults = find.text('View Play-In Results');
+  await tester.ensureVisible(viewPlayInResults);
+  await tester.tap(viewPlayInResults);
+  await tester.pumpAndSettle();
+
   final enterButton = find.byKey(const ValueKey('btn-enter-playoffs'));
+  await tester.scrollUntilVisible(
+    enterButton,
+    220,
+    scrollable: find.byType(Scrollable).last,
+  );
   await tester.ensureVisible(enterButton);
+  await tester.pumpAndSettle();
   final beforeCancel = await storage.read();
   await tester.tap(enterButton);
   await tester.pumpAndSettle();
@@ -2860,7 +2919,13 @@ Future<void> _runPostseasonEndurance(
   expect(controller.career!.phase, CareerPhase.playIn);
 
   storage.failBeforePromotionNextWrite = true;
+  await tester.scrollUntilVisible(
+    enterButton,
+    220,
+    scrollable: find.byType(Scrollable).last,
+  );
   await tester.ensureVisible(enterButton);
+  await tester.pumpAndSettle();
   await tester.tap(enterButton);
   await tester.pumpAndSettle();
   await tester.tap(find.text('Confirm'));
@@ -2873,14 +2938,31 @@ Future<void> _runPostseasonEndurance(
   expect(controller.career!.phase, CareerPhase.playIn);
   expect(controller.draftRecoveryRequired, isTrue);
   final playInReload = find.byKey(const ValueKey('btn-play-in-reload'));
+  await tester.scrollUntilVisible(
+    playInReload,
+    220,
+    scrollable: find.byType(Scrollable).last,
+  );
   await tester.ensureVisible(playInReload);
-  await tester.tap(playInReload);
   await tester.pumpAndSettle();
+  await tester.tap(playInReload);
+  await _pumpUntilCareerCommand(
+    tester,
+    () => !controller.isLoading && !controller.draftRecoveryRequired,
+    reason: 'post-promotion playoff reload',
+  );
+  await tester.pump();
   expect(controller.career!.phase, CareerPhase.playIn);
   expect(controller.career!.playoffState, isNull);
 
   storage.failNextWrite = true;
+  await tester.scrollUntilVisible(
+    enterButton,
+    220,
+    scrollable: find.byType(Scrollable).last,
+  );
   await tester.ensureVisible(enterButton);
+  await tester.pumpAndSettle();
   await tester.tap(enterButton);
   await tester.pumpAndSettle();
   await tester.tap(find.text('Confirm'));
@@ -2892,9 +2974,20 @@ Future<void> _runPostseasonEndurance(
   await tester.pumpAndSettle();
   expect(controller.career!.phase, CareerPhase.playIn);
   expect(controller.draftRecoveryRequired, isTrue);
+  await tester.scrollUntilVisible(
+    playInReload,
+    220,
+    scrollable: find.byType(Scrollable).last,
+  );
   await tester.ensureVisible(playInReload);
-  await tester.tap(playInReload);
   await tester.pumpAndSettle();
+  await tester.tap(playInReload);
+  await _pumpUntilCareerCommand(
+    tester,
+    () => !controller.isLoading && !controller.draftRecoveryRequired,
+    reason: 'post-promotion playoff reload',
+  );
+  await tester.pump();
   expect(controller.career!.phase, CareerPhase.playoffs);
   expect(controller.career!.playoffState!.qualifiedTeams, hasLength(16));
   expect(controller.career!.currentYear, startingYear);
@@ -2922,6 +3015,16 @@ Future<void> _runPostseasonEndurance(
   );
   expect(storage.writes, writesAfterEntry);
 
+  final playInRoute = find.byType(PlayInTournamentScreen);
+  if (playInRoute.evaluate().isNotEmpty) {
+    Navigator.of(tester.element(playInRoute)).pop();
+    await tester.pumpAndSettle();
+  }
+  final continuePlayoffs = find.byKey(const ValueKey('home-primary-cta'));
+  await tester.ensureVisible(continuePlayoffs);
+  await tester.tap(continuePlayoffs);
+  await tester.pumpAndSettle();
+
   final playoffEntered = controller.career!;
   expect(find.text('Playoffs'), findsOneWidget);
   for (final size in const [Size(360, 640), Size(393, 852)]) {
@@ -2935,8 +3038,10 @@ Future<void> _runPostseasonEndurance(
   await tester.scrollUntilVisible(
     fullBracket,
     220,
-    scrollable: find.byType(Scrollable).first,
+    scrollable: find.byType(Scrollable).last,
   );
+  await tester.ensureVisible(fullBracket);
+  await tester.pumpAndSettle();
   await tester.tap(fullBracket);
   await tester.pumpAndSettle();
   expect(find.text('Full Playoff Bracket'), findsOneWidget);
@@ -2977,8 +3082,10 @@ Future<void> _runPostseasonEndurance(
   await tester.scrollUntilVisible(
     simulateButton,
     220,
-    scrollable: find.byType(Scrollable).first,
+    scrollable: find.byType(Scrollable).last,
   );
+  await tester.ensureVisible(simulateButton);
+  await tester.pumpAndSettle();
   await tester.tap(simulateButton);
   await tester.pumpAndSettle();
   await tester.tap(find.text('Cancel'));
@@ -3011,8 +3118,10 @@ Future<void> _runPostseasonEndurance(
   await tester.scrollUntilVisible(
     simulateButton,
     220,
-    scrollable: find.byType(Scrollable).first,
+    scrollable: find.byType(Scrollable).last,
   );
+  await tester.ensureVisible(simulateButton);
+  await tester.pumpAndSettle();
   await tester.tap(simulateButton);
   await tester.pumpAndSettle();
   await tester.tap(find.text('Confirm'));
@@ -3154,12 +3263,15 @@ Future<void> _runPostseasonEndurance(
   );
   expect(storage.writes, writesAfterChampion);
 
+  await tester.pumpAndSettle();
   final resultsButton = find.byKey(const ValueKey('view-playoff-game-results'));
   await tester.scrollUntilVisible(
     resultsButton,
     220,
-    scrollable: find.byType(Scrollable).first,
+    scrollable: find.byType(Scrollable).last,
   );
+  await tester.ensureVisible(resultsButton);
+  await tester.pumpAndSettle();
   await tester.tap(resultsButton);
   await tester.pumpAndSettle();
   expect(find.text('Playoff Game Results'), findsOneWidget);
