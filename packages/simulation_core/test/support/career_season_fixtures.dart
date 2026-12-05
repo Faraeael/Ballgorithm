@@ -85,12 +85,20 @@ GmCareer scheduledSeason(GmCareer cleared) =>
 GmCareer completedRegularSeasonThrough(
   GmCareer scheduled, {
   required int completedRounds,
-}) => _fabricateRegularSeason(scheduled, completedRounds: completedRounds);
+  TeamId Function(RegularSeasonFixture fixture)? winnerTeamIdFor,
+}) => _fabricateRegularSeason(
+  scheduled,
+  completedRounds: completedRounds,
+  winnerTeamIdFor: winnerTeamIdFor,
+);
 
 /// Fabricated (home 104–96) regular season whose inputs still come from the
 /// production adapter, then real Play-In and playoffs.
-GmCareer completeSeason(GmCareer scheduled) {
-  var c = _fabricateRegularSeason(scheduled);
+GmCareer completeSeason(
+  GmCareer scheduled, {
+  TeamId Function(RegularSeasonFixture fixture)? winnerTeamIdFor,
+}) {
+  var c = _fabricateRegularSeason(scheduled, winnerTeamIdFor: winnerTeamIdFor);
   c = const PlayInEntryService().enter(c);
   for (var g = 1; g <= 3; g++) {
     c = const PlayInGameService().simulateGame(
@@ -105,7 +113,11 @@ GmCareer completeSeason(GmCareer scheduled) {
   return c;
 }
 
-GmCareer _fabricateRegularSeason(GmCareer c, {int completedRounds = 82}) {
+GmCareer _fabricateRegularSeason(
+  GmCareer c, {
+  int completedRounds = 82,
+  TeamId Function(RegularSeasonFixture fixture)? winnerTeamIdFor,
+}) {
   final simLeague = _adapter.simulationLeagueFor(c);
   final rs0 = c.regularSeasonState!;
   final schedule = rs0.schedule!;
@@ -155,8 +167,18 @@ GmCareer _fabricateRegularSeason(GmCareer c, {int completedRounds = 82}) {
         }
       }
 
-      addLines(teamById[f.homeTeamId]!, 104);
-      addLines(teamById[f.awayTeamId]!, 96);
+      final winnerTeamId = winnerTeamIdFor?.call(f) ?? f.homeTeamId;
+      if (winnerTeamId != f.homeTeamId && winnerTeamId != f.awayTeamId) {
+        throw ArgumentError.value(
+          winnerTeamId,
+          'winnerTeamId',
+          'Winner must be a fixture participant',
+        );
+      }
+      final homeScore = winnerTeamId == f.homeTeamId ? 104 : 96;
+      final awayScore = winnerTeamId == f.awayTeamId ? 104 : 96;
+      addLines(teamById[f.homeTeamId]!, homeScore);
+      addLines(teamById[f.awayTeamId]!, awayScore);
       results[f.id] = RegularSeasonGameResult(
         fixtureId: f.id,
         seasonId: rs0.seasonId,
@@ -175,14 +197,21 @@ GmCareer _fabricateRegularSeason(GmCareer c, {int completedRounds = 82}) {
         inputEvidence: captured.evidence,
         periodsPlayed: 4,
         summary: SeasonGameSummary(
-          homeScore: 104,
-          awayScore: 96,
-          winnerTeamId: f.homeTeamId,
-          periodScoresHome: const {'Q1': 26, 'Q2': 26, 'Q3': 26, 'Q4': 26},
-          periodScoresAway: const {'Q1': 24, 'Q2': 24, 'Q3': 24, 'Q4': 24},
+          homeScore: homeScore,
+          awayScore: awayScore,
+          winnerTeamId: winnerTeamId,
+          periodScoresHome: {
+            for (final period in ['Q1', 'Q2', 'Q3', 'Q4'])
+              period: homeScore ~/ 4,
+          },
+          periodScoresAway: {
+            for (final period in ['Q1', 'Q2', 'Q3', 'Q4'])
+              period: awayScore ~/ 4,
+          },
           playerLines: {for (final l in lines) l.playerId: l},
         ),
       );
+
       fixtures.add(
         RegularSeasonFixture(
           id: f.id,

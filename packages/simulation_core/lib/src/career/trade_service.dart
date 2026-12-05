@@ -182,6 +182,49 @@ typedef _Move = ({
 
 /// Pure candidate construction; public callers must use acceptance validation.
 abstract final class PlayerTradeService {
+  /// Returns an individual player-asset rejection, excluding package-wide
+  /// legality such as salary matching, roster limits, and Stepien compliance.
+  static PlayerTradeRejection? playerAssetEligibility(
+    GmCareer career, {
+    required TeamId fromTeamId,
+    required PlayerId playerId,
+    String? expectedContractId,
+  }) {
+    final fromTeam = career.league.teams
+        .where((team) => team.id == fromTeamId)
+        .firstOrNull;
+    if (fromTeam == null) return PlayerTradeRejection.unavailableAsset;
+    final contract = career.finances.contractForPlayer(playerId);
+    if (contract == null) return PlayerTradeRejection.unavailableAsset;
+    final player = fromTeam.players
+        .where((candidate) => candidate.id == playerId)
+        .firstOrNull;
+    if (contract.teamId != fromTeamId || player == null) {
+      return PlayerTradeRejection.staleOwnership;
+    }
+    if (expectedContractId != null && contract.id != expectedContractId) {
+      return PlayerTradeRejection.staleContract;
+    }
+    final schedule = career.finances.scheduleFor(contract.id);
+    if (!contract.isActiveIn(career.currentYear) ||
+        schedule == null ||
+        contract.category == RosterCategory.trainingCamp ||
+        contract.category != fromTeam.roster.categoryOf(player.id)) {
+      return PlayerTradeRejection.unavailableAsset;
+    }
+    if (career.emergencySettlement?.offers.any(
+          (offer) => offer.playerId == playerId,
+        ) ==
+        true) {
+      return PlayerTradeRejection.emergencyContractRestricted;
+    }
+    if (career.freeAgentPool.acquisitions.forPlayer(playerId)?.origin ==
+        AcquisitionOrigin.hardship) {
+      return PlayerTradeRejection.hardshipAuthorizationBound;
+    }
+    return null;
+  }
+
   static GmCareer buildCandidate(
     GmCareer career,
     PlayerTradeProposal proposal, {
@@ -323,43 +366,23 @@ abstract final class PlayerTradeService {
     final moves = <String, _Move>{};
     void resolve(Team from, Team to, List<PlayerTradeAsset> assets) {
       for (final asset in assets) {
-        final current = career.finances.contractForPlayer(asset.playerId);
-        final player = from.players
-            .where((p) => p.id == asset.playerId)
-            .firstOrNull;
-        final schedule = current == null
-            ? null
-            : career.finances.scheduleFor(current.id);
         Never reject(PlayerTradeRejection reason) => throw PlayerTradeRejected(
           reason,
           teamId: from.id,
           playerId: asset.playerId,
         );
-        if (current == null) reject(PlayerTradeRejection.unavailableAsset);
-        if (current.teamId != from.id || player == null) {
-          reject(PlayerTradeRejection.staleOwnership);
-        }
-        if (current.id != asset.contractId) {
-          reject(PlayerTradeRejection.staleContract);
-        }
-        if (!current.isActiveIn(career.currentYear) ||
-            schedule == null ||
-            current.category == RosterCategory.trainingCamp ||
-            current.category != from.roster.categoryOf(player.id)) {
-          reject(PlayerTradeRejection.unavailableAsset);
-        }
-        if (career.emergencySettlement?.offers.any(
-              (offer) => offer.playerId == asset.playerId,
-            ) ==
-            true) {
-          reject(PlayerTradeRejection.emergencyContractRestricted);
-        }
-        if (career.freeAgentPool.acquisitions
-                .forPlayer(asset.playerId)
-                ?.origin ==
-            AcquisitionOrigin.hardship) {
-          reject(PlayerTradeRejection.hardshipAuthorizationBound);
-        }
+        final eligibility = playerAssetEligibility(
+          career,
+          fromTeamId: from.id,
+          playerId: asset.playerId,
+          expectedContractId: asset.contractId,
+        );
+        if (eligibility != null) reject(eligibility);
+        final current = career.finances.contractForPlayer(asset.playerId)!;
+        final player = from.players
+            .where((p) => p.id == asset.playerId)
+            .firstOrNull!;
+        final schedule = career.finances.scheduleFor(current.id)!;
         moves[current.id] = (
           player: player,
           contract: current,

@@ -632,13 +632,41 @@ abstract final class TradeValuationService {
     return _v2Strategy(career, team, projectTeamRanks(career));
   }
 
+  /// Computes v2 strategies for the league using one caller-supplied shared
+  /// public rank projection.
+  static Map<TeamId, FranchiseTradeStrategy> strategyV2ForTeams(
+    GmCareer career, {
+    required ({TradeProjectionRankSource source, Map<String, int> ranks})
+    rankSnapshot,
+  }) {
+    final priorRanks = _priorTeamRanks(career).ranks;
+    final teams = career.league.teams.toList()
+      ..sort((a, b) => a.id.value.compareTo(b.id.value));
+    return Map.unmodifiable({
+      for (final team in teams)
+        team.id: _strategyV2ForRanks(
+          career,
+          priorRank: priorRanks[team.id.value]!,
+          blendedRank: rankSnapshot.ranks[team.id.value]!,
+        ),
+    });
+  }
+
   static FranchiseTradeStrategy _v2Strategy(
     GmCareer career,
     Team team,
     ({TradeProjectionRankSource source, Map<String, int> ranks}) rankSnapshot,
-  ) {
-    final priorRank = _priorTeamRanks(career).ranks[team.id.value]!;
-    final blendedRank = rankSnapshot.ranks[team.id.value]!;
+  ) => _strategyV2ForRanks(
+    career,
+    priorRank: _priorTeamRanks(career).ranks[team.id.value]!,
+    blendedRank: rankSnapshot.ranks[team.id.value]!,
+  );
+
+  static FranchiseTradeStrategy _strategyV2ForRanks(
+    GmCareer career, {
+    required int priorRank,
+    required int blendedRank,
+  }) {
     final completedRounds = career.regularSeasonState?.completedRounds ?? 0;
     final priorTier = _strategyTierForRank(priorRank);
     final blendedTier = _strategyTierForRank(blendedRank);

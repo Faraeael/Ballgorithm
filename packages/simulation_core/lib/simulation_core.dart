@@ -153,6 +153,23 @@ export 'src/career/trade_service.dart'
         PlayerTradeProposal,
         PlayerTradeRejection,
         TradeStepienStatus;
+export 'src/career/autonomous_trade_candidate_generator.dart'
+    show
+        AutonomousTradeAssetScreenRejection,
+        AutonomousTradeCandidate,
+        AutonomousTradeCandidateBudget,
+        AutonomousTradeCandidateDiagnostics,
+        AutonomousTradeCandidateGenerationResult,
+        AutonomousTradeCandidateGenerationStage,
+        AutonomousTradeCandidateGenerator,
+        AutonomousTradeCandidateSignal,
+        AutonomousTradeCandidateSource,
+        AutonomousTradeCandidateState,
+        AutonomousTradeCandidateTimingObserver,
+        AutonomousTradeMarketContext,
+        AutonomousTradeMarketRejection,
+        AutonomousTradePackageScreenRejection,
+        AutonomousTradePackageTemplate;
 export 'src/career/trade_window.dart';
 export 'src/career/trade_valuation.dart'
     show
@@ -161,3 +178,13 @@ export 'src/career/trade_valuation.dart'
         TradePickQualityBand,
         TradeProjectionRankSource,
         TradeValuation;
+export 'src/career/trade_franchise_assessment.dart'
+    show
+        TradeDraftAssetAssessment,
+        TradeDraftRightsAssessment,
+        TradeFinancialYearAssessment,
+        TradeFranchiseAssessment,
+        TradeFranchiseAssessmentService,
+        TradeManagementObjective,
+        TradePlayerAssessment,
+        TradePositionQualityAssessment;
