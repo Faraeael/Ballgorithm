@@ -314,6 +314,7 @@ void main() {
         v23Map.remove('staff');
         v23Map.remove('tradeHistory');
         v23Map.remove('futureDraftPicks');
+        v23Map.remove('autonomousTradeMarketCheckpoints');
         v23Map.remove('emergencySettlement');
         final finMap = v23Map['finances'] as Map<String, dynamic>;
         finMap['schemaVersion'] = 1;
@@ -324,9 +325,27 @@ void main() {
         expect(migrated.schemaVersion, GmCareer.currentSchemaVersion);
         expect(migrated.finances.guaranteedLiabilities, isEmpty);
         expect(migrated.finances.debtByTeam, isEmpty);
+        final migratedState =
+            jsonDecode(GmCareerCodec.encode(migrated)) as Map<String, dynamic>
+              ..remove('autonomousTradeMarketCheckpoints');
+        final nativeState =
+            jsonDecode(GmCareerCodec.encode(completedChamp))
+                  as Map<String, dynamic>
+              ..remove('autonomousTradeMarketCheckpoints');
+        expect(migratedState, equals(nativeState));
         expect(
-          GmCareerCodec.encode(migrated),
-          equals(GmCareerCodec.encode(completedChamp)),
+          migrated.autonomousTradeMarketCheckpoints
+              .map((entry) => entry.context.completedRound)
+              .toList(),
+          [10, 20, 30, 40, 50, 55],
+        );
+        expect(
+          migrated.autonomousTradeMarketCheckpoints.every(
+            (entry) =>
+                entry.disposition ==
+                AutonomousTradeMarketDisposition.skippedByMigration,
+          ),
+          isTrue,
         );
       },
     );

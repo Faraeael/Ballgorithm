@@ -26,6 +26,7 @@ import '../models/player_contract.dart';
 import '../models/roster_category.dart';
 import '../models/roster_rules.dart';
 import '../models/team.dart';
+import 'autonomous_trade_market.dart';
 import 'career_phase.dart';
 import 'career_rotation_service.dart';
 import 'career_rotation_settings.dart';
@@ -102,6 +103,8 @@ final class GmCareer {
     List<SeasonMarketHistoryRecord> marketHistory = const [],
     List<TradeRecord> tradeHistory = const [],
     FutureDraftPickInventory? futureDraftPicks,
+    List<AutonomousTradeMarketCheckpoint> autonomousTradeMarketCheckpoints =
+        const [],
     this.userRotation = CareerRotationSettings.auto,
     StaffState? staff,
   }) : draftExecutionState =
@@ -171,6 +174,9 @@ final class GmCareer {
              draftExecutionState: draftExecutionState,
              league: league,
            ),
+       autonomousTradeMarketCheckpoints = List.unmodifiable(
+         autonomousTradeMarketCheckpoints,
+       ),
        marketHistory = List.unmodifiable(marketHistory) {
     this.staff =
         staff ??
@@ -227,7 +233,7 @@ final class GmCareer {
     );
   }
 
-  static const int currentSchemaVersion = 31;
+  static const int currentSchemaVersion = 32;
 
   final String id;
   final int schemaVersion;
@@ -298,6 +304,9 @@ final class GmCareer {
 
   /// Future draft asset inventory across the active 4-draft horizon (schema v31).
   final FutureDraftPickInventory futureDraftPicks;
+
+  /// Append-only autonomous market outcomes, including empty-market completion.
+  final List<AutonomousTradeMarketCheckpoint> autonomousTradeMarketCheckpoints;
   late final Map<String, TeamId> _tradeOrigins;
 
   TeamId _signingTeam(PlayerContract contract) =>
@@ -342,14 +351,34 @@ final class GmCareer {
     for (var i = 0; i < tradeHistory.length; i++) {
       final record = tradeHistory[i];
       record.validate();
+      final includesHuman =
+          record.firstTeam == userFranchiseId ||
+          record.secondTeam == userFranchiseId;
+      final provenanceAllowsParticipants = switch (record.origin) {
+        TradeRecordOrigin.legacyUnknown => includesHuman,
+        TradeRecordOrigin.human =>
+          includesHuman && record.initiatingTeamId == userFranchiseId,
+        TradeRecordOrigin.autonomous => !includesHuman,
+      };
+      final marketContext = record.marketContext;
+      if (marketContext != null &&
+          autonomousTradeMarketCheckpoints.any(
+            (checkpoint) =>
+                checkpoint.key == marketContext.key &&
+                checkpoint.disposition ==
+                    AutonomousTradeMarketDisposition.skippedByMigration,
+          )) {
+        throw FormatException(
+          'Autonomous receipt ${record.id} conflicts with migration skip',
+        );
+      }
       final year = record.seasonYear;
       if (record.sequence != i + 1 ||
           year < lastYear ||
           year > currentYear ||
           !teamIds.contains(record.firstTeam) ||
           !teamIds.contains(record.secondTeam) ||
-          (record.firstTeam != userFranchiseId &&
-              record.secondTeam != userFranchiseId)) {
+          !provenanceAllowsParticipants) {
         throw FormatException('Invalid trade receipt ${record.id}');
       }
       if (year != orderedYear) {
@@ -911,6 +940,7 @@ final class GmCareer {
     _validateSeasonSettlements(teamIds);
     _validateCareerDraftRights(teamIds, playerIds);
     _validateMarketHistory();
+    _validateAutonomousTradeMarketCheckpoints();
     _validateUserRotation();
     staff.validate(finances: finances, league: league);
   }
@@ -1100,6 +1130,68 @@ final class GmCareer {
       }
       previousYear = record.seasonYear;
     }
+  }
+
+  void _validateAutonomousTradeMarketCheckpoints() {
+    var previousYear = 0;
+    var previousOrdinal = -1;
+    final seen = <String>{};
+    for (final checkpoint in autonomousTradeMarketCheckpoints) {
+      checkpoint.validate();
+      final context = checkpoint.context;
+      final ordinal = context.checkpointOrdinal;
+      if (context.seasonYear > currentYear ||
+          context.seasonYear < previousYear ||
+          (context.seasonYear == previousYear && ordinal <= previousOrdinal) ||
+          !seen.add(checkpoint.key)) {
+        throw const FormatException(
+          'Autonomous market checkpoints must be unique and chronological',
+        );
+      }
+      if (context.seasonYear == currentYear &&
+          (phase == CareerPhase.openingOffseason ||
+              context.completedRound >
+                  (regularSeasonState?.completedRounds ?? -1))) {
+        throw FormatException(
+          'Autonomous market checkpoint ${checkpoint.key} is not completed',
+        );
+      }
+      previousYear = context.seasonYear;
+      previousOrdinal = ordinal;
+    }
+  }
+
+  /// Records an eligible market opportunity after its transaction batch ends.
+  GmCareer completeAutonomousTradeMarket(AutonomousTradeMarketContext context) {
+    context.validate();
+    if (phase != CareerPhase.regularSeason ||
+        context.seasonYear != currentYear ||
+        regularSeasonState?.completedRounds != context.completedRound ||
+        autonomousTradeMarketCheckpoints.any(
+          (entry) => entry.key == context.key,
+        )) {
+      throw const FormatException(
+        'Autonomous market checkpoint is not completable',
+      );
+    }
+    final checkpoints =
+        [
+          ...autonomousTradeMarketCheckpoints,
+          AutonomousTradeMarketCheckpoint(
+            context: context,
+            disposition: AutonomousTradeMarketDisposition.completed,
+          ),
+        ]..sort((a, b) {
+          final yearOrder = a.context.seasonYear.compareTo(
+            b.context.seasonYear,
+          );
+          return yearOrder != 0
+              ? yearOrder
+              : a.context.checkpointOrdinal.compareTo(
+                  b.context.checkpointOrdinal,
+                );
+        });
+    return copyWith(autonomousTradeMarketCheckpoints: checkpoints);
   }
 
   void _validateSeasonHistory(Set<String> teamIds) {
@@ -2559,6 +2651,7 @@ final class GmCareer {
     List<SeasonMarketHistoryRecord>? marketHistory,
     List<TradeRecord>? tradeHistory,
     FutureDraftPickInventory? futureDraftPicks,
+    List<AutonomousTradeMarketCheckpoint>? autonomousTradeMarketCheckpoints,
     CareerRotationSettings? userRotation,
     StaffState? staff,
   }) {
@@ -2569,6 +2662,22 @@ final class GmCareer {
       for (var i = 0; i < this.tradeHistory.length; i++) {
         if (!identical(tradeHistory[i], this.tradeHistory[i])) {
           throw const FormatException('Trade history is append-only');
+        }
+      }
+    }
+    if (autonomousTradeMarketCheckpoints != null) {
+      final updated = autonomousTradeMarketCheckpoints;
+      if (updated.length < this.autonomousTradeMarketCheckpoints.length) {
+        throw const FormatException('Autonomous market history is append-only');
+      }
+      for (var i = 0; i < this.autonomousTradeMarketCheckpoints.length; i++) {
+        final previous = this.autonomousTradeMarketCheckpoints[i];
+        final next = updated[i];
+        if (previous.key != next.key ||
+            previous.disposition != next.disposition) {
+          throw const FormatException(
+            'Autonomous market history is append-only',
+          );
         }
       }
     }
@@ -2615,6 +2724,9 @@ final class GmCareer {
       marketHistory: marketHistory ?? this.marketHistory,
       tradeHistory: tradeHistory ?? this.tradeHistory,
       futureDraftPicks: futureDraftPicks ?? this.futureDraftPicks,
+      autonomousTradeMarketCheckpoints:
+          autonomousTradeMarketCheckpoints ??
+          this.autonomousTradeMarketCheckpoints,
       userRotation: userRotation ?? this.userRotation,
       staff: staff ?? this.staff,
     );

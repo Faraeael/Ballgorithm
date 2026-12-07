@@ -20,6 +20,7 @@ String _projectV27Sha(String encoded) {
     ..['schemaVersion'] = 27
     ..remove('tradeHistory')
     ..remove('futureDraftPicks')
+    ..remove('autonomousTradeMarketCheckpoints')
     ..remove('emergencySettlement');
   return _sha256(jsonEncode(value));
 }

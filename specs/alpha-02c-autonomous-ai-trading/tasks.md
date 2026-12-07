@@ -1,6 +1,6 @@
 # ALPHA-02C T00 — Task Breakdown
 
-**Authorization:** T00, T01/T01R, and T02 under its T02-F reduced scope are accepted. T03–T06 require separate task-specific GO.
+**Authorization:** T00–T02 are accepted. T03 was authorized and has domain implementation in progress, but remains **PARTIAL**. T04–T06 remain separately gated; T04 is **NO-GO** pending bilateral accepted execution and schema regression evidence.
 
 ## T00 — Architecture and specification
 **State:** Accepted. Owner-approved policy record in `spec.md`.
@@ -24,11 +24,13 @@
 - **Excludes:** Autonomous pick-for-pick, reciprocal R1 replacement, materialized picks, draft rights, execution, authoritative validation, valuation, market cadence integration, schema v32, counters, three-team trades, UI.
 
 ## T03 — Bilateral v2 decision and internal authorization
-- **Goal:** Evaluate each AI independently and authorize only mutually accepted legal package.
-- **Candidate files:** existing core trade service/API, controller integration seam and focused core tests; avoid public human quote redesign unless required.
-- **Acceptance:** both diagnostics use v2/rev2 and correct team; unilateral accept never suffices; hard rejection on either side; user team disallowed; proposal/current state/version binding; live candidate rebuild; existing human quote behavior preserved.
-- **Test:** bilateral score/reason matrices, stale/reloaded/tampered authorization rejection, repeated execution, unchanged human offer regression tests.
-- **Excludes:** scheduler, persistent market marker, threshold tuning.
+**State:** Authorized; implementation partial. No automatic trading or scheduler.
+- **Goal:** Evaluate each AI independently and authorize only mutually accepted legal packages.
+- **Implemented:** Shared structural candidate builder; private non-user authorization; independent v2/rev-2 diagnostics; decision bound to candidate, proposal, state fingerprint, versions, and career identity; revalidation and shared application path; schema v32 provenance/checkpoint migration foundation.
+- **Observed gate:** Four eligible checkpoint careers plus one controlled roster-surplus career yielded 60 shortlisted candidates; 57 passed structure, 114 individual valuations, zero bilateral acceptances. T03 is not accepted until a real package passes both and executes.
+- **Required tests:** bilateral score/reason matrix, hard safeguards, stale/tampered/replayed authorization, v31→v32 and historical migrations, archive/receipt integrity, unchanged human quote/transaction regressions, real generated candidate diagnostics.
+- **T04 boundary:** No market scheduling, controller round integration, atomic persistence, ordinary progression activation, or transaction frequency enforcement.
+- **Excludes:** threshold/parameter changes, human autonomous trades, counters, UI, commit/push.
 
 ## T04 — Market scheduling, execution, and persistence
 - **Gate:** Separate owner GO after T03.

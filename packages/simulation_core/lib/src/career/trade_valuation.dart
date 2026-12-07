@@ -767,6 +767,259 @@ abstract final class TradeValuationService {
         : FranchiseTradeStrategy.rebuilding;
   }
 
+  /// Deterministic OVR-ranked rotation used by TradeValuation v2 (five starters
+  /// by natural position then OVR, plus up to five reserves).
+  static ({List<Player> starters, List<Player> reserves}) authoritativeRotation(
+    Team team,
+  ) {
+    final rot = _rotation(team);
+    return (starters: rot.starters, reserves: rot.reserves);
+  }
+
+  /// Lightweight read-only bilateral screening helper reusing authoritative v2
+  /// rotation, control, finance, draft, and safeguard rules without cloning
+  /// [GmCareer] or executing [PlayerTradeService.buildCandidate].
+  static ({
+    bool passedSafeguards,
+    TradeEvaluationReason reason,
+    int score,
+    int threshold,
+    int margin,
+    FranchiseTradeStrategy strategy,
+  })
+  screenPackageSide({
+    required GmCareer career,
+    required Team teamBefore,
+    required PlayerTradeProposal proposal,
+    required List<Player> outgoingPlayers,
+    required List<Player> incomingPlayers,
+    required ({TradeProjectionRankSource source, Map<String, int> ranks})
+    rankSnapshot,
+  }) {
+    final teamId = teamBefore.id;
+    final strategy = _v2Strategy(career, teamBefore, rankSnapshot);
+    final beforeRot = _rotation(teamBefore);
+
+    final outgoingIds = {for (final p in outgoingPlayers) p.id};
+    final afterStandard = [
+      for (final p in teamBefore.roster.standardPlayers)
+        if (!outgoingIds.contains(p.id)) p,
+      ...incomingPlayers,
+    ];
+    final order = <PlayerId, int>{
+      for (var i = 0; i < teamBefore.players.length; i++)
+        teamBefore.players[i].id: i,
+      for (var i = 0; i < incomingPlayers.length; i++)
+        incomingPlayers[i].id: teamBefore.players.length + i,
+    };
+    int comparePlayers(Player a, Player b) {
+      final rating = b.attributes.overallRating.compareTo(
+        a.attributes.overallRating,
+      );
+      if (rating != 0) return rating;
+      final roster = (order[a.id] ?? 999).compareTo(order[b.id] ?? 999);
+      return roster != 0 ? roster : a.id.value.compareTo(b.id.value);
+    }
+
+    final remaining = afterStandard.toList();
+    final afterStarters = <Player>[];
+    for (final position in Position.values) {
+      final same = remaining.where((p) => p.position == position).toList()
+        ..sort(comparePlayers);
+      if (same.isNotEmpty) {
+        afterStarters.add(same.first);
+        remaining.remove(same.first);
+      }
+    }
+    remaining.sort(comparePlayers);
+    while (afterStarters.length < 5 && remaining.isNotEmpty) {
+      afterStarters.add(remaining.removeAt(0));
+    }
+    remaining.sort(comparePlayers);
+    final afterRot = _Rotation(
+      afterStarters,
+      remaining.take(5).toList(),
+      _positionCounts(afterStandard).values.where((c) => c >= 2).length,
+      beforeRot.twoWayValue,
+    );
+
+    final basketball = _basketball(afterRot) - _basketball(beforeRot);
+
+    int controlFor(_Rotation rot) {
+      var s = 0;
+      for (final player in [...rot.starters, ...rot.reserves]) {
+        final age = career.careerProfiles.forPlayer(player.id)?.age;
+        final contract = career.finances.contractForPlayer(player.id);
+        final schedule = contract == null
+            ? null
+            : career.finances.scheduleFor(contract.id);
+        if (age == null || contract == null || schedule == null) continue;
+        final q = math.max(0, player.attributes.overallRating - 50);
+        final salaryLimit = math.min(4000, 100 * q);
+        final ageFactor = math.min(6, math.max(0, 27 - age));
+        final last = contract.startYear + contract.durationYears - 1;
+        for (var year = career.currentYear + 1; year <= last; year++) {
+          if ((schedule.salaryForYear(year) ?? 0) <= salaryLimit) {
+            s += ageFactor;
+          }
+        }
+      }
+      return s;
+    }
+
+    final control = controlFor(afterRot) - controlFor(beforeRot);
+
+    int fiveYearSalary(Player p) {
+      final contract = career.finances.contractForPlayer(p.id);
+      final schedule = contract == null
+          ? null
+          : career.finances.scheduleFor(contract.id);
+      if (schedule == null) return 0;
+      var sum = 0;
+      for (
+        var year = career.currentYear;
+        year <= career.currentYear + 4;
+        year++
+      ) {
+        sum += schedule.salaryForYear(year) ?? 0;
+      }
+      return sum;
+    }
+
+    final outSal = outgoingPlayers.fold<int>(
+      0,
+      (s, p) => s + fiveYearSalary(p),
+    );
+    final inSal = incomingPlayers.fold<int>(0, (s, p) => s + fiveYearSalary(p));
+    final beforeCount = teamBefore.roster.standardCount;
+    final afterCount = afterStandard.length;
+    final reserveDelta =
+        FinancialRules.minimumSalary *
+        (math.max(0, 14 - beforeCount) - math.max(0, 14 - afterCount));
+    final finance =
+        (outSal - inSal + reserveDelta) ~/ FinancialRules.minimumSalary;
+
+    final draftPackage = _evaluateV2DraftPackage(
+      career,
+      proposal,
+      teamId,
+      rankSnapshot,
+    );
+    final draft = draftPackage.draftPoints;
+    final score = _score(strategy, basketball, control, finance, draft);
+    final threshold = _thresholdFor(strategy);
+    final margin = score - threshold;
+
+    final beforePos = _positionCounts(teamBefore.roster.standardPlayers);
+    final afterPos = _positionCounts(afterStandard);
+    if (Position.values.any((p) => beforePos[p]! > 0 && afterPos[p] == 0)) {
+      return (
+        passedSafeguards: false,
+        reason: TradeEvaluationReason.missingNaturalPosition,
+        score: score,
+        threshold: threshold,
+        margin: margin,
+        strategy: strategy,
+      );
+    }
+
+    final departedTopTwo = [
+      for (final p in beforeRot.starters.take(2))
+        if (outgoingIds.contains(p.id)) p,
+    ];
+    if (departedTopTwo.isNotEmpty) {
+      final incomingIds = {for (final p in incomingPlayers) p.id};
+      final incomingStarters = [
+        for (final p in afterRot.starters)
+          if (incomingIds.contains(p.id)) p,
+      ];
+      final covered = _matchElite(departedTopTwo, incomingStarters);
+      int currentYearSalary(Player p) {
+        final contract = career.finances.contractForPlayer(p.id);
+        final schedule = contract == null
+            ? null
+            : career.finances.scheduleFor(contract.id);
+        return schedule?.salaryForYear(career.currentYear) ?? 0;
+      }
+
+      final capRelief =
+          outgoingPlayers.fold<int>(0, (s, p) => s + currentYearSalary(p)) -
+          incomingPlayers.fold<int>(0, (s, p) => s + currentYearSalary(p));
+      final rebuildHighDraftReturn =
+          draftPackage.hasIncomingTopFivePick ||
+          draftPackage.incomingR1RawSum >= 90;
+      final rebuildException =
+          strategy == FranchiseTradeStrategy.rebuilding &&
+          departedTopTwo.length == 1 &&
+          rebuildHighDraftReturn &&
+          draft >= 80 &&
+          capRelief >= 800;
+      if (!covered && !rebuildException) {
+        return (
+          passedSafeguards: false,
+          reason: TradeEvaluationReason.eliteReplacement,
+          score: score,
+          threshold: threshold,
+          margin: margin,
+          strategy: strategy,
+        );
+      }
+    }
+
+    int fiveYearGuaranteed(Player p) {
+      final contract = career.finances.contractForPlayer(p.id);
+      final schedule = contract == null
+          ? null
+          : career.finances.scheduleFor(contract.id);
+      if (schedule == null) return 0;
+      var total = 0;
+      for (
+        var year = career.currentYear;
+        year <= career.currentYear + 4;
+        year++
+      ) {
+        if (year >= schedule.signedYear &&
+            year < schedule.signedYear + schedule.guaranteedYears) {
+          total += schedule.salaryForYear(year) ?? 0;
+        }
+      }
+      return total;
+    }
+
+    final gIn = incomingPlayers.fold<int>(
+      0,
+      (s, p) => s + fiveYearGuaranteed(p),
+    );
+    final gOut = outgoingPlayers.fold<int>(
+      0,
+      (s, p) => s + fiveYearGuaranteed(p),
+    );
+    final guaranteeIncrease = (gIn - gOut) - reserveDelta;
+    final nonFinancial = _score(strategy, basketball, control, 0, draft);
+    if (guaranteeIncrease > 0 &&
+        nonFinancial <= guaranteeIncrease ~/ FinancialRules.minimumSalary) {
+      return (
+        passedSafeguards: false,
+        reason: TradeEvaluationReason.guaranteeBurden,
+        score: score,
+        threshold: threshold,
+        margin: margin,
+        strategy: strategy,
+      );
+    }
+
+    return (
+      passedSafeguards: score > threshold,
+      reason: score > threshold
+          ? TradeEvaluationReason.accepted
+          : TradeEvaluationReason.insufficientValue,
+      score: score,
+      threshold: threshold,
+      margin: margin,
+      strategy: strategy,
+    );
+  }
+
   static _Rotation _rotation(Team team) {
     final remaining = team.roster.standardPlayers.toList();
     final starters = <Player>[];

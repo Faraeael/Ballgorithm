@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:simulation_core/simulation_core.dart';
-import 'package:simulation_core/src/career/trade_record.dart';
 import 'package:simulation_core/src/career/trade_service.dart';
 import 'package:simulation_core/src/domain_versions.dart' as domain_versions;
 import 'package:test/test.dart';
@@ -253,12 +252,12 @@ void _assertHorizonInvariants(
 }
 
 void main() {
-  group('ALPHA-02B-T02 production schema v31 & new-career initialization', () {
+  group('ALPHA-02B-T02 production schema v32 & new-career initialization', () {
     test(
-      'canonical schema v31 is active and initializes all four situations',
+      'canonical schema v32 is active and initializes all four situations',
       () {
-        expect(GmCareer.currentSchemaVersion, 31);
-        expect(GmCareerCodec.currentSchemaVersion, 31);
+        expect(GmCareer.currentSchemaVersion, 32);
+        expect(GmCareerCodec.currentSchemaVersion, 32);
 
         for (final situation in FranchiseSituation.values) {
           final setup = const CareerSetupService().generate(
@@ -272,7 +271,7 @@ void main() {
             setup,
             id: 't02-init-${situation.name}',
           );
-          expect(career.schemaVersion, 31);
+          expect(career.schemaVersion, 32);
           expect(career.draftOrder.totalPicks, 60);
           _assertHorizonInvariants(career, expectedFutureYears: [2, 3, 4]);
           for (final team in career.league.teams) {
@@ -282,9 +281,9 @@ void main() {
 
           final encoded = GmCareerCodec.encode(career);
           final decodedMap = jsonDecode(encoded) as Map<String, dynamic>;
-          expect(decodedMap['schemaVersion'], 31);
+          expect(decodedMap['schemaVersion'], 32);
           final reloaded = GmCareerCodec.decode(encoded);
-          expect(reloaded.schemaVersion, 31);
+          expect(reloaded.schemaVersion, 32);
           expect(reloaded.futureDraftPicks, equals(career.futureDraftPicks));
           expect(GmCareerCodec.encode(reloaded), equals(encoded));
         }
@@ -331,28 +330,47 @@ void main() {
           final map =
               jsonDecode(GmCareerCodec.encode(c)) as Map<String, dynamic>
                 ..['schemaVersion'] = 30
-                ..remove('futureDraftPicks');
+                ..remove('futureDraftPicks')
+                ..remove('autonomousTradeMarketCheckpoints');
           return jsonEncode(map);
         }
 
         final migOpen = GmCareerCodec.decode(asV30(opening));
-        expect(migOpen.schemaVersion, 31);
+        expect(migOpen.schemaVersion, 32);
         _assertHorizonInvariants(migOpen, expectedFutureYears: [2, 3, 4]);
 
         final migPartial = GmCareerCodec.decode(asV30(partial));
-        expect(migPartial.schemaVersion, 31);
+        expect(migPartial.schemaVersion, 32);
         expect(migPartial.draftExecutionState.completedSelectionsCount, 12);
         _assertHorizonInvariants(migPartial, expectedFutureYears: [2, 3, 4]);
 
         for (final postDraft in [completed, regularSeason, playIn, playoffs]) {
           final migrated = GmCareerCodec.decode(asV30(postDraft));
-          expect(migrated.schemaVersion, 31);
+          expect(migrated.schemaVersion, 32);
           expect(migrated.phase, postDraft.phase);
           _assertHorizonInvariants(migrated, expectedFutureYears: [2, 3, 4, 5]);
+          final passedRounds = postDraft.phase == CareerPhase.openingOffseason
+              ? null
+              : postDraft.regularSeasonState?.completedRounds;
           expect(
-            GmCareerCodec.encode(migrated),
-            equals(GmCareerCodec.encode(postDraft)),
+            migrated.autonomousTradeMarketCheckpoints
+                .map((entry) => '${entry.key}:${entry.disposition.name}')
+                .toList(),
+            [
+              for (final round
+                  in AutonomousTradeMarketContext.approvedCheckpoints)
+                if (passedRounds != null && round <= passedRounds)
+                  'season-${postDraft.currentYear}-round-$round:skippedByMigration',
+            ],
           );
+          final actual =
+              jsonDecode(GmCareerCodec.encode(migrated)) as Map<String, dynamic>
+                ..remove('autonomousTradeMarketCheckpoints');
+          final expected =
+              jsonDecode(GmCareerCodec.encode(postDraft))
+                    as Map<String, dynamic>
+                ..remove('autonomousTradeMarketCheckpoints');
+          expect(actual, equals(expected));
         }
       },
     );
@@ -872,14 +890,14 @@ void main() {
             ],
           ),
         );
-        expect(traded.schemaVersion, 31);
+        expect(traded.schemaVersion, 32);
         expect(
           traded.draftOrder.pickAt(userPick.overallPick).currentOwnerTeamId,
           partner.id,
         );
         expect(
           GmCareerCodec.decode(GmCareerCodec.encode(traded)).schemaVersion,
-          31,
+          32,
         );
 
         // Attempting to pass future year in DraftPickTradeAsset fails safely.

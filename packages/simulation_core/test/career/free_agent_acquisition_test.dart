@@ -556,6 +556,7 @@ void main() {
           ..remove('staff')
           ..remove('tradeHistory')
           ..remove('futureDraftPicks')
+          ..remove('autonomousTradeMarketCheckpoints')
           ..remove('emergencySettlement');
         final pool = older['freeAgentPool'];
         if (pool is Map<String, dynamic>) {

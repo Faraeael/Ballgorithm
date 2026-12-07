@@ -475,7 +475,11 @@ abstract final class TradeFranchiseAssessmentService {
           positionalSurplus:
               counts[player.position]! >= 4 &&
               !starterIds.contains(player.id) &&
-              (seconds[player.id] ?? 0) == 0,
+              (seconds[player.id] ?? 0) == 0 &&
+              !(age != null &&
+                  leagueAgeMedian != null &&
+                  age < leagueAgeMedian &&
+                  player.attributes.overallRating >= averageOverall),
           significantCommitment:
               salary != null &&
               significantSalary != null &&

@@ -103,3 +103,11 @@ Later T05 extends existing league transaction/trade history. Each row should sho
 4. No offseason market in initial implementation. Any later offseason scope needs amendment.
 5. T01 must expose only assessment data and never create or execute proposals.
 6. T04 must verify zero-candidate and zero-accepted market completion without forced transactions, and investigate reproduced schedule, cap, or finance failures through supported career progression.
+
+## 11. T03 implemented domain delta
+
+The architecture table and proposals above describe the T00/schema-v31 baseline. T03 now implements shared structural preparation through the existing `PlayerTradeService` asset-transfer path, private human/autonomous authorization, two independent v2 diagnostics, and an internal exact-state-bound autonomous decision. Public human quote construction and execution remain unchanged.
+
+Current career schema is v32. Receipts preserve `legacyUnknown`, `human`, or `autonomous` provenance and initiator; append-only market checkpoint dispositions preserve completed zero-trade opportunities and migration skips. A v31 migration records only current-season checkpoints already passed as skipped, never as executed.
+
+T03 is **PARTIAL**: 57 structurally valid generated candidates received 114 individual v2 evaluations across five controlled markets; zero passed both sides. No successful autonomous receipt or asset application was demonstrated. T04 scheduling, controller integration, atomic persistence/recovery, and ordinary progression activation are not implemented. See `t03-acceptance-report.md` for test and limitation evidence.

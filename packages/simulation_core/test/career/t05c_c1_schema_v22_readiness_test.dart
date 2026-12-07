@@ -15,6 +15,7 @@ String _asV21Json(GmCareer career) {
   map.remove('staff');
   map.remove('tradeHistory');
   map.remove('futureDraftPicks');
+  map.remove('autonomousTradeMarketCheckpoints');
   map.remove('emergencySettlement');
   (map['freeAgentPool'] as Map<String, dynamic>).remove('seasonYear');
   return jsonEncode(map);

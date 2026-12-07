@@ -1,8 +1,8 @@
 # ALPHA-02C — Autonomous AI-to-AI Trading
 
-**Status:** T00 accepted; T01/T01R accepted; T02 accepted under T02-F's reduced initial package scope. T03 remains separately gated.
+**Status:** T00–T02 accepted; T03 domain work is **PARTIAL**. Bilateral evaluation has produced one-sided decisions but no accepted generated package or executable transaction. T04 is not authorized.
 
-**Baseline:** ALPHA-02B accepted; branch `feat/m009-t05c-a-season-history`; expected HEAD `17b334b0ea4e2b4593b94acfe8d594386bb31b89`. Career schema v31; production `TradeValuationService` v2 / balancing revision 2. Preserve M001 deterministic simulation and existing trade contracts.
+**Historical T02 baseline:** branch `feat/m009-t05c-a-season-history`; published HEAD `17b334b0ea4e2b4593b94acfe8d594386bb31b89`; career schema v31; production `TradeValuationService` v2 / balancing revision 2. T03 candidate state adds schema v32 without changing valuation policy.
 
 ## 1. Objective and boundaries
 
@@ -85,3 +85,15 @@ Evidence: existing profile production valuation measured ~68.395 ms Windows and 
 ## 9. Acceptance boundary
 
 T01/T01R provide read-only franchise assessments. T02 acceptance covers five retained prospective package templates, deterministic bounds, empty-input handling, and the owner-approved deferrals recorded in T02-F. T02 never executes trades or changes schema, scheduling, bilateral authorization, counteroffers, or UI. T03 remains separately gated.
+
+## 10. T03 domain implementation status
+
+T03 adds a private autonomous authorization inside the existing `PlayerTradeService` path. Public human candidate construction still requires `userFranchiseId`; autonomous authorization accepts exactly two distinct non-user participants and the five T02-approved player/future-pick templates. Both routes use the same structural candidate builder and asset transfer implementation.
+
+`AutonomousTradeService.evaluate` verifies shortlisted candidate identity, market phase/checkpoint, human exclusion, current proposal and trade-history state, then builds the authoritative structural candidate. Only structurally valid candidates receive two independent `diagnoseV2` evaluations against the same before/after state. Both existing v2/rev-2 results must accept. T03 does not change thresholds, parameters, the T02 generator, or human quote semantics.
+
+The private decision binds candidate/proposal identity, evaluated career identity, canonical proposal digest, current full state fingerprint, valuation/balancing versions, market context, structural result, and both evaluations. `executeAccepted` rejects stale or reconstructed state, re-evaluates both teams, and applies the prepared candidate through the shared transaction path. This is controlled domain execution only. No ordinary career progression invokes it.
+
+Career schema v32 persists `legacyUnknown`/`human`/`autonomous` receipt provenance and append-only market checkpoint dispositions. A v31 migration marks only already-passed current-season checkpoints as `skippedByMigration`; it does not fabricate completed markets or execute historical opportunities. T04 must own actual scheduling, completion markers, round persistence, and recovery.
+
+**T03 acceptance remains PARTIAL** until a real generated package passes both independent production evaluations and executes through the authorized domain boundary. No acceptance-frequency or threshold change is allowed to manufacture that evidence. Until then, no-go for T04.

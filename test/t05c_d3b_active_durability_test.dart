@@ -302,6 +302,7 @@ void main() {
         v24Map.remove('staff');
         v24Map.remove('tradeHistory');
         v24Map.remove('futureDraftPicks');
+        v24Map.remove('autonomousTradeMarketCheckpoints');
         v24Map.remove('emergencySettlement');
         File(
           '${s.resolvePath('legacy_slot')}.bak',

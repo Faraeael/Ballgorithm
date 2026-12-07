@@ -351,20 +351,42 @@ void main() {
         v23Map.remove('staff');
         v23Map.remove('tradeHistory');
         v23Map.remove('futureDraftPicks');
+        v23Map.remove('autonomousTradeMarketCheckpoints');
         v23Map.remove('emergencySettlement');
         final migratedFromV23 = GmCareerCodec.decode(jsonEncode(v23Map));
         expect(migratedFromV23.schemaVersion, GmCareer.currentSchemaVersion);
         expect(migratedFromV23.carriedUnsignedProspects, isEmpty);
+        final migratedJson =
+            jsonDecode(GmCareerCodec.encode(migratedFromV23))
+                  as Map<String, dynamic>
+              ..remove('autonomousTradeMarketCheckpoints');
+        final currentJson =
+            jsonDecode(GmCareerCodec.encode(completedChamp))
+                  as Map<String, dynamic>
+              ..remove('autonomousTradeMarketCheckpoints');
+        expect(migratedJson, equals(currentJson));
         expect(
-          GmCareerCodec.encode(migratedFromV23),
-          equals(GmCareerCodec.encode(completedChamp)),
+          migratedFromV23.autonomousTradeMarketCheckpoints
+              .map((entry) => entry.context.completedRound)
+              .toList(),
+          [10, 20, 30, 40, 50, 55],
+        );
+        expect(
+          migratedFromV23.autonomousTradeMarketCheckpoints.every(
+            (entry) =>
+                entry.disposition ==
+                AutonomousTradeMarketDisposition.skippedByMigration,
+          ),
+          isTrue,
         );
 
         // < v24 JSON with carriedUnsignedProspects field rejected
-        final pollutedV23 =
+        final currentMap =
             jsonDecode(GmCareerCodec.encode(completedChamp))
                 as Map<String, dynamic>;
-        pollutedV23['schemaVersion'] = 23;
+        final pollutedV23 = Map<String, dynamic>.of(v23Map)
+          ..['carriedUnsignedProspects'] =
+              currentMap['carriedUnsignedProspects'];
         expect(
           () => GmCareerCodec.decode(jsonEncode(pollutedV23)),
           throwsFormatException,

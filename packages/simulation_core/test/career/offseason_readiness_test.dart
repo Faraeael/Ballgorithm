@@ -343,6 +343,7 @@ void main() {
         ..remove('staff')
         ..remove('tradeHistory')
         ..remove('futureDraftPicks')
+        ..remove('autonomousTradeMarketCheckpoints')
         ..remove('emergencySettlement');
       final migrated = GmCareerCodec.decode(jsonEncode(v12));
       expect(migrated.schemaVersion, GmCareerCodec.currentSchemaVersion);

@@ -404,6 +404,7 @@ void main() {
           ..remove('staff')
           ..remove('tradeHistory')
           ..remove('futureDraftPicks')
+          ..remove('autonomousTradeMarketCheckpoints')
           ..remove('emergencySettlement');
 
         final v1Json = jsonEncode(v1Map);

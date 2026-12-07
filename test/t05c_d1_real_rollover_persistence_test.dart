@@ -466,9 +466,9 @@ void main() {
       );
       expect(reloaded.seasonSettlements.length, 1);
 
-      // Current schema v31 persists append-only trade history and future draft inventory.
+      // Current schema v32 persists receipts, provenance, and checkpoint state.
       expect(reloaded.schemaVersion, GmCareer.currentSchemaVersion);
-      expect(GmCareer.currentSchemaVersion, 31);
+      expect(GmCareer.currentSchemaVersion, 32);
       final reencoded = GmCareerCodec.encode(reloaded);
       final redecoded = GmCareerCodec.decode(reencoded);
       expect(redecoded.currentYear, 2);

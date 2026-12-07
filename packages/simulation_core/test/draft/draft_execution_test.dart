@@ -381,6 +381,7 @@ void main() {
           ..remove('staff')
           ..remove('tradeHistory')
           ..remove('futureDraftPicks')
+          ..remove('autonomousTradeMarketCheckpoints')
           ..remove('emergencySettlement');
         if (version == 1) {
           legacy.remove('draftOrder');

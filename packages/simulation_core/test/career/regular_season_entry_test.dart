@@ -59,6 +59,7 @@ void main() {
             ..remove('staff')
             ..remove('tradeHistory')
             ..remove('futureDraftPicks')
+            ..remove('autonomousTradeMarketCheckpoints')
             ..remove('emergencySettlement');
 
       final migrated = GmCareerCodec.decode(jsonEncode(v14));
@@ -95,6 +96,7 @@ void main() {
             ..remove('staff')
             ..remove('tradeHistory')
             ..remove('futureDraftPicks')
+            ..remove('autonomousTradeMarketCheckpoints')
             ..remove('emergencySettlement');
 
       final migrated = GmCareerCodec.decode(jsonEncode(v17));
@@ -126,6 +128,7 @@ void main() {
             ..remove('staff')
             ..remove('tradeHistory')
             ..remove('futureDraftPicks')
+            ..remove('autonomousTradeMarketCheckpoints')
             ..remove('emergencySettlement');
 
       final migrated = GmCareerCodec.decode(jsonEncode(v18));
@@ -155,6 +158,7 @@ void main() {
             ..remove('staff')
             ..remove('tradeHistory')
             ..remove('futureDraftPicks')
+            ..remove('autonomousTradeMarketCheckpoints')
             ..remove('emergencySettlement');
 
       final migrated = GmCareerCodec.decode(jsonEncode(v19));

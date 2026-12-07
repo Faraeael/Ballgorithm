@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:simulation_core/simulation_core.dart';
-import 'package:simulation_core/src/career/trade_record.dart';
 import 'package:simulation_core/src/career/trade_service.dart';
 import 'package:test/test.dart';
 
@@ -94,14 +93,15 @@ void main() {
         ],
         firstTeamImpact: (capPayrollDelta: 0, cashPayrollDelta: 0),
       );
+      final receiptV31 = Map<String, dynamic>.of(receipt.toJson())
+        ..remove('origin')
+        ..remove('initiatingTeamId')
+        ..remove('marketContext');
       expect(
-        () => TradeRecord.fromJson(receipt.toJson(), schemaVersion: 30),
+        () => TradeRecord.fromJson(receiptV31, schemaVersion: 30),
         throwsFormatException,
       );
-      final parsedV31 = TradeRecord.fromJson(
-        receipt.toJson(),
-        schemaVersion: 31,
-      );
+      final parsedV31 = TradeRecord.fromJson(receiptV31, schemaVersion: 31);
       expect(parsedV31.assets.length, 2);
 
       // Current-year or beyond-horizon futurePick is invalid in TradeRecord.
@@ -135,7 +135,7 @@ void main() {
     });
   });
 
-  group('ALPHA-02B-T01 schema v31 staged migration & compatibility', () {
+  group('ALPHA-02B-T01 future-pick migration & compatibility', () {
     late GmCareer opening;
     late GmCareer completedDraft;
     late GmCareer regularSeason;
@@ -269,42 +269,44 @@ void main() {
         expect(playoffMigrated.futureDraftPicks.length, 240);
         expect(playoffMigrated.futureDraftPicks.draftYears, [2, 3, 4, 5]);
 
-        // Season rollover emits schema v31 with materialized Year 2 draft order.
+        // Season rollover emits schema v32 with materialized Year 2 draft order.
         final rollover = const SeasonRolloverService()
             .prepareArchiveAndRollover(current: playoffs);
         expect(rollover.rolloverResult.nextCareer.currentYear, 2);
-        expect(rollover.rolloverResult.nextCareer.schemaVersion, 31);
+        expect(rollover.rolloverResult.nextCareer.schemaVersion, 32);
       },
     );
 
     test(
-      'older v28/v29 chain, production v31 round-trip, and fail-closed validation',
+      'older v28/v29 chain, current-schema round-trip, and fail-closed validation',
       () {
-        // Chain v28 -> v31 and v29 -> v31.
+        // Chain v28 -> current schema and v29 -> current schema.
         final v31Encoded =
             jsonDecode(GmCareerCodec.encode(opening)) as Map<String, dynamic>;
         final v28Map = Map<String, dynamic>.of(v31Encoded)
           ..['schemaVersion'] = 28
           ..['tradeHistory'] = <Object?>[]
           ..remove('futureDraftPicks')
-          ..remove('emergencySettlement');
+          ..remove('emergencySettlement')
+          ..remove('autonomousTradeMarketCheckpoints');
         final migratedV28 = GmCareerCodec.decode(jsonEncode(v28Map));
         expect(migratedV28.futureDraftPicks.length, 180);
 
         final v29Map = Map<String, dynamic>.of(v31Encoded)
           ..['schemaVersion'] = 29
           ..['tradeHistory'] = <Object?>[]
-          ..remove('futureDraftPicks');
+          ..remove('futureDraftPicks')
+          ..remove('autonomousTradeMarketCheckpoints');
         final migratedV29 = GmCareerCodec.decode(jsonEncode(v29Map));
         expect(migratedV29.futureDraftPicks.length, 180);
         expect(CareerTradeWindowPolicy.evaluate(opening).isOpen, isTrue);
 
-        // Production v31 encode -> decode round-trip & idempotency.
+        // Current schema encode -> decode round-trip & idempotency.
         final v31Json = GmCareerCodec.encode(
           opening.copyWith(futureDraftPicks: migratedV29.futureDraftPicks),
         );
         final roundTripped = GmCareerCodec.decode(v31Json);
-        expect(roundTripped.schemaVersion, 31);
+        expect(roundTripped.schemaVersion, 32);
         expect(
           roundTripped.futureDraftPicks,
           equals(migratedV29.futureDraftPicks),
@@ -313,12 +315,12 @@ void main() {
 
         // Preservation across unrelated copyWith reconstruction.
         final copied = roundTripped.copyWith(
-          schemaVersion: 31,
+          schemaVersion: 32,
           userRotation: CareerRotationSettings.auto,
         );
         expect(copied.futureDraftPicks, equals(migratedV29.futureDraftPicks));
 
-        // Production v31 encode -> decode preserves transferred ownership losslessly.
+        // Current schema encode -> decode preserves transferred ownership losslessly.
         final withTransfer = PlayerTradeService.buildCandidate(
           opening,
           PlayerTradeProposal(
@@ -358,13 +360,14 @@ void main() {
         // Pre-v31 JSON containing futureDraftPicks must fail closed.
         final illegalV30 = Map<String, dynamic>.of(v31Encoded)
           ..['schemaVersion'] = 30
+          ..remove('autonomousTradeMarketCheckpoints')
           ..['futureDraftPicks'] = migratedV29.futureDraftPicks.toJsonList();
         expect(
           () => GmCareerCodec.decode(jsonEncode(illegalV30)),
           throwsFormatException,
         );
 
-        // Malformed v31: missing futureDraftPicks, duplicate pick, unknown owner.
+        // Malformed current schema: missing inventory, duplicate pick, unknown owner.
         final v31Map = jsonDecode(v31Json) as Map<String, dynamic>;
         expect(
           () => GmCareerCodec.decode(

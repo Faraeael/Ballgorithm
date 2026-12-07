@@ -23,8 +23,8 @@ abstract final class FutureDraftPickMigration {
         teamIds: career.league.teams.map((t) => t.id),
       );
 
-  /// Delegates directly to [GmCareerCodec.encode] (authoritative production v31 serializer).
-  @Deprecated('Production schema v31 is active; use GmCareerCodec.encode.')
+  /// Delegates to the authoritative production v32 serializer.
+  @Deprecated('Production schema v32 is active; use GmCareerCodec.encode.')
   static String encodeAsSchemaV31(
     GmCareer career, {
     FutureDraftPickInventory? futureDraftPicks,
@@ -34,8 +34,8 @@ abstract final class FutureDraftPickMigration {
         : career.copyWith(futureDraftPicks: futureDraftPicks),
   );
 
-  /// Delegates directly to [GmCareerCodec.decode] (authoritative production v31 decoder/migrator).
-  @Deprecated('Production schema v31 is active; use GmCareerCodec.decode.')
+  /// Delegates to the authoritative production v32 decoder and migrator.
+  @Deprecated('Production schema v32 is active; use GmCareerCodec.decode.')
   static ({
     GmCareer career,
     FutureDraftPickInventory futureDraftPicks,

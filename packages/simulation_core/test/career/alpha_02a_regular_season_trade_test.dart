@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:simulation_core/simulation_core.dart';
 import 'package:simulation_core/src/career/trade_service.dart';
-import 'package:simulation_core/src/career/trade_record.dart';
 import 'package:test/test.dart';
 
 import '../support/career_season_fixtures.dart';
@@ -106,7 +105,7 @@ void main() {
       expect(traded.userRotation, same(scheduled.userRotation));
 
       final reloaded = GmCareerCodec.decode(GmCareerCodec.encode(traded));
-      expect(reloaded.schemaVersion, 31);
+      expect(reloaded.schemaVersion, 32);
       expect(reloaded.tradeHistory.last.completedRounds, 1);
       expect(reloaded.tradeHistory.last.phase, CareerPhase.regularSeason);
     },
@@ -368,16 +367,20 @@ void main() {
       final legacyPayload = Map<String, dynamic>.of(v30Json)
         ..['schemaVersion'] = legacyVersion
         ..remove('futureDraftPicks')
+        ..remove('autonomousTradeMarketCheckpoints')
         ..['tradeHistory'] = [
           Map<String, dynamic>.of(baseReceipt)
             ..remove('phase')
-            ..remove('completedRounds'),
+            ..remove('completedRounds')
+            ..remove('origin')
+            ..remove('initiatingTeamId')
+            ..remove('marketContext'),
         ];
       if (legacyVersion < 29) {
         legacyPayload.remove('emergencySettlement');
       }
       final migrated = GmCareerCodec.decode(jsonEncode(legacyPayload));
-      expect(migrated.schemaVersion, 31);
+      expect(migrated.schemaVersion, 32);
       expect(migrated.tradeHistory.single.phase, CareerPhase.openingOffseason);
       expect(migrated.tradeHistory.single.completedRounds, isNull);
 
@@ -385,7 +388,13 @@ void main() {
       final badLegacy = Map<String, dynamic>.of(v30Json)
         ..['schemaVersion'] = legacyVersion
         ..remove('futureDraftPicks')
-        ..['tradeHistory'] = [baseReceipt];
+        ..remove('autonomousTradeMarketCheckpoints')
+        ..['tradeHistory'] = [
+          Map<String, dynamic>.of(baseReceipt)
+            ..remove('origin')
+            ..remove('initiatingTeamId')
+            ..remove('marketContext'),
+        ];
       if (legacyVersion < 29) {
         badLegacy.remove('emergencySettlement');
       }

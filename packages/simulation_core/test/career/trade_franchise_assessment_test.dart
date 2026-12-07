@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:simulation_core/simulation_core.dart';
 import 'package:simulation_core/src/career/trade_valuation.dart';
 import '../support/career_season_fixtures.dart';
-import 'package:simulation_core/src/career/trade_record.dart';
 import 'package:simulation_core/src/career/trade_service.dart';
 import 'package:test/test.dart';
 

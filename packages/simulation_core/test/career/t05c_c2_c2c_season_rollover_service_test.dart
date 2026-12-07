@@ -276,9 +276,9 @@ void main() {
 
         // Next career metadata & phase
         expect(next.id, completedChamp.id);
-        expect(next.schemaVersion, 31);
-        expect(GmCareer.currentSchemaVersion, 31);
-        expect(GmCareerCodec.currentSchemaVersion, 31);
+        expect(next.schemaVersion, 32);
+        expect(GmCareer.currentSchemaVersion, 32);
+        expect(GmCareerCodec.currentSchemaVersion, 32);
         expect(next.currentYear, 2);
         expect(next.phase, CareerPhase.openingOffseason);
         expect(next.regularSeasonState, isNull);
@@ -617,6 +617,7 @@ void main() {
         v24Map['schemaVersion'] = 24;
         v24Map.remove('tradeHistory');
         v24Map.remove('futureDraftPicks');
+        v24Map.remove('autonomousTradeMarketCheckpoints');
         v24Map.remove('emergencySettlement');
         // Injecting marketHistory on v24 fails
         expect(

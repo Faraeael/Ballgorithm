@@ -151,7 +151,8 @@ GmCareer _buildPlayoffCareer() {
     );
     payload['league'] = marker;
     final templateJson = jsonEncode(payload);
-    final idx = templateJson.indexOf('"league":$markerJson') + '"league":'.length;
+    final idx =
+        templateJson.indexOf('"league":$markerJson') + '"league":'.length;
     final canonicalJson = templateJson.replaceRange(
       idx,
       idx + markerJson.length,
@@ -301,7 +302,9 @@ void main() {
     basePlayoffJson = GmCareerCodec.encode(basePlayoffCareer);
   });
 
-  Future<GmCareerController> loadedController(_FaultyCareerStorage storage) async {
+  Future<GmCareerController> loadedController(
+    _FaultyCareerStorage storage,
+  ) async {
     await storage.inner.write(basePlayoffJson);
     final controller = GmCareerController(storage: storage);
     await controller.loadCareer();
@@ -389,9 +392,7 @@ void main() {
             po.gameResults.keys.toList(),
             equals(expected.playoffState!.gameResults.keys.toList()),
           );
-          if (slates == 1 ||
-              po.currentRound != beforeRound ||
-              po.isComplete) {
+          if (slates == 1 || po.currentRound != beforeRound || po.isComplete) {
             expect(
               await storage.read(),
               equals(GmCareerCodec.encode(expected)),
@@ -499,22 +500,25 @@ void main() {
       );
     });
 
-    test('respects non-default storage slot when persisting playoff slate', () async {
-      final storage = _FaultyCareerStorage(InMemoryGmCareerStorage());
-      await storage.inner.write(basePlayoffJson, slot: 'slot-2');
-      final controller = GmCareerController(storage: storage);
-      await controller.loadCareer(slot: 'slot-2');
+    test(
+      'respects non-default storage slot when persisting playoff slate',
+      () async {
+        final storage = _FaultyCareerStorage(InMemoryGmCareerStorage());
+        await storage.inner.write(basePlayoffJson, slot: 'slot-2');
+        final controller = GmCareerController(storage: storage);
+        await controller.loadCareer(slot: 'slot-2');
 
-      await controller.simulateNextPlayoffSlate(
-        confirmed: true,
-        slot: 'slot-2',
-      );
+        await controller.simulateNextPlayoffSlate(
+          confirmed: true,
+          slot: 'slot-2',
+        );
 
-      final saved = await storage.read(slot: 'slot-2');
-      expect(saved, isNotNull);
-      expect(await storage.read(slot: 'default'), isNull);
-      expect(controller.career!.playoffState!.gameResults, hasLength(8));
-    });
+        final saved = await storage.read(slot: 'slot-2');
+        expect(saved, isNotNull);
+        expect(await storage.read(slot: 'default'), isNull);
+        expect(controller.career!.playoffState!.gameResults, hasLength(8));
+      },
+    );
 
     test(
       'pre-promotion failure preserves prior state, marks recovery required, and rejects subsequent commands',
@@ -570,35 +574,38 @@ void main() {
       },
     );
 
-    test('rejects unconfirmed, duplicate concurrent, and post-championship slates', () async {
-      final storage = _FaultyCareerStorage(InMemoryGmCareerStorage());
-      final controller = await loadedController(storage);
+    test(
+      'rejects unconfirmed, duplicate concurrent, and post-championship slates',
+      () async {
+        final storage = _FaultyCareerStorage(InMemoryGmCareerStorage());
+        final controller = await loadedController(storage);
 
-      await expectLater(
-        controller.simulateNextPlayoffSlate(confirmed: false),
-        throwsStateError,
-      );
+        await expectLater(
+          controller.simulateNextPlayoffSlate(confirmed: false),
+          throwsStateError,
+        );
 
-      // Concurrent duplicate slate submitted with the same initial career reference
-      final first = controller.simulateNextPlayoffSlate(confirmed: true);
-      final second = controller.simulateNextPlayoffSlate(confirmed: true);
-      await first;
-      await expectLater(second, throwsStateError);
-      expect(controller.career!.playoffState!.gameResults, hasLength(8));
+        // Concurrent duplicate slate submitted with the same initial career reference
+        final first = controller.simulateNextPlayoffSlate(confirmed: true);
+        final second = controller.simulateNextPlayoffSlate(confirmed: true);
+        await first;
+        await expectLater(second, throwsStateError);
+        expect(controller.career!.playoffState!.gameResults, hasLength(8));
 
-      // Complete championship via PlayoffSlateService and verify controller rejects another slate
-      var completed = controller.career!;
-      while (!completed.playoffState!.isComplete) {
-        completed = const PlayoffSlateService().simulateNextSlate(completed);
-      }
-      await storage.inner.write(GmCareerCodec.encode(completed));
-      await controller.loadCareer();
-      expect(controller.career!.playoffState!.isComplete, isTrue);
-      await expectLater(
-        controller.simulateNextPlayoffSlate(confirmed: true),
-        throwsStateError,
-      );
-    });
+        // Complete championship via PlayoffSlateService and verify controller rejects another slate
+        var completed = controller.career!;
+        while (!completed.playoffState!.isComplete) {
+          completed = const PlayoffSlateService().simulateNextSlate(completed);
+        }
+        await storage.inner.write(GmCareerCodec.encode(completed));
+        await controller.loadCareer();
+        expect(controller.career!.playoffState!.isComplete, isTrue);
+        await expectLater(
+          controller.simulateNextPlayoffSlate(confirmed: true),
+          throwsStateError,
+        );
+      },
+    );
 
     for (final size in [
       const Size(360, 640),

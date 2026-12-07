@@ -356,6 +356,7 @@ void main() {
       v17Map.remove('staff');
       v17Map.remove('tradeHistory');
       v17Map.remove('futureDraftPicks');
+      v17Map.remove('autonomousTradeMarketCheckpoints');
       v17Map.remove('emergencySettlement');
       final rsMap = v17Map['regularSeasonState'] as Map<String, dynamic>;
       rsMap.remove('gameInputSnapshots');

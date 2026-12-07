@@ -6,8 +6,11 @@ import '../models/contract_financials.dart';
 import '../models/ids.dart';
 import '../models/player_contract.dart';
 import 'career_phase.dart';
+import 'autonomous_trade_market.dart';
 
 enum TradeAssetKind { player, pick, rights, futurePick }
+
+enum TradeRecordOrigin { legacyUnknown, human, autonomous }
 
 /// Canonical history for one moved asset. Current ownership remains elsewhere.
 final class TradeAssetTransfer {
@@ -245,6 +248,9 @@ final class TradeRecord {
     Iterable<PlayerTradeTransfer> transfers = const [],
     Iterable<TradeAssetTransfer>? assets,
     required this.firstTeamImpact,
+    this.origin = TradeRecordOrigin.legacyUnknown,
+    this.initiatingTeamId,
+    this.marketContext,
   }) : assets = List.unmodifiable(
          (assets ??
                  transfers.map(
@@ -273,6 +279,9 @@ final class TradeRecord {
   final TeamId firstTeam;
   final TeamId secondTeam;
   final List<TradeAssetTransfer> assets;
+  final TradeRecordOrigin origin;
+  final TeamId? initiatingTeamId;
+  final AutonomousTradeMarketContext? marketContext;
   List<PlayerTradeTransfer> get transfers => [
     for (final a in assets)
       if (a.kind == TradeAssetKind.player)
@@ -316,6 +325,28 @@ final class TradeRecord {
         !assets.any((a) => a.from == firstTeam) ||
         !assets.any((a) => a.from == secondTeam)) {
       throw FormatException('Invalid trade receipt $id');
+    }
+    switch (origin) {
+      case TradeRecordOrigin.legacyUnknown:
+        if (initiatingTeamId != null || marketContext != null) {
+          throw FormatException('Invalid legacy provenance in $id');
+        }
+      case TradeRecordOrigin.human:
+        if (initiatingTeamId == null ||
+            marketContext != null ||
+            (initiatingTeamId != firstTeam && initiatingTeamId != secondTeam)) {
+          throw FormatException('Invalid human provenance in $id');
+        }
+      case TradeRecordOrigin.autonomous:
+        if (initiatingTeamId == null ||
+            marketContext == null ||
+            (initiatingTeamId != firstTeam && initiatingTeamId != secondTeam) ||
+            marketContext!.seasonYear != seasonYear ||
+            phase != CareerPhase.regularSeason ||
+            completedRounds != marketContext!.completedRound) {
+          throw FormatException('Invalid autonomous provenance in $id');
+        }
+        marketContext!.validate();
     }
     final sorted = assets.toList()..sort(compareAssets);
     for (var i = 0; i < assets.length; i++) {
@@ -384,11 +415,14 @@ final class TradeRecord {
       'cashPayrollDelta': firstTeamImpact.cashPayrollDelta,
     },
     'assets': [for (final asset in assets) asset.toJson()],
+    'origin': origin.name,
+    'initiatingTeamId': initiatingTeamId?.value,
+    'marketContext': marketContext?.toJson(),
   };
 
   factory TradeRecord.fromJson(
     Map<String, dynamic> json, {
-    int schemaVersion = 30,
+    int schemaVersion = 32,
   }) {
     final year = json['seasonYear'];
     final sequence = json['sequence'];
@@ -412,6 +446,48 @@ final class TradeRecord {
       }
       phase = CareerPhase.openingOffseason;
       completedRounds = null;
+    }
+    final TradeRecordOrigin origin;
+    final TeamId? initiatingTeamId;
+    final AutonomousTradeMarketContext? marketContext;
+    if (schemaVersion >= 32) {
+      final rawOrigin = json['origin'];
+      final rawInitiator = json['initiatingTeamId'];
+      final rawMarket = json['marketContext'];
+      if (!json.containsKey('origin') ||
+          !json.containsKey('initiatingTeamId') ||
+          !json.containsKey('marketContext') ||
+          rawOrigin is! String ||
+          rawInitiator != null && rawInitiator is! String ||
+          rawMarket != null && rawMarket is! Map<String, dynamic>) {
+        throw const FormatException('Malformed trade receipt provenance');
+      }
+      final parsedOrigin = TradeRecordOrigin.values
+          .where((value) => value.name == rawOrigin)
+          .firstOrNull;
+      if (parsedOrigin == null) {
+        throw const FormatException('Unknown trade receipt origin');
+      }
+      origin = parsedOrigin;
+      initiatingTeamId = rawInitiator == null
+          ? null
+          : TeamId(rawInitiator as String);
+      marketContext = rawMarket == null
+          ? null
+          : AutonomousTradeMarketContext.fromJson(
+              rawMarket as Map<String, dynamic>,
+            );
+    } else {
+      if (json.containsKey('origin') ||
+          json.containsKey('initiatingTeamId') ||
+          json.containsKey('marketContext')) {
+        throw const FormatException(
+          'Trade provenance is not supported before career schema v32',
+        );
+      }
+      origin = TradeRecordOrigin.legacyUnknown;
+      initiatingTeamId = null;
+      marketContext = null;
     }
     if (year is! int ||
         sequence is! int ||
@@ -452,10 +528,10 @@ final class TradeRecord {
         capPayrollDelta: impact['capPayrollDelta'] as int,
         cashPayrollDelta: impact['cashPayrollDelta'] as int,
       ),
+      origin: origin,
+      initiatingTeamId: initiatingTeamId,
+      marketContext: marketContext,
     );
-    if (json['id'] != result.id) {
-      throw FormatException('Invalid trade receipt identity ${json['id']}');
-    }
     return result;
   }
 

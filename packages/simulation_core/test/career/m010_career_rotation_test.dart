@@ -282,7 +282,7 @@ void main() {
 
   group('M010-T02 CareerRotationSettings persistence', () {
     test('AUTO and manual settings round-trip through the current schema', () {
-      expect(GmCareerCodec.currentSchemaVersion, 31);
+      expect(GmCareerCodec.currentSchemaVersion, 32);
       expect(scheduled.userRotation, CareerRotationSettings.auto);
       final autoJson = jsonDecode(GmCareerCodec.encode(scheduled)) as Map;
       expect(autoJson['schemaVersion'], GmCareerCodec.currentSchemaVersion);
@@ -313,7 +313,8 @@ void main() {
           ..remove('staff')
           ..remove('tradeHistory')
           ..remove('futureDraftPicks')
-          ..remove('emergencySettlement');
+          ..remove('emergencySettlement')
+          ..remove('autonomousTradeMarketCheckpoints');
         final migrated = GmCareerCodec.decode(jsonEncode(v25));
         expect(migrated.userRotation, CareerRotationSettings.auto);
         expect(migrated.schemaVersion, GmCareerCodec.currentSchemaVersion);
@@ -325,7 +326,8 @@ void main() {
           ..remove('staff')
           ..remove('tradeHistory')
           ..remove('futureDraftPicks')
-          ..remove('emergencySettlement');
+          ..remove('emergencySettlement')
+          ..remove('autonomousTradeMarketCheckpoints');
         expect(
           () => GmCareerCodec.decode(jsonEncode(v25WithKey)),
           throwsFormatException,
@@ -336,7 +338,8 @@ void main() {
           ..remove('staff')
           ..remove('tradeHistory')
           ..remove('futureDraftPicks')
-          ..remove('emergencySettlement');
+          ..remove('emergencySettlement')
+          ..remove('autonomousTradeMarketCheckpoints');
         expect(
           () => GmCareerCodec.decode(jsonEncode(v26Missing)),
           throwsFormatException,

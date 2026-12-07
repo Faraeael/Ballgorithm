@@ -146,13 +146,24 @@ export 'src/draft/ai_rookie_signing_service.dart';
 export 'src/career/trade_api.dart';
 export 'src/career/trade_service.dart'
     show
+        AutonomousTradeDecision,
+        AutonomousTradeDecisionRejection,
+        AutonomousTradeService,
         DraftPickTradeAsset,
         DraftRightsTradeAsset,
         FutureDraftPickTradeAsset,
         PlayerTradeAsset,
         PlayerTradeProposal,
+        PlayerTradeRejected,
         PlayerTradeRejection,
         TradeStepienStatus;
+export 'src/career/trade_record.dart'
+    show TradeAssetKind, TradeAssetTransfer, TradeRecord, TradeRecordOrigin;
+export 'src/career/autonomous_trade_market.dart'
+    show
+        AutonomousTradeMarketCheckpoint,
+        AutonomousTradeMarketContext,
+        AutonomousTradeMarketDisposition;
 export 'src/career/autonomous_trade_candidate_generator.dart'
     show
         AutonomousTradeAssetScreenRejection,
@@ -166,7 +177,6 @@ export 'src/career/autonomous_trade_candidate_generator.dart'
         AutonomousTradeCandidateSource,
         AutonomousTradeCandidateState,
         AutonomousTradeCandidateTimingObserver,
-        AutonomousTradeMarketContext,
         AutonomousTradeMarketRejection,
         AutonomousTradePackageScreenRejection,
         AutonomousTradePackageTemplate;
@@ -177,7 +187,9 @@ export 'src/career/trade_valuation.dart'
         TradeEvaluationReason,
         TradePickQualityBand,
         TradeProjectionRankSource,
-        TradeValuation;
+        TradeValuation,
+        TradeValuationV2Breakdown,
+        TradeValuationV2Result;
 export 'src/career/trade_franchise_assessment.dart'
     show
         TradeDraftAssetAssessment,

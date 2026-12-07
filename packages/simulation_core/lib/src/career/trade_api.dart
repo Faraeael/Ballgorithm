@@ -412,6 +412,20 @@ abstract final class TradeOfferService {
         'phase': career.phase.name,
         'userFranchiseId': career.userFranchiseId.value,
         'tradeHistoryCount': career.tradeHistory.length,
+        'tradeHistory': [
+          for (final record in career.tradeHistory)
+            {
+              'id': record.id,
+              'origin': record.origin.name,
+              'initiator': record.initiatingTeamId?.value,
+              'market': record.marketContext?.key,
+              'assets': [for (final asset in record.assets) asset.canonicalKey],
+            },
+        ],
+        'autonomousTradeMarketCheckpoints': [
+          for (final checkpoint in career.autonomousTradeMarketCheckpoints)
+            '${checkpoint.key}:${checkpoint.disposition.name}',
+        ],
         'currentYearTradedKeys': sortedTradedKeys,
         'window': {
           'isOpen': window.isOpen,

@@ -19,12 +19,18 @@ import '../models/roster_category.dart';
 import '../models/roster_rules.dart';
 import '../models/team.dart';
 import '../validation/validation_result.dart';
+import 'autonomous_trade_candidate_generator.dart';
+import 'autonomous_trade_market.dart';
 import 'career_phase.dart';
 import 'career_rotation_service.dart';
 import 'gm_career.dart';
 import 'regular_season_game_adapter.dart';
+import 'trade_api.dart';
 import 'trade_record.dart';
+import 'trade_valuation.dart';
 import 'trade_window.dart';
+
+part 'autonomous_trade_service.dart';
 
 typedef PlayerTradeAsset = ({PlayerId playerId, String contractId});
 typedef DraftPickTradeAsset = ({
@@ -180,6 +186,101 @@ typedef _Move = ({
   TeamId to,
 });
 
+sealed class _TradeAuthorization {
+  const _TradeAuthorization();
+
+  bool allows(
+    GmCareer career,
+    PlayerTradeProposal proposal,
+    TeamId first,
+    TeamId second,
+  );
+  TradeRecordOrigin get origin;
+  TeamId get initiatingTeamId;
+  AutonomousTradeMarketContext? get marketContext;
+}
+
+final class _HumanTradeAuthorization extends _TradeAuthorization {
+  const _HumanTradeAuthorization(this.initiator);
+
+  final TeamId initiator;
+
+  @override
+  TradeRecordOrigin get origin => TradeRecordOrigin.human;
+  @override
+  TeamId get initiatingTeamId => initiator;
+  @override
+  AutonomousTradeMarketContext? get marketContext => null;
+  @override
+  bool allows(
+    GmCareer career,
+    PlayerTradeProposal proposal,
+    TeamId first,
+    TeamId second,
+  ) =>
+      initiator == career.userFranchiseId &&
+      (first == initiator || second == initiator);
+}
+
+final class _AutonomousTradeAuthorization extends _TradeAuthorization {
+  const _AutonomousTradeAuthorization({
+    required this.initiator,
+    required this.counterparty,
+    required this.market,
+  });
+
+  final TeamId initiator;
+  final TeamId counterparty;
+  final AutonomousTradeMarketContext market;
+
+  @override
+  TradeRecordOrigin get origin => TradeRecordOrigin.autonomous;
+  @override
+  TeamId get initiatingTeamId => initiator;
+  @override
+  AutonomousTradeMarketContext get marketContext => market;
+  @override
+  bool allows(
+    GmCareer career,
+    PlayerTradeProposal proposal,
+    TeamId first,
+    TeamId second,
+  ) {
+    final idsMatch =
+        (first == initiator && second == counterparty) ||
+        (first == counterparty && second == initiator);
+    final firstAssets =
+        proposal.fromFirst.length + proposal.futurePicksFromFirst.length;
+    final secondAssets =
+        proposal.fromSecond.length + proposal.futurePicksFromSecond.length;
+    final playerCount = proposal.fromFirst.length + proposal.fromSecond.length;
+    final pickCount =
+        proposal.futurePicksFromFirst.length +
+        proposal.futurePicksFromSecond.length;
+    final supportedAssets =
+        proposal.picksFromFirst.isEmpty &&
+        proposal.picksFromSecond.isEmpty &&
+        proposal.rightsFromFirst.isEmpty &&
+        proposal.rightsFromSecond.isEmpty &&
+        firstAssets > 0 &&
+        secondAssets > 0 &&
+        firstAssets <= 2 &&
+        secondAssets <= 2 &&
+        playerCount > 0 &&
+        playerCount <= 2 &&
+        pickCount <= 2 &&
+        firstAssets + secondAssets <= 4;
+    return idsMatch &&
+        first != career.userFranchiseId &&
+        second != career.userFranchiseId &&
+        proposal.seasonYear == career.currentYear &&
+        career.phase == CareerPhase.regularSeason &&
+        market.seasonYear == career.currentYear &&
+        career.regularSeasonState?.completedRounds == market.completedRound &&
+        supportedAssets;
+  }
+}
+
 /// Pure candidate construction; public callers must use acceptance validation.
 abstract final class PlayerTradeService {
   /// Returns an individual player-asset rejection, excluding package-wide
@@ -230,6 +331,20 @@ abstract final class PlayerTradeService {
     PlayerTradeProposal proposal, {
     bool commandInProgress = false,
     bool recoveryRequired = false,
+  }) => _buildCandidate(
+    career,
+    proposal,
+    authorization: _HumanTradeAuthorization(career.userFranchiseId),
+    commandInProgress: commandInProgress,
+    recoveryRequired: recoveryRequired,
+  );
+
+  static GmCareer _buildCandidate(
+    GmCareer career,
+    PlayerTradeProposal proposal, {
+    required _TradeAuthorization authorization,
+    bool commandInProgress = false,
+    bool recoveryRequired = false,
   }) {
     if (!CareerTradeWindowPolicy.evaluate(
       career,
@@ -252,8 +367,7 @@ abstract final class PlayerTradeService {
     if (first == null ||
         second == null ||
         first.id == second.id ||
-        (first.id != career.userFranchiseId &&
-            second.id != career.userFranchiseId)) {
+        !authorization.allows(career, proposal, first.id, second.id)) {
       throw const PlayerTradeRejected(PlayerTradeRejection.invalidFranchises);
     }
     bool hasAssets(
@@ -746,6 +860,9 @@ abstract final class PlayerTradeService {
             after.cashPayrollFor(first.id, year) -
             before.cashPayrollFor(first.id, year),
       ),
+      origin: authorization.origin,
+      initiatingTeamId: authorization.initiatingTeamId,
+      marketContext: authorization.marketContext,
     );
     try {
       return career.copyWith(

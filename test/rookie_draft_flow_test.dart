@@ -259,6 +259,7 @@ void main() {
           ..remove('staff')
           ..remove('tradeHistory')
           ..remove('futureDraftPicks')
+          ..remove('autonomousTradeMarketCheckpoints')
           ..remove('emergencySettlement');
 
         await careerStorage.write(jsonEncode(rawV1Map));

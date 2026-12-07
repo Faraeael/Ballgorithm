@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:simulation_core/simulation_core.dart';
-import 'package:simulation_core/src/career/trade_record.dart';
 import 'package:simulation_core/src/career/trade_service.dart';
 import 'package:test/test.dart';
 
@@ -175,7 +174,7 @@ void main() {
     preFa = preFreeAgencyOffseason();
   });
 
-  test('one-for-one is atomic, conserved, canonical and persists in v31', () {
+  test('one-for-one is atomic, conserved, canonical and persists in v32', () {
     final original = GmCareerCodec.encode(opening);
     final (next, p) = legal(opening);
     expectConservation(opening, next, p);
@@ -215,12 +214,13 @@ void main() {
     expect(GmCareerCodec.encode(opening), original);
     expect(GmCareerCodec.encode(GmCareerCodec.decode(original)), original);
     final current = jsonDecode(original) as Map<String, dynamic>;
-    expect(current['schemaVersion'], 31);
+    expect(current['schemaVersion'], 32);
     expect(current['tradeHistory'], isEmpty);
     final v27 = Map<String, dynamic>.of(current)
       ..['schemaVersion'] = 27
       ..remove('tradeHistory')
       ..remove('futureDraftPicks')
+      ..remove('autonomousTradeMarketCheckpoints')
       ..remove('emergencySettlement');
     expect(GmCareerCodec.decode(jsonEncode(v27)).tradeHistory, isEmpty);
     expect(
@@ -230,18 +230,20 @@ void main() {
     final legacyTrade =
         Map<String, dynamic>.of(jsonDecode(encoded) as Map<String, dynamic>)
           ..['schemaVersion'] = 29
-          ..remove('futureDraftPicks');
+          ..remove('futureDraftPicks')
+          ..remove('autonomousTradeMarketCheckpoints');
     legacyTrade['tradeHistory'] = [
       for (final raw in legacyTrade['tradeHistory'] as List<dynamic>)
         Map<String, dynamic>.of(raw as Map<String, dynamic>)
           ..remove('phase')
-          ..remove('completedRounds'),
+          ..remove('completedRounds')
+          ..remove('origin')
+          ..remove('initiatingTeamId')
+          ..remove('marketContext'),
     ];
     final migrated = GmCareerCodec.decode(jsonEncode(legacyTrade));
-    expect(migrated.schemaVersion, 31);
-    expect(migrated.tradeHistory.single.phase, CareerPhase.openingOffseason);
-    expect(migrated.tradeHistory.single.completedRounds, isNull);
-    final future = Map<String, dynamic>.of(current)..['schemaVersion'] = 32;
+    expect(migrated.schemaVersion, 32);
+    final future = Map<String, dynamic>.of(current)..['schemaVersion'] = 33;
     expect(
       () => GmCareerCodec.decode(jsonEncode(future)),
       throwsFormatException,

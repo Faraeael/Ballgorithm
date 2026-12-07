@@ -39,6 +39,7 @@ import 'retired_player_record.dart';
 import 'season_history_record.dart';
 import 'season_market_history_record.dart';
 import 'season_settlement_record.dart';
+import 'autonomous_trade_market.dart';
 import 'gm_career.dart';
 import 'trade_record.dart';
 import 'emergency_roster_service.dart';
@@ -47,7 +48,7 @@ import 'emergency_roster_service.dart';
 final class GmCareerCodec {
   const GmCareerCodec._();
 
-  static const int currentSchemaVersion = 31;
+  static const int currentSchemaVersion = 32;
 
   /// Serializes a validated [GmCareer] into a canonical JSON string.
   static String encode(GmCareer career) {
@@ -111,6 +112,10 @@ final class GmCareerCodec {
       'staff': career.staff.toJson(),
       'tradeHistory': [
         for (final record in career.tradeHistory) record.toJson(),
+      ],
+      'autonomousTradeMarketCheckpoints': [
+        for (final checkpoint in career.autonomousTradeMarketCheckpoints)
+          checkpoint.toJson(),
       ],
       'futureDraftPicks': career.futureDraftPicks.toJsonList(),
       'emergencySettlement': career.emergencySettlement?.toJson(),
@@ -870,6 +875,38 @@ final class GmCareerCodec {
         teamIds: league.teams.map((t) => t.id),
       );
     }
+    final List<AutonomousTradeMarketCheckpoint>
+    autonomousTradeMarketCheckpoints;
+    if (schemaVersion >= 32) {
+      final rawCheckpoints = raw['autonomousTradeMarketCheckpoints'];
+      if (rawCheckpoints is! List) {
+        throw const FormatException(
+          'Missing or invalid autonomousTradeMarketCheckpoints in career JSON v32',
+        );
+      }
+      autonomousTradeMarketCheckpoints = [
+        for (final entry in rawCheckpoints)
+          if (entry is Map<String, dynamic>)
+            AutonomousTradeMarketCheckpoint.fromJson(entry)
+          else
+            throw const FormatException(
+              'Malformed autonomous market checkpoint entry',
+            ),
+      ];
+    } else {
+      if (raw.containsKey('autonomousTradeMarketCheckpoints')) {
+        throw const FormatException(
+          'Autonomous market checkpoints are not supported before career schema v32',
+        );
+      }
+      autonomousTradeMarketCheckpoints =
+          AutonomousTradeMarketCheckpoint.migrationSkips(
+            seasonYear: currentYear,
+            completedRounds: phase == CareerPhase.openingOffseason
+                ? null
+                : regularSeasonState?.completedRounds,
+          );
+    }
 
     final career = GmCareer(
       id: id,
@@ -906,6 +943,7 @@ final class GmCareerCodec {
       staff: staff,
       tradeHistory: tradeHistory,
       futureDraftPicks: futureDraftPicks,
+      autonomousTradeMarketCheckpoints: autonomousTradeMarketCheckpoints,
       emergencySettlement: emergencySettlement,
     );
     if (schemaVersion == 17) _validateNativeCareer(career);

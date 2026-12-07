@@ -63,6 +63,7 @@ void main() {
             ..remove('staff')
             ..remove('tradeHistory')
             ..remove('futureDraftPicks')
+            ..remove('autonomousTradeMarketCheckpoints')
             ..remove('emergencySettlement');
       final migrated = GmCareerCodec.decode(jsonEncode(legacy));
       final saved =

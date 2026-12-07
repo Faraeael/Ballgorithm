@@ -360,6 +360,7 @@ String _asV20Json(GmCareer career) {
   map.remove('staff');
   map.remove('tradeHistory');
   map.remove('futureDraftPicks');
+  map.remove('autonomousTradeMarketCheckpoints');
   map.remove('emergencySettlement');
   return jsonEncode(map);
 }
@@ -435,17 +436,18 @@ void main() {
           ),
         );
 
-        // Pre-v21 save containing non-null seasonHistory (even empty list) is rejected
+        // Pre-v21 save containing non-null seasonHistory (even empty list) is rejected.
         final badV20 =
-            jsonDecode(GmCareerCodec.encode(opening)) as Map<String, dynamic>
-              ..['schemaVersion'] = 20;
+            jsonDecode(_asV20Json(opening)) as Map<String, dynamic>
+              ..['seasonHistory'] = [];
         expect(
           () => GmCareerCodec.decode(jsonEncode(badV20)),
           throwsFormatException,
         );
-        // v21 save missing seasonHistory is rejected
+        // v21 save missing seasonHistory is rejected.
         final missingV21 =
             jsonDecode(GmCareerCodec.encode(opening)) as Map<String, dynamic>
+              ..['schemaVersion'] = 21
               ..remove('seasonHistory')
               ..remove('retiredPlayers')
               ..remove('seasonSettlements')
@@ -455,6 +457,8 @@ void main() {
               ..remove('userRotation')
               ..remove('staff')
               ..remove('tradeHistory')
+              ..remove('futureDraftPicks')
+              ..remove('autonomousTradeMarketCheckpoints')
               ..remove('emergencySettlement');
         expect(
           () => GmCareerCodec.decode(jsonEncode(missingV21)),
@@ -654,6 +658,7 @@ void main() {
       v17Map.remove('staff');
       v17Map.remove('tradeHistory');
       v17Map.remove('futureDraftPicks');
+      v17Map.remove('autonomousTradeMarketCheckpoints');
       v17Map.remove('emergencySettlement');
       final rsMap = v17Map['regularSeasonState'] as Map<String, dynamic>;
       rsMap.remove('gameInputSnapshots');

@@ -1,9 +1,14 @@
+import 'dart:math' as math;
+
 import '../models/ids.dart';
 import '../models/player.dart';
+import '../models/position.dart';
 import '../models/roster_rules.dart';
 import '../models/team.dart';
+import 'autonomous_trade_market.dart';
 import 'career_phase.dart';
 import 'gm_career.dart';
+import 'regular_season_game_adapter.dart';
 import 'trade_api.dart';
 import 'trade_franchise_assessment.dart';
 import 'trade_service.dart';
@@ -83,28 +88,6 @@ typedef AutonomousTradeCandidateTimingObserver =
       AutonomousTradeCandidateGenerationStage stage,
       int elapsedMicroseconds,
     );
-
-/// Identifies an approved regular-season trade-market checkpoint.
-final class AutonomousTradeMarketContext {
-  const AutonomousTradeMarketContext({
-    required this.seasonYear,
-    required this.completedRound,
-  });
-
-  static const List<int> approvedCheckpoints = [10, 20, 30, 40, 50, 55];
-
-  final int seasonYear;
-  final int completedRound;
-
-  int get checkpointOrdinal => approvedCheckpoints.indexOf(completedRound);
-  String get key => 'season-$seasonYear-round-$completedRound';
-
-  Map<String, Object?> toJson() => {
-    'seasonYear': seasonYear,
-    'completedRound': completedRound,
-    'key': key,
-  };
-}
 
 /// Explicit deterministic search limits. Limits cannot exceed T02 policy.
 final class AutonomousTradeCandidateBudget {
@@ -413,6 +396,7 @@ abstract final class AutonomousTradeCandidateGenerator {
       assetRejections.update(reason, (count) => count + 1, ifAbsent: () => 1);
     }
 
+    final rankSnapshot = TradeValuationService.projectTeamRanks(career);
     final profileWatch = _startWatch(onTiming);
     final views = <TeamId, _TeamView>{};
     final teamById = {for (final team in career.league.teams) team.id: team};
@@ -504,6 +488,8 @@ abstract final class AutonomousTradeCandidateGenerator {
     );
 
     final rawCandidates = <AutonomousTradeCandidate>[];
+    final screenByCanonicalId =
+        <String, ({bool bothAccepted, bool bothSafe, int minMargin})>{};
     final templateCounts = <AutonomousTradePackageTemplate, int>{};
     final sourceCounts = <AutonomousTradeCandidateSource, int>{};
     var packageVariantsAttempted = 0;
@@ -517,6 +503,8 @@ abstract final class AutonomousTradeCandidateGenerator {
       final initiator = views[pair.initiator]!;
       final partner = pair.partner.view;
       final plans = _packagePlans(
+        career,
+        rankSnapshot,
         initiator,
         partner,
         budget.maxVariantsPerPartner,
@@ -549,6 +537,11 @@ abstract final class AutonomousTradeCandidateGenerator {
           continue;
         }
         rawCandidates.add(candidate);
+        screenByCanonicalId[candidate.canonicalId] = (
+          bothAccepted: plan.bothAccepted,
+          bothSafe: plan.bothSafe,
+          minMargin: plan.minMargin,
+        );
         templateCounts.update(
           candidate.template,
           (count) => count + 1,
@@ -588,7 +581,9 @@ abstract final class AutonomousTradeCandidateGenerator {
     }
     final duplicatePackagesRemoved = duplicateDiscoveries.length;
     final unique = canonical.values.toList()
-      ..sort((a, b) => _compareCandidates(a, b, initiatingRank));
+      ..sort(
+        (a, b) => _compareCandidates(a, b, initiatingRank, screenByCanonicalId),
+      );
     final prioritized = [
       for (var i = 0; i < unique.length; i++) _withPriority(unique[i], i + 1),
     ];
@@ -792,131 +787,342 @@ abstract final class AutonomousTradeCandidateGenerator {
       );
     }
     futurePicks.sort(_comparePicks);
+    final standardTeam = RegularSeasonGameAdapter.standardTeamFor(team);
+    final authRot = TradeValuationService.authoritativeRotation(standardTeam);
+    final topTwoStarterIds = {for (final p in authRot.starters.take(2)) p.id};
+    final starterIds = {for (final p in authRot.starters) p.id};
+    final authoritativeStartingOverallByPosition = {
+      for (final p in authRot.starters) p.position: p.attributes.overallRating,
+    };
     return _TeamView(
       teamId: team.id,
+      team: team,
       assessment: assessment,
       players: players,
       futurePicks: futurePicks,
       standardRosterCount: team.roster.standardCount,
+      topTwoStarterIds: topTwoStarterIds,
+      starterIds: starterIds,
+      authoritativeStartingOverallByPosition:
+          authoritativeStartingOverallByPosition,
     );
   }
 
   static int _partnerFit(_TeamView initiator, _TeamView partner) {
-    final partnerPlayerForInitiator = _bestPlayerFor(initiator, partner);
-    final initiatorPlayerForPartner = _bestPlayerFor(partner, initiator);
+    final partnerPlayersForInitiator = _matchingPlayersFor(
+      initiator,
+      partner,
+      preferExpendable: false,
+    );
+    final initiatorPlayersForPartner = _matchingPlayersFor(
+      partner,
+      initiator,
+      preferExpendable: true,
+    );
     final partnerPickForInitiator = _bestWantedPick(initiator, partner);
     final initiatorPickForPartner = _bestWantedPick(partner, initiator);
     final mutualPlayerInterest =
-        partnerPlayerForInitiator != null && initiatorPlayerForPartner != null;
+        partnerPlayersForInitiator.isNotEmpty &&
+        initiatorPlayersForPartner.isNotEmpty;
     final playerForPick =
-        initiatorPlayerForPartner != null && partnerPickForInitiator != null ||
-        partnerPlayerForInitiator != null && initiatorPickForPartner != null;
+        (initiatorPlayersForPartner.isNotEmpty &&
+            partnerPickForInitiator != null) ||
+        (partnerPlayersForInitiator.isNotEmpty &&
+            initiatorPickForPartner != null);
     if (!mutualPlayerInterest && !playerForPick) return 0;
     return (mutualPlayerInterest ? 8 : 0) + (playerForPick ? 4 : 0);
   }
 
   static List<_PackagePlan> _packagePlans(
+    GmCareer career,
+    ({TradeProjectionRankSource source, Map<String, int> ranks}) rankSnapshot,
     _TeamView initiator,
     _TeamView partner,
     int maxVariants,
   ) {
-    final outgoingPlayerForPartner = _bestPlayerFor(partner, initiator);
-    final incomingPlayerForInitiator = _bestPlayerFor(initiator, partner);
-    final pickWantedByPartner = _bestWantedPick(partner, initiator);
+    final outgoingOptions = _matchingPlayersFor(
+      partner,
+      initiator,
+      preferExpendable: true,
+    );
+    final incomingOptions = _matchingPlayersFor(
+      initiator,
+      partner,
+      preferExpendable: false,
+    );
     final partnerFirst = _bestPick(partner, 1);
     final partnerSecond = _bestPick(partner, 2);
-    final plans = <_PackagePlan>[];
+    final initiatorFirst = _bestPick(initiator, 1);
+    final initiatorSecond = _bestPick(initiator, 2);
+    final rawPlans = <_PackagePlan>[];
 
-    if (plans.length < maxVariants &&
-        outgoingPlayerForPartner != null &&
-        incomingPlayerForInitiator != null) {
-      plans.add(
-        _PackagePlan(
-          template: AutonomousTradePackageTemplate.playerForPlayer,
-          initiatingPlayer: outgoingPlayerForPartner,
-          counterpartyPlayer: incomingPlayerForInitiator,
-          initiatingPick: null,
-          counterpartyPicks: const [],
-          initiatingInterest: incomingPlayerForInitiator.interest,
-          counterpartyInterest: outgoingPlayerForPartner.interest,
-        ),
+    bool isYoungCore(_TeamView owner, _PlayerOption opt) {
+      final age = opt.assessment.age;
+      final isTopThree = owner.players
+          .take(3)
+          .any((p) => p.player.id == opt.player.id);
+      return age != null && age <= 23 && isTopThree;
+    }
+
+    _PackagePlan scorePlan(_PackagePlan base) {
+      final outPlayers = <Player>[
+        if (base.initiatingPlayer != null) base.initiatingPlayer!.option.player,
+      ];
+      final inPlayers = <Player>[
+        if (base.counterpartyPlayer != null)
+          base.counterpartyPlayer!.option.player,
+      ];
+      final outPicks = <FutureDraftPickTradeAsset>[
+        if (base.initiatingPick != null) base.initiatingPick!.asset,
+      ];
+      final inPicks = [for (final p in base.counterpartyPicks) p.asset];
+      final proposal = PlayerTradeProposal(
+        careerId: career.id,
+        seasonYear: career.currentYear,
+        expectedTradeCount: career.tradeHistory.length,
+        firstTeam: initiator.teamId,
+        secondTeam: partner.teamId,
+        fromFirst: [
+          if (base.initiatingPlayer != null)
+            base.initiatingPlayer!.option.asset,
+        ],
+        fromSecond: [
+          if (base.counterpartyPlayer != null)
+            base.counterpartyPlayer!.option.asset,
+        ],
+        futurePicksFromFirst: outPicks,
+        futurePicksFromSecond: inPicks,
+      );
+      final initScreen = TradeValuationService.screenPackageSide(
+        career: career,
+        teamBefore: initiator.team,
+        proposal: proposal,
+        outgoingPlayers: outPlayers,
+        incomingPlayers: inPlayers,
+        rankSnapshot: rankSnapshot,
+      );
+      final cpScreen = TradeValuationService.screenPackageSide(
+        career: career,
+        teamBefore: partner.team,
+        proposal: proposal,
+        outgoingPlayers: inPlayers,
+        incomingPlayers: outPlayers,
+        rankSnapshot: rankSnapshot,
+      );
+      final bothSafe =
+          initScreen.reason != TradeEvaluationReason.missingNaturalPosition &&
+          initScreen.reason != TradeEvaluationReason.eliteReplacement &&
+          initScreen.reason != TradeEvaluationReason.guaranteeBurden &&
+          cpScreen.reason != TradeEvaluationReason.missingNaturalPosition &&
+          cpScreen.reason != TradeEvaluationReason.eliteReplacement &&
+          cpScreen.reason != TradeEvaluationReason.guaranteeBurden;
+      final bothAccepted =
+          initScreen.passedSafeguards && cpScreen.passedSafeguards;
+      final minMargin = math.min(initScreen.margin, cpScreen.margin);
+      return base._withScreen(
+        bothAccepted: bothAccepted,
+        bothSafe: bothSafe,
+        minMargin: minMargin,
       );
     }
-    if (plans.length < maxVariants &&
-        outgoingPlayerForPartner != null &&
-        initiator.wantsFirstRound &&
-        _pickInterest(initiator, 1) != null &&
-        partnerFirst != null &&
-        partnerSecond != null) {
-      plans.add(
-        _PackagePlan(
-          template: AutonomousTradePackageTemplate.playerForMultipleFuturePicks,
-          initiatingPlayer: outgoingPlayerForPartner,
-          counterpartyPlayer: null,
-          initiatingPick: null,
-          counterpartyPicks: [partnerFirst, partnerSecond],
-          initiatingInterest: _pickInterest(initiator, 1),
-          counterpartyInterest: outgoingPlayerForPartner.interest,
-        ),
-      );
-    }
-    if (plans.length < maxVariants &&
-        outgoingPlayerForPartner != null &&
-        initiator.wantsFirstRound &&
-        _pickInterest(initiator, 1) != null &&
-        partnerFirst != null) {
-      plans.add(
-        _PackagePlan(
-          template:
-              AutonomousTradePackageTemplate.playerForFutureFirstRoundPick,
-          initiatingPlayer: outgoingPlayerForPartner,
-          counterpartyPlayer: null,
-          initiatingPick: null,
-          counterpartyPicks: [partnerFirst],
-          initiatingInterest: _pickInterest(initiator, 1),
-          counterpartyInterest: outgoingPlayerForPartner.interest,
-        ),
-      );
-    }
-    if (plans.length < maxVariants &&
-        outgoingPlayerForPartner != null &&
-        initiator.wantsSecondRound &&
-        _pickInterest(initiator, 2) != null &&
-        partnerSecond != null) {
-      plans.add(
-        _PackagePlan(
-          template:
-              AutonomousTradePackageTemplate.playerForFutureSecondRoundPick,
-          initiatingPlayer: outgoingPlayerForPartner,
-          counterpartyPlayer: null,
-          initiatingPick: null,
-          counterpartyPicks: [partnerSecond],
-          initiatingInterest: _pickInterest(initiator, 2),
-          counterpartyInterest: outgoingPlayerForPartner.interest,
-        ),
-      );
-    }
-    if (plans.length < maxVariants &&
-        outgoingPlayerForPartner != null &&
-        incomingPlayerForInitiator != null &&
-        pickWantedByPartner != null) {
-      plans.add(
-        _PackagePlan(
-          template: AutonomousTradePackageTemplate.playerAndFuturePickForPlayer,
-          initiatingPlayer: outgoingPlayerForPartner,
-          counterpartyPlayer: incomingPlayerForInitiator,
-          initiatingPick: pickWantedByPartner,
-          counterpartyPicks: const [],
-          initiatingInterest: incomingPlayerForInitiator.interest,
-          counterpartyInterest: outgoingPlayerForPartner.interest,
-          supplementalCounterpartyInterest: _pickInterest(
-            partner,
-            pickWantedByPartner.asset.round,
+
+    // 1. Player-for-player and minimal-compensation player+pick-for-player
+    for (final outFit in outgoingOptions.take(4)) {
+      for (final inFit in incomingOptions.take(4)) {
+        final outOvr = outFit.option.player.attributes.overallRating;
+        final inOvr = inFit.option.player.attributes.overallRating;
+        final outTopTwo = initiator.topTwoStarterIds.contains(
+          outFit.option.player.id,
+        );
+        final inTopTwo = partner.topTwoStarterIds.contains(
+          inFit.option.player.id,
+        );
+        if (outTopTwo && inOvr < outOvr - 5) continue;
+        if (inTopTwo && outOvr < inOvr - 5) continue;
+
+        rawPlans.add(
+          scorePlan(
+            _PackagePlan(
+              template: AutonomousTradePackageTemplate.playerForPlayer,
+              initiatingPlayer: outFit,
+              counterpartyPlayer: inFit,
+              initiatingPick: null,
+              counterpartyPicks: const [],
+              initiatingInterest: inFit.interest,
+              counterpartyInterest: outFit.interest,
+            ),
           ),
-        ),
-      );
+        );
+
+        // Only append a pick when non-rebuilding initiator acquires a clear upgrade,
+        // preferring R2 before R1 and never blindly appending R1.
+        final ovrUpgrade = inOvr - outOvr;
+        final canAddPick =
+            initiator.assessment.strategy != FranchiseTradeStrategy.rebuilding;
+        if (canAddPick &&
+            ovrUpgrade >= 1 &&
+            partner.wantsSecondRound &&
+            initiatorSecond != null) {
+          final pickInterest = _pickInterest(partner, 2);
+          if (pickInterest != null) {
+            rawPlans.add(
+              scorePlan(
+                _PackagePlan(
+                  template: AutonomousTradePackageTemplate
+                      .playerAndFuturePickForPlayer,
+                  initiatingPlayer: outFit,
+                  counterpartyPlayer: inFit,
+                  initiatingPick: initiatorSecond,
+                  counterpartyPicks: const [],
+                  initiatingInterest: inFit.interest,
+                  counterpartyInterest: outFit.interest,
+                  supplementalCounterpartyInterest: pickInterest,
+                ),
+              ),
+            );
+          }
+        }
+        if (canAddPick &&
+            ovrUpgrade >= 3 &&
+            partner.wantsFirstRound &&
+            initiatorFirst != null) {
+          final pickInterest = _pickInterest(partner, 1);
+          if (pickInterest != null) {
+            rawPlans.add(
+              scorePlan(
+                _PackagePlan(
+                  template: AutonomousTradePackageTemplate
+                      .playerAndFuturePickForPlayer,
+                  initiatingPlayer: outFit,
+                  counterpartyPlayer: inFit,
+                  initiatingPick: initiatorFirst,
+                  counterpartyPicks: const [],
+                  initiatingInterest: inFit.interest,
+                  counterpartyInterest: outFit.interest,
+                  supplementalCounterpartyInterest: pickInterest,
+                ),
+              ),
+            );
+          }
+        }
+      }
     }
-    return plans;
+
+    // 2. Rebuilding / veteran departure for picks (protecting young core and top-2)
+    for (final outFit in outgoingOptions.take(4)) {
+      final outTopTwo = initiator.topTwoStarterIds.contains(
+        outFit.option.player.id,
+      );
+      final youngCore = isYoungCore(initiator, outFit.option);
+      if (!outTopTwo &&
+          !youngCore &&
+          initiator.wantsSecondRound &&
+          _pickInterest(initiator, 2) != null &&
+          partnerSecond != null) {
+        rawPlans.add(
+          scorePlan(
+            _PackagePlan(
+              template:
+                  AutonomousTradePackageTemplate.playerForFutureSecondRoundPick,
+              initiatingPlayer: outFit,
+              counterpartyPlayer: null,
+              initiatingPick: null,
+              counterpartyPicks: [partnerSecond],
+              initiatingInterest: _pickInterest(initiator, 2),
+              counterpartyInterest: outFit.interest,
+            ),
+          ),
+        );
+      }
+      if ((!outTopTwo ||
+              initiator.assessment.strategy ==
+                  FranchiseTradeStrategy.rebuilding) &&
+          !youngCore &&
+          initiator.wantsFirstRound &&
+          _pickInterest(initiator, 1) != null &&
+          partnerFirst != null) {
+        rawPlans.add(
+          scorePlan(
+            _PackagePlan(
+              template:
+                  AutonomousTradePackageTemplate.playerForFutureFirstRoundPick,
+              initiatingPlayer: outFit,
+              counterpartyPlayer: null,
+              initiatingPick: null,
+              counterpartyPicks: [partnerFirst],
+              initiatingInterest: _pickInterest(initiator, 1),
+              counterpartyInterest: outFit.interest,
+            ),
+          ),
+        );
+      }
+      if ((!outTopTwo ||
+              initiator.assessment.strategy ==
+                  FranchiseTradeStrategy.rebuilding) &&
+          !youngCore &&
+          initiator.wantsFirstRound &&
+          _pickInterest(initiator, 1) != null &&
+          partnerFirst != null &&
+          partnerSecond != null) {
+        rawPlans.add(
+          scorePlan(
+            _PackagePlan(
+              template:
+                  AutonomousTradePackageTemplate.playerForMultipleFuturePicks,
+              initiatingPlayer: outFit,
+              counterpartyPlayer: null,
+              initiatingPick: null,
+              counterpartyPicks: [partnerFirst, partnerSecond],
+              initiatingInterest: _pickInterest(initiator, 1),
+              counterpartyInterest: outFit.interest,
+            ),
+          ),
+        );
+      }
+    }
+
+    rawPlans.sort((a, b) {
+      if (a.bothAccepted != b.bothAccepted) return a.bothAccepted ? -1 : 1;
+      if (a.bothSafe != b.bothSafe) return a.bothSafe ? -1 : 1;
+      final byMargin = b.minMargin.compareTo(a.minMargin);
+      if (byMargin != 0) return byMargin;
+      return a.template.index.compareTo(b.template.index);
+    });
+    if (maxVariants >= 2 &&
+        initiator.assessment.strategy == FranchiseTradeStrategy.rebuilding &&
+        initiator.standardRosterCount > RosterRules.minRegularSeasonStandard) {
+      final first = rawPlans.firstOrNull;
+      final pickReturn =
+          rawPlans
+              .where(
+                (p) =>
+                    p.template ==
+                    AutonomousTradePackageTemplate.playerForMultipleFuturePicks,
+              )
+              .firstOrNull ??
+          rawPlans
+              .where(
+                (p) =>
+                    p.template ==
+                    AutonomousTradePackageTemplate
+                        .playerForFutureFirstRoundPick,
+              )
+              .firstOrNull ??
+          rawPlans
+              .where(
+                (p) =>
+                    p.template ==
+                    AutonomousTradePackageTemplate
+                        .playerForFutureSecondRoundPick,
+              )
+              .firstOrNull;
+      if (first != null &&
+          pickReturn != null &&
+          first.template != pickReturn.template) {
+        return [first, pickReturn];
+      }
+    }
+    return rawPlans.take(maxVariants).toList();
   }
 
   static _CandidateBuild _buildCandidate({
@@ -1080,12 +1286,51 @@ abstract final class AutonomousTradeCandidateGenerator {
     return (candidate: candidate, rejection: null);
   }
 
-  static _PlayerFit? _bestPlayerFor(_TeamView receiver, _TeamView offeredBy) {
+  static List<_PlayerFit> _matchingPlayersFor(
+    _TeamView receiver,
+    _TeamView offeredBy, {
+    required bool preferExpendable,
+  }) {
+    final matches = <_PlayerFit>[];
     for (final player in offeredBy.players) {
       final fit = _playerInterest(receiver, player);
-      if (fit != null) return _PlayerFit(player, fit);
+      if (fit != null) matches.add(_PlayerFit(player, fit));
     }
-    return null;
+    if (preferExpendable) {
+      matches.sort((a, b) {
+        final aTopTwo = offeredBy.topTwoStarterIds.contains(a.option.player.id)
+            ? 1
+            : 0;
+        final bTopTwo = offeredBy.topTwoStarterIds.contains(b.option.player.id)
+            ? 1
+            : 0;
+        if (aTopTwo != bTopTwo) return aTopTwo.compareTo(bTopTwo);
+        final aYoungCore =
+            (a.option.assessment.age ?? 99) <= 23 &&
+                offeredBy.players
+                    .take(3)
+                    .any((p) => p.player.id == a.option.player.id)
+            ? 1
+            : 0;
+        final bYoungCore =
+            (b.option.assessment.age ?? 99) <= 23 &&
+                offeredBy.players
+                    .take(3)
+                    .any((p) => p.player.id == b.option.player.id)
+            ? 1
+            : 0;
+        if (aYoungCore != bYoungCore) return aYoungCore.compareTo(bYoungCore);
+        final aVet = a.option.assessment.veteran ? 0 : 1;
+        final bVet = b.option.assessment.veteran ? 0 : 1;
+        if (aVet != bVet) return aVet.compareTo(bVet);
+        final byOvr = a.option.player.attributes.overallRating.compareTo(
+          b.option.player.attributes.overallRating,
+        );
+        if (byOvr != 0) return byOvr;
+        return a.option.player.id.value.compareTo(b.option.player.id.value);
+      });
+    }
+    return matches;
   }
 
   static _StrategicInterest? _playerInterest(
@@ -1109,9 +1354,14 @@ abstract final class AutonomousTradeCandidateGenerator {
             );
           }
         case TradeManagementObjective.improveStartingLineup:
+          final authStart =
+              receiver.authoritativeStartingOverallByPosition[position];
           final threshold = quality.startingQualityBelowLeague
-              ? quality.leagueMedianOverall ?? quality.startingOverall
-              : quality.startingOverall;
+              ? math.max(
+                  quality.leagueMedianOverall ?? 0,
+                  authStart ?? quality.startingOverall ?? 0,
+                )
+              : (authStart ?? quality.startingOverall);
           if (threshold != null && overall > threshold) {
             return (
               objective: objective,
@@ -1260,6 +1510,8 @@ abstract final class AutonomousTradeCandidateGenerator {
     AutonomousTradeCandidate a,
     AutonomousTradeCandidate b,
     Map<TeamId, int> initiatingRank,
+    Map<String, ({bool bothAccepted, bool bothSafe, int minMargin})>
+    screenByCanonicalId,
   ) {
     final bySource = a.source.index.compareTo(b.source.index);
     if (bySource != 0) return bySource;
@@ -1275,6 +1527,18 @@ abstract final class AutonomousTradeCandidateGenerator {
       initiatingRank[b.initiatingTeamId]!,
     );
     if (byInitiator != 0) return byInitiator;
+    final sa = screenByCanonicalId[a.canonicalId];
+    final sb = screenByCanonicalId[b.canonicalId];
+    if (sa != null && sb != null) {
+      if (sa.bothAccepted != sb.bothAccepted) {
+        return sa.bothAccepted ? -1 : 1;
+      }
+      if (sa.bothSafe != sb.bothSafe) {
+        return sa.bothSafe ? -1 : 1;
+      }
+      final byMargin = sb.minMargin.compareTo(sa.minMargin);
+      if (byMargin != 0) return byMargin;
+    }
     final byCounterparty = initiatingRank[a.counterpartyTeamId]!.compareTo(
       initiatingRank[b.counterpartyTeamId]!,
     );
@@ -1442,17 +1706,25 @@ abstract final class AutonomousTradeCandidateGenerator {
 final class _TeamView {
   const _TeamView({
     required this.teamId,
+    required this.team,
     required this.assessment,
     required this.players,
     required this.futurePicks,
     required this.standardRosterCount,
+    required this.topTwoStarterIds,
+    required this.starterIds,
+    required this.authoritativeStartingOverallByPosition,
   });
 
   final TeamId teamId;
+  final Team team;
   final TradeFranchiseAssessment assessment;
   final List<_PlayerOption> players;
   final List<_PickOption> futurePicks;
   final int standardRosterCount;
+  final Set<PlayerId> topTwoStarterIds;
+  final Set<PlayerId> starterIds;
+  final Map<Position, int> authoritativeStartingOverallByPosition;
 
   bool get wantsFirstRound =>
       assessment.strategy == FranchiseTradeStrategy.rebuilding ||
@@ -1525,6 +1797,9 @@ final class _PackagePlan {
     required this.initiatingInterest,
     required this.counterpartyInterest,
     this.supplementalCounterpartyInterest,
+    this.bothAccepted = false,
+    this.bothSafe = false,
+    this.minMargin = -999,
   });
 
   final AutonomousTradePackageTemplate template;
@@ -1535,6 +1810,27 @@ final class _PackagePlan {
   final _StrategicInterest? initiatingInterest;
   final _StrategicInterest? counterpartyInterest;
   final _StrategicInterest? supplementalCounterpartyInterest;
+  final bool bothAccepted;
+  final bool bothSafe;
+  final int minMargin;
+
+  _PackagePlan _withScreen({
+    required bool bothAccepted,
+    required bool bothSafe,
+    required int minMargin,
+  }) => _PackagePlan(
+    template: template,
+    initiatingPlayer: initiatingPlayer,
+    counterpartyPlayer: counterpartyPlayer,
+    initiatingPick: initiatingPick,
+    counterpartyPicks: counterpartyPicks,
+    initiatingInterest: initiatingInterest,
+    counterpartyInterest: counterpartyInterest,
+    supplementalCounterpartyInterest: supplementalCounterpartyInterest,
+    bothAccepted: bothAccepted,
+    bothSafe: bothSafe,
+    minMargin: minMargin,
+  );
 }
 
 Map<String, int> _enumCounts<T extends Enum>(Map<T, int> counts) => {

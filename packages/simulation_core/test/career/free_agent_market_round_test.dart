@@ -736,6 +736,7 @@ void main() {
             ..remove('staff')
             ..remove('tradeHistory')
             ..remove('futureDraftPicks')
+            ..remove('autonomousTradeMarketCheckpoints')
             ..remove('emergencySettlement');
       final migrated = GmCareerCodec.decode(jsonEncode(json));
       expect(migrated.schemaVersion, GmCareerCodec.currentSchemaVersion);
@@ -762,6 +763,7 @@ void main() {
           ..remove('staff')
           ..remove('tradeHistory')
           ..remove('futureDraftPicks')
+          ..remove('autonomousTradeMarketCheckpoints')
           ..remove('emergencySettlement');
         final migrated = GmCareerCodec.decode(jsonEncode(older));
         expect(migrated.schemaVersion, GmCareerCodec.currentSchemaVersion);
@@ -782,6 +784,7 @@ void main() {
         ..remove('staff')
         ..remove('tradeHistory')
         ..remove('futureDraftPicks')
+        ..remove('autonomousTradeMarketCheckpoints')
         ..remove('emergencySettlement');
       ((legacyV11['freeAgentMarket'] as Map<String, dynamic>)).remove(
         'roundHistory',
