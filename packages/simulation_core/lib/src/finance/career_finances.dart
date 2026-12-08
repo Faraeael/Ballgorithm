@@ -282,11 +282,23 @@ final class CareerFinances {
       teamFinances[teamId.value] ??
       (throw StateError('Missing finances for team ${teamId.value}'));
 
-  PlayerContract? contractForPlayer(PlayerId playerId) {
+  static bool telemetryEnabled = false;
+  static int telemetryContractForPlayer = 0;
+
+  late final Map<String, PlayerContract> _contractsByPlayerId =
+      _buildContractsByPlayerId();
+
+  Map<String, PlayerContract> _buildContractsByPlayerId() {
+    final map = <String, PlayerContract>{};
     for (final contract in contracts.values) {
-      if (contract.playerId == playerId) return contract;
+      map.putIfAbsent(contract.playerId.value, () => contract);
     }
-    return null;
+    return Map.unmodifiable(map);
+  }
+
+  PlayerContract? contractForPlayer(PlayerId playerId) {
+    if (telemetryEnabled) telemetryContractForPlayer++;
+    return _contractsByPlayerId[playerId.value];
   }
 
   ContractFinancials? scheduleFor(String contractId) => schedules[contractId];

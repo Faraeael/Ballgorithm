@@ -184,6 +184,7 @@ export 'src/career/trade_window.dart';
 export 'src/career/trade_valuation.dart'
     show
         FranchiseTradeStrategy,
+        TradeEvaluationContext,
         TradeEvaluationReason,
         TradePickQualityBand,
         TradeProjectionRankSource,

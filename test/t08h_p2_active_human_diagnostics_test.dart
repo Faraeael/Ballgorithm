@@ -2544,12 +2544,15 @@ Future<GmCareer?> _reportStartingSituationSeasons(
               teamIds: career.league.teams.map((t) => t.id),
             ).toJsonList()
             ..['autonomousTradeMarketCheckpoints'] = [
-              for (final checkpoint
-                  in AutonomousTradeMarketCheckpoint.migrationSkips(
-                    seasonYear: career.currentYear,
-                    completedRounds: career.regularSeasonState?.completedRounds,
-                  ))
-                checkpoint.toJson(),
+              for (final round in const [10, 20, 30, 40, 50, 55])
+                {
+                  'context': {
+                    'seasonYear': 1,
+                    'completedRound': round,
+                    'key': 'season-1-round-$round',
+                  },
+                  'disposition': 'skippedByMigration',
+                },
             ]
             ..['emergencySettlement'] = null;
       expect(migratedV20Save, expectedV20Save);

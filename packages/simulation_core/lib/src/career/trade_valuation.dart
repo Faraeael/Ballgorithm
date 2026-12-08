@@ -392,6 +392,25 @@ abstract final class TradeValuationService {
     evaluatingTeamId: evaluatingTeamId,
   ).valuation;
 
+  static bool telemetryEnabled = false;
+  static int telemetryDiagnoseV2 = 0;
+  static int telemetryProjectTeamRanks = 0;
+  static int telemetryPriorTeamRanks = 0;
+  static int telemetryTeamsRankedByStarterOverall = 0;
+  static int telemetryScreenPackageSide = 0;
+  static int telemetryRotation = 0;
+  static int telemetryDraftPackage = 0;
+
+  static void resetTelemetry() {
+    telemetryDiagnoseV2 = 0;
+    telemetryProjectTeamRanks = 0;
+    telemetryPriorTeamRanks = 0;
+    telemetryTeamsRankedByStarterOverall = 0;
+    telemetryScreenPackageSide = 0;
+    telemetryRotation = 0;
+    telemetryDraftPackage = 0;
+  }
+
   /// Evaluates [proposal] under TradeValuation v2 and returns both the summary
   /// [TradeValuation] (`valuationVersion = 2`) and the full pick/package audit.
   static TradeValuationV2Result diagnoseV2(
@@ -399,7 +418,10 @@ abstract final class TradeValuationService {
     PlayerTradeProposal proposal,
     GmCareer after, {
     TeamId? evaluatingTeamId,
+    TradeEvaluationContext? context,
   }) {
+    if (telemetryEnabled) telemetryDiagnoseV2++;
+    context?.assertValidFor(before);
     final evaluatingTeam =
         evaluatingTeamId ??
         (proposal.firstTeam == before.userFranchiseId
@@ -415,20 +437,25 @@ abstract final class TradeValuationService {
         ? proposal.secondTeam
         : proposal.firstTeam;
 
-    final rankSnapshot = projectTeamRanks(before);
-    final teamBefore = before.league.teams.firstWhere(
-      (t) => t.id == evaluatingTeam,
-    );
+    final rankSnapshot = context?.rankSnapshot ?? projectTeamRanks(before);
+    final teamBefore =
+        context?.teamsById[evaluatingTeam] ??
+        before.league.teams.firstWhere((t) => t.id == evaluatingTeam);
     final teamAfter = after.league.teams.firstWhere(
       (t) => t.id == evaluatingTeam,
     );
-    final strategy = _v2Strategy(before, teamBefore, rankSnapshot);
-    final beforePlayers = _rotation(teamBefore);
+    final strategy =
+        context?.strategiesByTeam[evaluatingTeam] ??
+        _v2Strategy(before, teamBefore, rankSnapshot);
+    final beforePlayers =
+        context?._rotationsByTeam[evaluatingTeam] ?? _rotation(teamBefore);
     final afterPlayers = _rotation(teamAfter);
     final basketball = _basketball(afterPlayers) - _basketball(beforePlayers);
-    final control =
-        _control(afterPlayers, after, evaluatingTeam) -
+    final beforeControl =
+        context?.beforeControlByTeam[evaluatingTeam] ??
         _control(beforePlayers, before, evaluatingTeam);
+    final control =
+        _control(afterPlayers, after, evaluatingTeam) - beforeControl;
     final finance = _finance(before, after, evaluatingTeam);
 
     final draftPackage = _evaluateV2DraftPackage(
@@ -554,7 +581,16 @@ abstract final class TradeValuationService {
   /// win percentage (`liveWeight = completedRounds / (completedRounds + 24)`).
   static ({TradeProjectionRankSource source, Map<String, int> ranks})
   projectTeamRanks(GmCareer career) {
+    if (telemetryEnabled) telemetryProjectTeamRanks++;
     final prior = _priorTeamRanks(career);
+    return _projectTeamRanksWithPrior(career, prior);
+  }
+
+  static ({TradeProjectionRankSource source, Map<String, int> ranks})
+  _projectTeamRanksWithPrior(
+    GmCareer career,
+    ({TradeProjectionRankSource source, Map<String, int> ranks}) prior,
+  ) {
     final regularSeason = career.regularSeasonState;
     if (regularSeason != null && regularSeason.completedRounds > 0) {
       final rnd = regularSeason.completedRounds;
@@ -603,6 +639,7 @@ abstract final class TradeValuationService {
 
   static ({TradeProjectionRankSource source, Map<String, int> ranks})
   _priorTeamRanks(GmCareer career) {
+    if (telemetryEnabled) telemetryPriorTeamRanks++;
     if (career.seasonHistory.isNotEmpty) {
       final standings = career.seasonHistory.last.regularSeasonStandings;
       final sorted = standings.toList()
@@ -697,17 +734,16 @@ abstract final class TradeValuationService {
       };
 
   static List<Team> _teamsRankedByStarterOverall(GmCareer career) {
+    if (telemetryEnabled) telemetryTeamsRankedByStarterOverall++;
+    final starterSums = <TeamId, int>{
+      for (final team in career.league.teams)
+        team.id: _rotation(
+          team,
+        ).starters.fold<int>(0, (sum, p) => sum + p.attributes.overallRating),
+    };
     final ordered = career.league.teams.toList()
       ..sort((a, b) {
-        final difference =
-            _rotation(b).starters.fold<int>(
-              0,
-              (sum, p) => sum + p.attributes.overallRating,
-            ) -
-            _rotation(a).starters.fold<int>(
-              0,
-              (sum, p) => sum + p.attributes.overallRating,
-            );
+        final difference = starterSums[b.id]! - starterSums[a.id]!;
         return difference != 0 ? difference : a.id.value.compareTo(b.id.value);
       });
     return ordered;
@@ -795,102 +831,106 @@ abstract final class TradeValuationService {
     required List<Player> incomingPlayers,
     required ({TradeProjectionRankSource source, Map<String, int> ranks})
     rankSnapshot,
+    TradeEvaluationContext? context,
   }) {
+    if (telemetryEnabled) telemetryScreenPackageSide++;
+    context?.assertValidFor(career);
     final teamId = teamBefore.id;
-    final strategy = _v2Strategy(career, teamBefore, rankSnapshot);
-    final beforeRot = _rotation(teamBefore);
+    final strategy =
+        context?.strategiesByTeam[teamId] ??
+        _v2Strategy(career, teamBefore, rankSnapshot);
+    final beforeRot =
+        context?._rotationsByTeam[teamId] ?? _rotation(teamBefore);
 
     final outgoingIds = {for (final p in outgoingPlayers) p.id};
-    final afterStandard = [
+    final afterStandard = <Player>[
       for (final p in teamBefore.roster.standardPlayers)
         if (!outgoingIds.contains(p.id)) p,
       ...incomingPlayers,
     ];
-    final order = <PlayerId, int>{
-      for (var i = 0; i < teamBefore.players.length; i++)
-        teamBefore.players[i].id: i,
+    final beforeOrder = context?.playerOrderByTeam[teamId];
+    final order = beforeOrder == null
+        ? <PlayerId, int>{
+            for (var i = 0; i < teamBefore.players.length; i++)
+              teamBefore.players[i].id: i,
+          }
+        : null;
+    final incomingOrder = <PlayerId, int>{
       for (var i = 0; i < incomingPlayers.length; i++)
         incomingPlayers[i].id: teamBefore.players.length + i,
     };
+    int orderOf(PlayerId id) =>
+        (beforeOrder?[id] ?? order?[id] ?? incomingOrder[id]) ?? 999;
     int comparePlayers(Player a, Player b) {
       final rating = b.attributes.overallRating.compareTo(
         a.attributes.overallRating,
       );
       if (rating != 0) return rating;
-      final roster = (order[a.id] ?? 999).compareTo(order[b.id] ?? 999);
+      final roster = orderOf(a.id).compareTo(orderOf(b.id));
       return roster != 0 ? roster : a.id.value.compareTo(b.id.value);
     }
 
-    final remaining = afterStandard.toList();
+    final sortedAfter = afterStandard.toList()..sort(comparePlayers);
+    final chosenIndices = <int>{};
     final afterStarters = <Player>[];
     for (final position in Position.values) {
-      final same = remaining.where((p) => p.position == position).toList()
-        ..sort(comparePlayers);
-      if (same.isNotEmpty) {
-        afterStarters.add(same.first);
-        remaining.remove(same.first);
+      for (var i = 0; i < sortedAfter.length; i++) {
+        if (!chosenIndices.contains(i) && sortedAfter[i].position == position) {
+          afterStarters.add(sortedAfter[i]);
+          chosenIndices.add(i);
+          break;
+        }
       }
     }
-    remaining.sort(comparePlayers);
-    while (afterStarters.length < 5 && remaining.isNotEmpty) {
-      afterStarters.add(remaining.removeAt(0));
+    for (var i = 0; i < sortedAfter.length && afterStarters.length < 5; i++) {
+      if (chosenIndices.add(i)) {
+        afterStarters.add(sortedAfter[i]);
+      }
     }
-    remaining.sort(comparePlayers);
+    final afterReserves = <Player>[];
+    for (var i = 0; i < sortedAfter.length && afterReserves.length < 5; i++) {
+      if (!chosenIndices.contains(i)) {
+        afterReserves.add(sortedAfter[i]);
+      }
+    }
+    final afterPos = _positionCounts(afterStandard);
     final afterRot = _Rotation(
       afterStarters,
-      remaining.take(5).toList(),
-      _positionCounts(afterStandard).values.where((c) => c >= 2).length,
+      afterReserves,
+      afterPos.values.where((c) => c >= 2).length,
       beforeRot.twoWayValue,
     );
 
     final basketball = _basketball(afterRot) - _basketball(beforeRot);
 
+    _PlayerTradeFinanceInfo financeFor(Player player) {
+      if (context != null) return context._financeInfoFor(player);
+      return _computePlayerFinanceInfo(career, player);
+    }
+
     int controlFor(_Rotation rot) {
       var s = 0;
-      for (final player in [...rot.starters, ...rot.reserves]) {
-        final age = career.careerProfiles.forPlayer(player.id)?.age;
-        final contract = career.finances.contractForPlayer(player.id);
-        final schedule = contract == null
-            ? null
-            : career.finances.scheduleFor(contract.id);
-        if (age == null || contract == null || schedule == null) continue;
-        final q = math.max(0, player.attributes.overallRating - 50);
-        final salaryLimit = math.min(4000, 100 * q);
-        final ageFactor = math.min(6, math.max(0, 27 - age));
-        final last = contract.startYear + contract.durationYears - 1;
-        for (var year = career.currentYear + 1; year <= last; year++) {
-          if ((schedule.salaryForYear(year) ?? 0) <= salaryLimit) {
-            s += ageFactor;
-          }
-        }
+      for (final p in rot.starters) {
+        s += financeFor(p).controlScore;
+      }
+      for (final p in rot.reserves) {
+        s += financeFor(p).controlScore;
       }
       return s;
     }
 
-    final control = controlFor(afterRot) - controlFor(beforeRot);
-
-    int fiveYearSalary(Player p) {
-      final contract = career.finances.contractForPlayer(p.id);
-      final schedule = contract == null
-          ? null
-          : career.finances.scheduleFor(contract.id);
-      if (schedule == null) return 0;
-      var sum = 0;
-      for (
-        var year = career.currentYear;
-        year <= career.currentYear + 4;
-        year++
-      ) {
-        sum += schedule.salaryForYear(year) ?? 0;
-      }
-      return sum;
-    }
+    final beforeScreenControl =
+        context?.beforeScreenControlByTeam[teamId] ?? controlFor(beforeRot);
+    final control = controlFor(afterRot) - beforeScreenControl;
 
     final outSal = outgoingPlayers.fold<int>(
       0,
-      (s, p) => s + fiveYearSalary(p),
+      (s, p) => s + financeFor(p).fiveYearSalary,
     );
-    final inSal = incomingPlayers.fold<int>(0, (s, p) => s + fiveYearSalary(p));
+    final inSal = incomingPlayers.fold<int>(
+      0,
+      (s, p) => s + financeFor(p).fiveYearSalary,
+    );
     final beforeCount = teamBefore.roster.standardCount;
     final afterCount = afterStandard.length;
     final reserveDelta =
@@ -910,8 +950,9 @@ abstract final class TradeValuationService {
     final threshold = _thresholdFor(strategy);
     final margin = score - threshold;
 
-    final beforePos = _positionCounts(teamBefore.roster.standardPlayers);
-    final afterPos = _positionCounts(afterStandard);
+    final beforePos =
+        context?.positionCountsByTeam[teamId] ??
+        _positionCounts(teamBefore.roster.standardPlayers);
     if (Position.values.any((p) => beforePos[p]! > 0 && afterPos[p] == 0)) {
       return (
         passedSafeguards: false,
@@ -934,17 +975,15 @@ abstract final class TradeValuationService {
           if (incomingIds.contains(p.id)) p,
       ];
       final covered = _matchElite(departedTopTwo, incomingStarters);
-      int currentYearSalary(Player p) {
-        final contract = career.finances.contractForPlayer(p.id);
-        final schedule = contract == null
-            ? null
-            : career.finances.scheduleFor(contract.id);
-        return schedule?.salaryForYear(career.currentYear) ?? 0;
-      }
-
       final capRelief =
-          outgoingPlayers.fold<int>(0, (s, p) => s + currentYearSalary(p)) -
-          incomingPlayers.fold<int>(0, (s, p) => s + currentYearSalary(p));
+          outgoingPlayers.fold<int>(
+            0,
+            (s, p) => s + financeFor(p).currentYearSalary,
+          ) -
+          incomingPlayers.fold<int>(
+            0,
+            (s, p) => s + financeFor(p).currentYearSalary,
+          );
       final rebuildHighDraftReturn =
           draftPackage.hasIncomingTopFivePick ||
           draftPackage.incomingR1RawSum >= 90;
@@ -966,33 +1005,13 @@ abstract final class TradeValuationService {
       }
     }
 
-    int fiveYearGuaranteed(Player p) {
-      final contract = career.finances.contractForPlayer(p.id);
-      final schedule = contract == null
-          ? null
-          : career.finances.scheduleFor(contract.id);
-      if (schedule == null) return 0;
-      var total = 0;
-      for (
-        var year = career.currentYear;
-        year <= career.currentYear + 4;
-        year++
-      ) {
-        if (year >= schedule.signedYear &&
-            year < schedule.signedYear + schedule.guaranteedYears) {
-          total += schedule.salaryForYear(year) ?? 0;
-        }
-      }
-      return total;
-    }
-
     final gIn = incomingPlayers.fold<int>(
       0,
-      (s, p) => s + fiveYearGuaranteed(p),
+      (s, p) => s + financeFor(p).fiveYearGuaranteed,
     );
     final gOut = outgoingPlayers.fold<int>(
       0,
-      (s, p) => s + fiveYearGuaranteed(p),
+      (s, p) => s + financeFor(p).fiveYearGuaranteed,
     );
     final guaranteeIncrease = (gIn - gOut) - reserveDelta;
     final nonFinancial = _score(strategy, basketball, control, 0, draft);
@@ -1021,6 +1040,7 @@ abstract final class TradeValuationService {
   }
 
   static _Rotation _rotation(Team team) {
+    if (telemetryEnabled) telemetryRotation++;
     final remaining = team.roster.standardPlayers.toList();
     final starters = <Player>[];
     for (final position in Position.values) {
@@ -1342,6 +1362,7 @@ abstract final class TradeValuationService {
     TeamId evaluatingTeam,
     ({TradeProjectionRankSource source, Map<String, int> ranks}) rankSnapshot,
   ) {
+    if (telemetryEnabled) telemetryDraftPackage++;
     final incomingMaterialized = evaluatingTeam == proposal.firstTeam
         ? proposal.picksFromSecond
         : proposal.picksFromFirst;
@@ -1637,4 +1658,190 @@ final class _Rotation {
   final List<Player> reserves;
   final int coveredPositions;
   final int twoWayValue;
+}
+
+final class _PlayerTradeFinanceInfo {
+  const _PlayerTradeFinanceInfo({
+    required this.controlScore,
+    required this.currentYearSalary,
+    required this.fiveYearSalary,
+    required this.fiveYearGuaranteed,
+  });
+
+  final int controlScore;
+  final int currentYearSalary;
+  final int fiveYearSalary;
+  final int fiveYearGuaranteed;
+}
+
+_PlayerTradeFinanceInfo _computePlayerFinanceInfo(
+  GmCareer career,
+  Player player,
+) {
+  final age = career.careerProfiles.forPlayer(player.id)?.age;
+  final contract = career.finances.contractForPlayer(player.id);
+  final schedule = contract == null
+      ? null
+      : career.finances.scheduleFor(contract.id);
+  var controlScore = 0;
+  if (age != null && contract != null && schedule != null) {
+    final q = math.max(0, player.attributes.overallRating - 50);
+    final salaryLimit = math.min(4000, 100 * q);
+    final ageFactor = math.min(6, math.max(0, 27 - age));
+    final last = contract.startYear + contract.durationYears - 1;
+    for (var year = career.currentYear + 1; year <= last; year++) {
+      if ((schedule.salaryForYear(year) ?? 0) <= salaryLimit) {
+        controlScore += ageFactor;
+      }
+    }
+  }
+  var currentYearSalary = 0;
+  var fiveYearSalary = 0;
+  var fiveYearGuaranteed = 0;
+  if (schedule != null) {
+    currentYearSalary = schedule.salaryForYear(career.currentYear) ?? 0;
+    for (
+      var year = career.currentYear;
+      year <= career.currentYear + 4;
+      year++
+    ) {
+      final salary = schedule.salaryForYear(year) ?? 0;
+      fiveYearSalary += salary;
+      if (year >= schedule.signedYear &&
+          year < schedule.signedYear + schedule.guaranteedYears) {
+        fiveYearGuaranteed += salary;
+      }
+    }
+  }
+  return _PlayerTradeFinanceInfo(
+    controlScore: controlScore,
+    currentYearSalary: currentYearSalary,
+    fiveYearSalary: fiveYearSalary,
+    fiveYearGuaranteed: fiveYearGuaranteed,
+  );
+}
+
+/// Immutable, career-bound evaluation context for deterministic trade valuation
+/// and candidate screening.
+///
+/// Bound strictly to [career] object identity, [valuationVersion], and
+/// [balancingRevision]; any career mutation, trade execution, or save/reload
+/// creates a new [GmCareer] instance and invalidates this context.
+final class TradeEvaluationContext {
+  TradeEvaluationContext._(
+    this._rotationsByTeam,
+    this._playerFinanceById, {
+    required this.career,
+    required this.valuationVersion,
+    required this.balancingRevision,
+    required this.teamsById,
+    required this.priorRanks,
+    required this.rankSnapshot,
+    required this.strategiesByTeam,
+    required this.positionCountsByTeam,
+    required this.playerOrderByTeam,
+    required this.beforeControlByTeam,
+    required this.beforeScreenControlByTeam,
+  });
+
+  factory TradeEvaluationContext.forCareer(GmCareer career) {
+    final priorRanks = TradeValuationService._priorTeamRanks(career);
+    final rankSnapshot = TradeValuationService._projectTeamRanksWithPrior(
+      career,
+      priorRanks,
+    );
+    final teamsById = <TeamId, Team>{};
+    final strategiesByTeam = <TeamId, FranchiseTradeStrategy>{};
+    final rotationsByTeam = <TeamId, _Rotation>{};
+    final positionCountsByTeam = <TeamId, Map<Position, int>>{};
+    final playerOrderByTeam = <TeamId, Map<PlayerId, int>>{};
+    final beforeControlByTeam = <TeamId, int>{};
+    final beforeScreenControlByTeam = <TeamId, int>{};
+    final playerFinanceById = <PlayerId, _PlayerTradeFinanceInfo>{};
+
+    for (final team in career.league.teams) {
+      teamsById[team.id] = team;
+      strategiesByTeam[team.id] = TradeValuationService._strategyV2ForRanks(
+        career,
+        priorRank: priorRanks.ranks[team.id.value]!,
+        blendedRank: rankSnapshot.ranks[team.id.value]!,
+      );
+      final rot = TradeValuationService._rotation(team);
+      rotationsByTeam[team.id] = rot;
+      positionCountsByTeam[team.id] = Map.unmodifiable(
+        TradeValuationService._positionCounts(team.roster.standardPlayers),
+      );
+      playerOrderByTeam[team.id] = Map.unmodifiable({
+        for (var i = 0; i < team.players.length; i++) team.players[i].id: i,
+      });
+      for (final p in team.roster.standardPlayers) {
+        playerFinanceById[p.id] = _computePlayerFinanceInfo(career, p);
+      }
+      var screenControl = 0;
+      for (final p in rot.starters) {
+        screenControl += playerFinanceById[p.id]!.controlScore;
+      }
+      for (final p in rot.reserves) {
+        screenControl += playerFinanceById[p.id]!.controlScore;
+      }
+      beforeScreenControlByTeam[team.id] = screenControl;
+      beforeControlByTeam[team.id] = TradeValuationService._control(
+        rot,
+        career,
+        team.id,
+      );
+    }
+
+    return TradeEvaluationContext._(
+      Map.unmodifiable(rotationsByTeam),
+      playerFinanceById,
+      career: career,
+      valuationVersion: TradeValuationService.currentValuationVersion,
+      balancingRevision: TradeValuationService.currentBalancingRevision,
+      teamsById: Map.unmodifiable(teamsById),
+      priorRanks: priorRanks,
+      rankSnapshot: rankSnapshot,
+      strategiesByTeam: Map.unmodifiable(strategiesByTeam),
+      positionCountsByTeam: Map.unmodifiable(positionCountsByTeam),
+      playerOrderByTeam: Map.unmodifiable(playerOrderByTeam),
+      beforeControlByTeam: Map.unmodifiable(beforeControlByTeam),
+      beforeScreenControlByTeam: Map.unmodifiable(beforeScreenControlByTeam),
+    );
+  }
+
+  final GmCareer career;
+  final int valuationVersion;
+  final int balancingRevision;
+  final Map<TeamId, Team> teamsById;
+  final ({TradeProjectionRankSource source, Map<String, int> ranks}) priorRanks;
+  final ({TradeProjectionRankSource source, Map<String, int> ranks})
+  rankSnapshot;
+  final Map<TeamId, FranchiseTradeStrategy> strategiesByTeam;
+  final Map<TeamId, _Rotation> _rotationsByTeam;
+  final Map<TeamId, Map<Position, int>> positionCountsByTeam;
+  final Map<TeamId, Map<PlayerId, int>> playerOrderByTeam;
+  final Map<TeamId, int> beforeControlByTeam;
+  final Map<TeamId, int> beforeScreenControlByTeam;
+  final Map<PlayerId, _PlayerTradeFinanceInfo> _playerFinanceById;
+
+  ({List<Player> starters, List<Player> reserves}) rotationFor(TeamId teamId) {
+    final rot = _rotationsByTeam[teamId]!;
+    return (starters: rot.starters, reserves: rot.reserves);
+  }
+
+  bool isValidFor(GmCareer candidateCareer) =>
+      identical(career, candidateCareer) &&
+      valuationVersion == TradeValuationService.currentValuationVersion &&
+      balancingRevision == TradeValuationService.currentBalancingRevision;
+
+  void assertValidFor(GmCareer candidateCareer) {
+    if (!isValidFor(candidateCareer)) {
+      throw StateError(
+        'TradeEvaluationContext is stale or bound to a different career/valuation state',
+      );
+    }
+  }
+
+  _PlayerTradeFinanceInfo _financeInfoFor(Player player) => _playerFinanceById
+      .putIfAbsent(player.id, () => _computePlayerFinanceInfo(career, player));
 }

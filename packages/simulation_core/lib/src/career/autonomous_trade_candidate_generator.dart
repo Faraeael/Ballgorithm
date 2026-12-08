@@ -8,7 +8,6 @@ import '../models/team.dart';
 import 'autonomous_trade_market.dart';
 import 'career_phase.dart';
 import 'gm_career.dart';
-import 'regular_season_game_adapter.dart';
 import 'trade_api.dart';
 import 'trade_franchise_assessment.dart';
 import 'trade_service.dart';
@@ -363,8 +362,11 @@ abstract final class AutonomousTradeCandidateGenerator {
     required Iterable<TradeFranchiseAssessment> assessments,
     required AutonomousTradeCandidateBudget budget,
     AutonomousTradeCandidateTimingObserver? onTiming,
+    TradeEvaluationContext? context,
   }) {
     budget.validate();
+    final evalContext = context ?? TradeEvaluationContext.forCareer(career);
+    evalContext.assertValidFor(career);
     final aiTeams =
         career.league.teams
             .where((team) => team.id != career.userFranchiseId)
@@ -396,7 +398,7 @@ abstract final class AutonomousTradeCandidateGenerator {
       assetRejections.update(reason, (count) => count + 1, ifAbsent: () => 1);
     }
 
-    final rankSnapshot = TradeValuationService.projectTeamRanks(career);
+    final rankSnapshot = evalContext.rankSnapshot;
     final profileWatch = _startWatch(onTiming);
     final views = <TeamId, _TeamView>{};
     final teamById = {for (final team in career.league.teams) team.id: team};
@@ -413,6 +415,7 @@ abstract final class AutonomousTradeCandidateGenerator {
         teamById[team.id]!,
         assessment,
         rejectAsset,
+        evalContext,
       );
     }
     _finishWatch(
@@ -508,6 +511,7 @@ abstract final class AutonomousTradeCandidateGenerator {
         initiator,
         partner,
         budget.maxVariantsPerPartner,
+        evalContext,
       );
       if (plans.isEmpty) {
         rejectPackage(
@@ -686,6 +690,7 @@ abstract final class AutonomousTradeCandidateGenerator {
     Team team,
     TradeFranchiseAssessment assessment,
     void Function(AutonomousTradeAssetScreenRejection) rejectAsset,
+    TradeEvaluationContext evalContext,
   ) {
     final playerAssessments = {
       for (final player in assessment.players) player.playerId: player,
@@ -787,8 +792,7 @@ abstract final class AutonomousTradeCandidateGenerator {
       );
     }
     futurePicks.sort(_comparePicks);
-    final standardTeam = RegularSeasonGameAdapter.standardTeamFor(team);
-    final authRot = TradeValuationService.authoritativeRotation(standardTeam);
+    final authRot = evalContext.rotationFor(team.id);
     final topTwoStarterIds = {for (final p in authRot.starters.take(2)) p.id};
     final starterIds = {for (final p in authRot.starters) p.id};
     final authoritativeStartingOverallByPosition = {
@@ -839,6 +843,7 @@ abstract final class AutonomousTradeCandidateGenerator {
     _TeamView initiator,
     _TeamView partner,
     int maxVariants,
+    TradeEvaluationContext evalContext,
   ) {
     final outgoingOptions = _matchingPlayersFor(
       partner,
@@ -900,6 +905,7 @@ abstract final class AutonomousTradeCandidateGenerator {
         outgoingPlayers: outPlayers,
         incomingPlayers: inPlayers,
         rankSnapshot: rankSnapshot,
+        context: evalContext,
       );
       final cpScreen = TradeValuationService.screenPackageSide(
         career: career,
@@ -908,6 +914,7 @@ abstract final class AutonomousTradeCandidateGenerator {
         outgoingPlayers: inPlayers,
         incomingPlayers: outPlayers,
         rankSnapshot: rankSnapshot,
+        context: evalContext,
       );
       final bothSafe =
           initScreen.reason != TradeEvaluationReason.missingNaturalPosition &&

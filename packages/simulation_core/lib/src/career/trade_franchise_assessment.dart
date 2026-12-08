@@ -301,14 +301,21 @@ enum TradeManagementObjective {
 
 /// Builds stable public-state assessments; never creates proposals or mutates career.
 abstract final class TradeFranchiseAssessmentService {
-  static List<TradeFranchiseAssessment> assessLeague(GmCareer career) {
+  static List<TradeFranchiseAssessment> assessLeague(
+    GmCareer career, {
+    TradeEvaluationContext? context,
+  }) {
+    context?.assertValidFor(career);
     final teams = career.league.teams.toList()
       ..sort((a, b) => a.id.value.compareTo(b.id.value));
-    final projections = TradeValuationService.projectTeamRanks(career);
-    final strategies = TradeValuationService.strategyV2ForTeams(
-      career,
-      rankSnapshot: projections,
-    );
+    final projections =
+        context?.rankSnapshot ?? TradeValuationService.projectTeamRanks(career);
+    final strategies =
+        context?.strategiesByTeam ??
+        TradeValuationService.strategyV2ForTeams(
+          career,
+          rankSnapshot: projections,
+        );
     final leaguePositionMedians = _leaguePositionMedians(career);
     final leagueAgeMedian = _leagueAgeMedian(career);
     final assessments = <TradeFranchiseAssessment>[];

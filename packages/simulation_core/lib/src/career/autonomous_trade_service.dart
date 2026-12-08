@@ -66,7 +66,9 @@ abstract final class AutonomousTradeService {
     AutonomousTradeCandidate candidate, {
     bool commandInProgress = false,
     bool recoveryRequired = false,
+    TradeEvaluationContext? context,
   }) {
+    context?.assertValidFor(career);
     final proposal = candidate.proposal;
     final fingerprint = TradeOfferService.stateFingerprint(
       career,
@@ -163,12 +165,14 @@ abstract final class AutonomousTradeService {
       proposal,
       prepared,
       evaluatingTeamId: candidate.initiatingTeamId,
+      context: context,
     );
     final counterpartyEvaluation = TradeValuationService.diagnoseV2(
       career,
       proposal,
       prepared,
       evaluatingTeamId: candidate.counterpartyTeamId,
+      context: context,
     );
     final accepted =
         initiatingEvaluation.valuation.accepted &&
