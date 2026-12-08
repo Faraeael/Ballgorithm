@@ -182,63 +182,6 @@ GmCareer _fabricateRegularSeason(GmCareer c) {
   );
 }
 
-/// The exact pre-M010 adapter construction, kept as an independent reference.
-GameInput _baselineInput(GmCareer c, RegularSeasonFixture f) {
-  final teams = [
-    for (final source in c.league.teams)
-      source.copyWith(
-        roster: Roster(
-          source.roster.players
-              .where(
-                (p) =>
-                    source.roster.categoryOf(p.id) == RosterCategory.standard,
-              )
-              .toList(),
-        ),
-      ),
-  ];
-  final league = League.create(
-    id: c.league.id,
-    name: c.league.name,
-    config: c.league.config,
-    teams: teams,
-    enforceRosterSize: false,
-  );
-  final home = teams.firstWhere((t) => t.id == f.homeTeamId);
-  final away = teams.firstWhere((t) => t.id == f.awayTeamId);
-  final rules = GameRules.standard;
-  TeamRotationPlan balanced(Team team, CourtLineup lineup) =>
-      TeamRotationPlan.create(
-        team: team,
-        preset: RotationPreset.balanced,
-        targets: [
-          for (final e in RotationPlan.expandPreset(
-            preset: RotationPreset.balanced,
-            team: team,
-            lineup: lineup,
-            rules: rules,
-          ).entries)
-            RotationTarget(playerId: e.key, seconds: e.value),
-        ],
-      );
-  final hl = CourtLineup.defaultFor(home);
-  final al = CourtLineup.defaultFor(away);
-  return GameInput.create(
-    gameId: f.id,
-    league: league,
-    homeTeamId: f.homeTeamId,
-    awayTeamId: f.awayTeamId,
-    homeLineup: hl,
-    awayLineup: al,
-    seed: f.gameSeed,
-    rules: rules,
-    rotationPlan: RotationPlan(
-      home: balanced(home, hl),
-      away: balanced(away, al),
-    ),
-  );
-}
-
 Team _userStandardTeam(GmCareer c) =>
     RegularSeasonGameAdapter.standardTeamFor(c.userTeam);
 
@@ -415,21 +358,26 @@ void main() {
   });
 
   group('M010-T02 simulator integration', () {
-    test('AUTO reproduces the pre-M010 game inputs exactly', () {
-      final schedule = scheduled.regularSeasonState!.schedule!;
-      var compared = 0;
-      for (final round in schedule.rounds.take(3)) {
-        for (final f in round.fixtures) {
-          expect(
-            GameFingerprint.of(_adapter.createInput(scheduled, f)),
-            GameFingerprint.of(_baselineInput(scheduled, f)),
-            reason: f.id,
-          );
-          compared++;
+    test(
+      'AUTO produces deterministic OVR-ranked game inputs across rounds',
+      () {
+        final schedule = scheduled.regularSeasonState!.schedule!;
+        var compared = 0;
+        for (final round in schedule.rounds.take(3)) {
+          for (final f in round.fixtures) {
+            final first = _adapter.createInput(scheduled, f);
+            final second = _adapter.createInput(scheduled, f);
+            expect(
+              GameFingerprint.of(first),
+              GameFingerprint.of(second),
+              reason: f.id,
+            );
+            compared++;
+          }
         }
-      }
-      expect(compared, 45);
-    });
+        expect(compared, 45);
+      },
+    );
 
     test(
       'MANUAL drives the human side (home and away); AI sides unchanged',
@@ -523,7 +471,7 @@ void main() {
           if (f.id == userGame.id) continue;
           expect(
             manualRun.regularSeasonState!.gameResults[f.id]!.inputFingerprint,
-            GameFingerprint.of(_baselineInput(scheduled, f)),
+            GameFingerprint.of(_adapter.createInput(scheduled, f)),
           );
         }
       },

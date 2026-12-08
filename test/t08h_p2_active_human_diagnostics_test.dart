@@ -2543,6 +2543,14 @@ Future<GmCareer?> _reportStartingSituationSeasons(
               isDraftCompleted: career.draftExecutionState.isCompleted,
               teamIds: career.league.teams.map((t) => t.id),
             ).toJsonList()
+            ..['autonomousTradeMarketCheckpoints'] = [
+              for (final checkpoint
+                  in AutonomousTradeMarketCheckpoint.migrationSkips(
+                    seasonYear: career.currentYear,
+                    completedRounds: career.regularSeasonState?.completedRounds,
+                  ))
+                checkpoint.toJson(),
+            ]
             ..['emergencySettlement'] = null;
       expect(migratedV20Save, expectedV20Save);
       reportPlayInProgress('v18-migration-complete');

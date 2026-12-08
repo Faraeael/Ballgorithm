@@ -134,25 +134,101 @@ final class TeamRotationDecision {
 /// Resolves the human franchise's persisted preferences into the existing
 /// M005 lineup and plan contracts. Pure, deterministic, no randomness.
 abstract final class CareerRotationService {
-  /// The current automatic behaviour: first player per primary position in
-  /// roster order plus the balanced preset. AI teams always use this.
+  /// Automatic rotation selection: ranks eligible standard players by overall
+  /// rating descending with stable player-ID tie-breaking (independent of roster
+  /// insertion order), picks the best available player per natural position with
+  /// OVR fallback for thin positions, and allocates balanced minutes across the
+  /// top nine eligible players.
   static ({CourtLineup lineup, TeamRotationPlan plan}) automaticFor(
     Team standardTeam, {
     GameRules? rules,
   }) {
     final effectiveRules = rules ?? GameRules.standard;
-    final lineup = CourtLineup.defaultFor(standardTeam);
+    final eligible = standardTeam.roster.standardPlayers;
+    if (eligible.length < 5) {
+      throw GameValidationException([
+        GameValidationIssue(
+          code: GameValidationCode.invalidRosterSizeForRotation,
+          path: 'rotationPlan.targets',
+          message:
+              'rotation requires at least five players, got ${eligible.length}',
+        ),
+      ]);
+    }
+    final ranked = [...eligible]
+      ..sort((a, b) {
+        final byOvr = b.attributes.overallRating.compareTo(
+          a.attributes.overallRating,
+        );
+        if (byOvr != 0) return byOvr;
+        return a.id.value.compareTo(b.id.value);
+      });
+
+    final chosenBySlot = <Position, Player>{};
+    final starterIds = <PlayerId>{};
+    // Pass 1: assign the highest-ranked eligible natural-position player per slot
+    // so an out-of-position fallback never consumes another slot's sole natural fit.
+    for (final slot in Position.values) {
+      for (final p in ranked) {
+        if (!starterIds.contains(p.id) && p.position == slot) {
+          chosenBySlot[slot] = p;
+          starterIds.add(p.id);
+          break;
+        }
+      }
+    }
+    // Pass 2: fill any remaining thin/empty slots with highest-ranked remaining players.
+    for (final slot in Position.values) {
+      if (chosenBySlot.containsKey(slot)) continue;
+      final fallback = ranked.firstWhere((p) => !starterIds.contains(p.id));
+      chosenBySlot[slot] = fallback;
+      starterIds.add(fallback.id);
+    }
+    final chosen = [for (final slot in Position.values) chosenBySlot[slot]!];
+    final lineup = CourtLineup.create(
+      team: standardTeam,
+      slotOrderedPlayers: chosen,
+    );
+
+    final cap = RotationPlan.regulationCap(effectiveRules);
+    final total = RotationPlan.regulationTeamTotal(effectiveRules);
+    final seconds = <PlayerId, int>{};
+    if (eligible.length == 5) {
+      for (final p in chosen) {
+        seconds[p.id] = cap;
+      }
+    } else {
+      const preferred = 9;
+      final reserveCount =
+          (eligible.length < preferred ? eligible.length : preferred) - 5;
+      const starterWeight = 3;
+      const reserveWeight = 2;
+      final weightTotal = 5 * starterWeight + reserveCount * reserveWeight;
+      final reserves = ranked
+          .where((p) => !starterIds.contains(p.id))
+          .take(reserveCount)
+          .toList();
+      final participants = [...chosen, ...reserves];
+      for (final p in participants) {
+        final weight = starterIds.contains(p.id)
+            ? starterWeight
+            : reserveWeight;
+        seconds[p.id] = total * weight ~/ weightTotal;
+      }
+      var remainder = total - seconds.values.fold<int>(0, (a, b) => a + b);
+      for (var i = 0; remainder > 0; i = (i + 1) % participants.length) {
+        final id = participants[i].id;
+        seconds[id] = seconds[id]! + 1;
+        remainder--;
+      }
+    }
+
     final plan = TeamRotationPlan.create(
       team: standardTeam,
-      preset: RotationPreset.balanced,
+      preset: RotationPreset.custom,
       targets: [
-        for (final entry in RotationPlan.expandPreset(
-          preset: RotationPreset.balanced,
-          team: standardTeam,
-          lineup: lineup,
-          rules: effectiveRules,
-        ).entries)
-          RotationTarget(playerId: entry.key, seconds: entry.value),
+        for (final p in standardTeam.players)
+          RotationTarget(playerId: p.id, seconds: seconds[p.id] ?? 0),
       ],
     );
     return (lineup: lineup, plan: plan);

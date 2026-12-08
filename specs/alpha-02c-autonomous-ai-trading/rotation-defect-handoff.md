@@ -1,6 +1,6 @@
 # ALPHA-02C — Confirmed AI Automatic Rotation Defect Handoff
 
-> **Status:** Confirmed production defect in the automatic rotation fallback (`CareerRotationService.automaticFor` / `CourtLineup.defaultFor`). **Mandatory prerequisite for ALPHA-02C-T04 autonomous market activation.** Not fixed in T03; T03R2's assessment/screening workaround is isolated to autonomous trade evaluation and is **not** a repair of the production rotation or simulation system.
+> **Status:** **RESOLVED IN ROT-01** (`specs/rot-01-automatic-rotation/spec.md`, `specs/rot-01-automatic-rotation/acceptance-report.md`). `CareerRotationService.automaticFor` now selects starters and balanced 9-man reserves by overall rating descending with stable `player.id.value` tie-breaking, independent of roster append order. T04 remains unauthorized until separately approved.
 
 ---
 

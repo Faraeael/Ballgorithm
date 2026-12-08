@@ -522,7 +522,8 @@ void main() {
       expect(before.startingQualityBelowLeague, isFalse);
 
       final weakened = _lowerPlayerQuality(career, baseline.teamId, {
-        before.startingPlayerId!,
+        for (final p in baseline.players)
+          if (p.position == position) p.playerId,
       });
       final after = TradeFranchiseAssessmentService.assessTeam(
         weakened,

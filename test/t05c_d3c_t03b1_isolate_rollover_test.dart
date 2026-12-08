@@ -54,22 +54,22 @@ final class _FailingActiveWriteStorage extends FileGmCareerStorage {
 }
 
 void main() {
-  // Rebaselined for 6664ceb (M009-T05C-T05B AI free-agent offer policy), which
-  // changes the fixture's offseason signings. Pre-6664ceb values reproduced at
-  // 2ab8e25: aadfbd75…, bfc2440e…, 4395386f…, 2b53db23…; 298e443 is unchanged.
+  // Rebaselined for ROT-01 (CareerRotationService.automaticFor natural-position
+  // starter selection), which changes simulated game outcomes in Y1/Y2.
+  // Pre-ROT-01 (6664ceb..c460282): 73507ba6..., 03eb0bc0..., efd8aaf9..., cd263778....
   const baselineArch1Sha =
-      '73507ba699b903cf4c89e7245142d3ef44dd3bcf346e23d004ef54b4f4f10b9f';
+      '4ee116687fbcdf656c8348b900f7a0b6942785f76482d578416d5d900c417ade';
   // M011 schema v27 adds `staff` (180 named, now-unattached incumbents,
   // coachingEnabled false) to career JSON. With that key removed and
   // schemaVersion 26 restored, the career hashes are exactly the v26 values
   // f3b6dbbf… (Y2) and 0b02462c… (Y3); archive digests are unchanged.
   // (v26 itself was v25 30bbf735…/d900d14c… plus M010 `userRotation`.)
   const baselineY2CareerSha =
-      '03eb0bc0c57be026f72747f1425f08d891cc72015ba3b70e4252ff1798035bf5';
+      '3e087e940400120d88529e60169df250cbced8df472e5a8f1f21be5354ec5ff7';
   const baselineArch2Sha =
-      'efd8aaf999ff1ea6f4008f2ccf58ea20ff9811dbb89a586da00febc96c67ff06';
+      'fa8032b37243ba629af5c2bed586ac8d97f687d3cc169118d9a5aa0db6c86fb8';
   const baselineY3CareerSha =
-      'cd263778ffebdf8f38630db2badac53713d8a88e9408bbc7b8351c755ff269ee';
+      '823121103c8357ace384cad71bba3e7567fa2aea1ae367219ac0ee27f5f07576';
 
   late GmCareer y1Completed;
   late GmCareer y2Completed;
