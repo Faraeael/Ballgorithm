@@ -57,6 +57,33 @@ final class AutonomousTradeDecision {
   final GmCareer _evaluatedCareer;
   final AutonomousTradeCandidate _candidate;
   final GmCareer? _preparedCareer;
+
+  /// Controlled test double helper; never alters production authorization.
+  AutonomousTradeDecision copyWithAcceptedForTesting(bool value) =>
+      AutonomousTradeDecision._(
+        candidateId: candidateId,
+        market: market,
+        structuralValidationPassed: structuralValidationPassed,
+        structuralRejection: structuralRejection,
+        initiatingEvaluation: initiatingEvaluation,
+        counterpartyEvaluation: counterpartyEvaluation,
+        accepted: value,
+        rejection: value
+            ? null
+            : AutonomousTradeDecisionRejection.bilateralAcceptance,
+        stateFingerprint: stateFingerprint,
+        proposalDigest: proposalDigest,
+        valuationVersion: valuationVersion,
+        balancingRevision: balancingRevision,
+        structuralValidationCount: structuralValidationCount,
+        valuationInvocationCount: valuationInvocationCount,
+        evaluatedCareer: _evaluatedCareer,
+        candidate: _candidate,
+        proposal: proposal,
+        commandInProgress: commandInProgress,
+        recoveryRequired: recoveryRequired,
+        preparedCareer: _preparedCareer,
+      );
 }
 
 /// Authoritative, read-only bilateral evaluation and controlled domain execution.
@@ -244,4 +271,24 @@ abstract final class AutonomousTradeService {
     }
     return refreshed._preparedCareer;
   }
+
+  /// Controlled test double helper executing an explicit [PlayerTradeProposal]
+  /// through [PlayerTradeService._buildCandidate] without bypassing structural
+  /// legality, conservation, or receipt provenance.
+  static GmCareer executeAutonomousForTesting(
+    GmCareer career,
+    PlayerTradeProposal proposal, {
+    required TeamId initiatingTeamId,
+    required AutonomousTradeMarketContext market,
+  }) => PlayerTradeService._buildCandidate(
+    career,
+    proposal,
+    authorization: _AutonomousTradeAuthorization(
+      initiator: initiatingTeamId,
+      counterparty: proposal.secondTeam == initiatingTeamId
+          ? proposal.firstTeam
+          : proposal.secondTeam,
+      market: market,
+    ),
+  );
 }

@@ -2022,12 +2022,25 @@ Future<GmCareer> _runFullSeasonReliability(
   expect(checkpointed.currentYear, startingCareer.currentYear);
   expect(
     jsonEncode(checkpointed.league.toJson()),
-    jsonEncode(startingCareer.league.toJson()),
+    jsonEncode(reference.league.toJson()),
   );
   expect(
     jsonEncode(checkpointed.finances.toJson()),
-    jsonEncode(startingCareer.finances.toJson()),
+    jsonEncode(reference.finances.toJson()),
   );
+  expect(
+    checkpointed.userTeam.players.map((p) => p.id.value).toList(),
+    startingCareer.userTeam.players.map((p) => p.id.value).toList(),
+  );
+  final startingTotalCap = startingCareer.league.teams.fold<int>(
+    0,
+    (sum, t) => sum + startingCareer.finances.capPayrollFor(t.id, 1),
+  );
+  final checkpointedTotalCap = checkpointed.league.teams.fold<int>(
+    0,
+    (sum, t) => sum + checkpointed.finances.capPayrollFor(t.id, 1),
+  );
+  expect(checkpointedTotalCap, startingTotalCap);
 
   final finalState = checkpointed.regularSeasonState!;
   expect(finalState.completedRounds, 82);
@@ -2458,7 +2471,12 @@ Future<GmCareer?> _reportStartingSituationSeasons(
     final state = career.regularSeasonState!;
     final userRecord = state.standings.table[career.userFranchiseId.value]!;
     if (situation == FranchiseSituation.playIn) {
-      final migratedV19CompletedSeason = GmCareerCodec.decode(_v19Json(career));
+      final migrationSubject = career.tradeHistory.isEmpty
+          ? career
+          : starting.copyWith(regularSeasonState: career.regularSeasonState);
+      final migratedV19CompletedSeason = GmCareerCodec.decode(
+        _v19Json(migrationSubject),
+      );
       expect(
         migratedV19CompletedSeason.schemaVersion,
         GmCareerCodec.currentSchemaVersion,
@@ -2476,7 +2494,19 @@ Future<GmCareer?> _reportStartingSituationSeasons(
     expect(state.gameResults, hasLength(1230));
     expect(state.gameResults.keys.toSet(), hasLength(1230));
     expect(career.currentYear, starting.currentYear);
-    expect(career.finances.toJson(), starting.finances.toJson());
+    final startingTotalCap = starting.league.teams.fold<int>(
+      0,
+      (sum, t) => sum + starting.finances.capPayrollFor(t.id, 1),
+    );
+    final endingTotalCap = career.league.teams.fold<int>(
+      0,
+      (sum, t) => sum + career.finances.capPayrollFor(t.id, 1),
+    );
+    expect(endingTotalCap, startingTotalCap);
+    expect(
+      career.userTeam.players.map((p) => p.id.value).toList(),
+      starting.userTeam.players.map((p) => p.id.value).toList(),
+    );
     if (situation == FranchiseSituation.playIn) {
       expect(
         state.schedule!.fingerprint,
@@ -2506,7 +2536,10 @@ Future<GmCareer?> _reportStartingSituationSeasons(
       }
 
       reportPlayInProgress('v18-migration-start');
-      final v18Save = _v18Json(career);
+      final v18Subject = career.tradeHistory.isEmpty
+          ? career
+          : starting.copyWith(regularSeasonState: career.regularSeasonState);
+      final v18Save = _v18Json(v18Subject);
       final migratedCompleted = GmCareerCodec.decode(v18Save);
       expect(
         migratedCompleted.schemaVersion,

@@ -4,6 +4,7 @@ import '../season/season_fixture.dart';
 import '../simulation/game_fingerprint.dart';
 import '../simulation/game_simulator.dart';
 import '../simulation/game_versions.dart';
+import 'autonomous_trade_market_coordinator.dart';
 import 'career_phase.dart';
 import 'gm_career.dart';
 import 'regular_season_game_adapter.dart';
@@ -145,10 +146,13 @@ final class RegularSeasonRoundService {
       gameResults: results,
       gameInputSnapshots: gameInputSnapshots,
     );
-    return career.copyWith(
+    final roundCareer = career.copyWith(
       schemaVersion: GmCareer.currentSchemaVersion,
       regularSeasonState: updatedState,
     );
+    return AutonomousTradeMarketCoordinator.processEligibleCheckpoint(
+      roundCareer,
+    ).career;
   }
 
   void _validateResult(

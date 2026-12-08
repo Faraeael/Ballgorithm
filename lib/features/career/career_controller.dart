@@ -62,12 +62,19 @@ class GmCareerController extends ChangeNotifier {
     @visibleForTesting
     Future<RolloverPrepareOutput> Function(RolloverPrepareRequest)?
     prepareRolloverWorker,
+    @visibleForTesting
+    Future<GmCareer> Function(GmCareer career, int expectedRoundNumber)?
+    roundSimulationWorker,
   }) : _prepareRolloverWorker =
-           prepareRolloverWorker ?? _defaultPrepareRolloverWorker;
+           prepareRolloverWorker ?? _defaultPrepareRolloverWorker,
+       _roundSimulationWorker =
+           roundSimulationWorker ?? _defaultRoundSimulationWorker;
 
   final GmCareerStorage storage;
   final Future<RolloverPrepareOutput> Function(RolloverPrepareRequest)
   _prepareRolloverWorker;
+  final Future<GmCareer> Function(GmCareer career, int expectedRoundNumber)
+  _roundSimulationWorker;
 
   GmCareer? _career;
   bool _isLoading = false;
@@ -79,6 +86,7 @@ class GmCareerController extends ChangeNotifier {
   SeasonTransitionStage? _seasonTransitionStage;
   BatchSimulationProgress? _batchProgress;
   bool _batchCancelRequested = false;
+  String? _marketProcessingStatus;
   static const _draftService = DraftExecutionService();
   static const _signingService = RookieSigningService();
   static const _marketService = FreeAgentMarketService();
@@ -108,10 +116,16 @@ class GmCareerController extends ChangeNotifier {
 
   /// Whether a multi-round regular-season batch is currently executing.
   bool get isBatchSimulating => _batchProgress != null;
+
+  /// Non-null while an eligible autonomous regular-season trade market is
+  /// processing inside the background worker.
+  String? get marketProcessingStatus => _marketProcessingStatus;
+
   bool get _tradeCommandInProgress =>
       _inFlightCommands > 0 ||
       _isLoading ||
       isBatchSimulating ||
+      _marketProcessingStatus != null ||
       _seasonTransitionStage != null;
 
   TradeWindowStatus? get tradeWindowStatus {
@@ -729,11 +743,23 @@ class GmCareerController extends ChangeNotifier {
         'Stale round: expected $expectedRoundNumber, current round is $nextRound',
       );
     }
-    final next = await compute(
-      _simulateRegularSeasonRound,
-      _RoundSimulationRequest(current, expectedRoundNumber),
+    final isMarketCheckpoint = _isUpcomingMarketCheckpoint(
+      current,
+      expectedRoundNumber,
     );
-    await _saveCareerState(next, slot);
+    if (isMarketCheckpoint) {
+      _marketProcessingStatus = 'Processing league trade market...';
+      if (!_disposed) notifyListeners();
+    }
+    try {
+      final next = await _roundSimulationWorker(current, expectedRoundNumber);
+      if (_disposed || !identical(_career, current)) {
+        throw StateError('Stale round worker result discarded');
+      }
+      await _saveCareerState(next, slot);
+    } finally {
+      _marketProcessingStatus = null;
+    }
   });
 
   /// Simulates and persists [roundCount] regular-season rounds sequentially
@@ -816,12 +842,21 @@ class GmCareerController extends ChangeNotifier {
           isCancelling: _batchCancelRequested,
           latestUserGameSummary: lastSummary,
         );
+        final isMarketCheckpoint = _isUpcomingMarketCheckpoint(current, round);
+        if (isMarketCheckpoint) {
+          _marketProcessingStatus = 'Processing league trade market...';
+        }
         if (!_disposed) notifyListeners();
 
-        final next = await compute(
-          _simulateRegularSeasonRound,
-          _RoundSimulationRequest(current, round),
-        );
+        final GmCareer next;
+        try {
+          next = await _roundSimulationWorker(current, round);
+        } finally {
+          _marketProcessingStatus = null;
+        }
+        if (_disposed || !identical(_career, current)) {
+          throw StateError('Stale round worker result discarded');
+        }
         await _saveCareerState(next, slot);
         lastSummary = _formatUserRoundResult(next, round) ?? lastSummary;
 
@@ -845,6 +880,14 @@ class GmCareerController extends ChangeNotifier {
       _batchCancelRequested = false;
     }
   });
+
+  bool _isUpcomingMarketCheckpoint(GmCareer career, int roundNumber) =>
+      AutonomousTradeMarketContext.approvedCheckpoints.contains(roundNumber) &&
+      !career.autonomousTradeMarketCheckpoints.any(
+        (c) =>
+            c.context.seasonYear == career.currentYear &&
+            c.context.completedRound == roundNumber,
+      );
 
   String? _formatUserRoundResult(GmCareer career, int roundNumber) {
     final state = career.regularSeasonState;
@@ -1400,6 +1443,14 @@ class GmCareerController extends ChangeNotifier {
 Future<RolloverPrepareOutput> _defaultPrepareRolloverWorker(
   RolloverPrepareRequest request,
 ) => compute(prepareSeasonRolloverWorker, request);
+
+Future<GmCareer> _defaultRoundSimulationWorker(
+  GmCareer career,
+  int expectedRoundNumber,
+) => compute(
+  _simulateRegularSeasonRound,
+  _RoundSimulationRequest(career, expectedRoundNumber),
+);
 
 GmCareer _simulateRegularSeasonRound(_RoundSimulationRequest request) =>
     const RegularSeasonRoundService().simulateNextRound(

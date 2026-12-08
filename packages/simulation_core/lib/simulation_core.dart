@@ -164,6 +164,11 @@ export 'src/career/autonomous_trade_market.dart'
         AutonomousTradeMarketCheckpoint,
         AutonomousTradeMarketContext,
         AutonomousTradeMarketDisposition;
+export 'src/career/autonomous_trade_market_coordinator.dart'
+    show
+        AutonomousTradeMarketCoordinator,
+        AutonomousTradeMarketRunResult,
+        AutonomousTradeMarketStage;
 export 'src/career/autonomous_trade_candidate_generator.dart'
     show
         AutonomousTradeAssetScreenRejection,

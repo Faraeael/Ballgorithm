@@ -1620,6 +1620,18 @@ class CareerHomeScreen extends StatelessWidget {
               fontWeight: FontWeight.w600,
             ),
           ),
+          if (controller.marketProcessingStatus != null) ...[
+            SizedBox(height: t.space100),
+            Text(
+              controller.marketProcessingStatus!,
+              key: const ValueKey('market-processing-status'),
+              style: TextStyle(
+                color: t.accentPrimary,
+                fontSize: 13.0,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
           if (batch.latestUserGameSummary != null) ...[
             SizedBox(height: t.space100),
             Text(
