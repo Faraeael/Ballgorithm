@@ -5,6 +5,7 @@ import '../../theme/hardwood_command_theme.dart';
 import 'career_controller.dart';
 import 'career_ui_labels.dart';
 import 'league_readiness_screen.dart';
+import 'league_transactions_screen.dart';
 import 'play_in_tournament_screen.dart';
 import 'playoff_tournament_screen.dart';
 import 'regular_season_results_screen.dart';
@@ -181,6 +182,18 @@ class CareerLeagueTab extends StatelessWidget {
                   'begin after Round 82 of the Regular Season.',
                   style: TextStyle(color: t.textSecondary, fontSize: 13),
                 ),
+              SizedBox(height: t.space300),
+              HardwoodSecondaryButton(
+                key: const ValueKey('league-open-transactions'),
+                label: 'League Transactions',
+                icon: Icons.swap_horiz_outlined,
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        LeagueTransactionsScreen(controller: controller),
+                  ),
+                ),
+              ),
             ],
           ),
         ),

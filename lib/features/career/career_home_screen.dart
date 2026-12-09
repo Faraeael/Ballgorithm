@@ -6,6 +6,8 @@ import 'career_controller.dart';
 import 'career_rotation_screen.dart';
 import 'draft_board_screen.dart';
 import 'free_agents_screen.dart';
+import 'league_transaction_model.dart';
+import 'league_transactions_screen.dart';
 import 'offseason_clearance_screen.dart';
 import 'play_in_tournament_screen.dart';
 import 'playoff_tournament_screen.dart';
@@ -92,7 +94,109 @@ class CareerHomeScreen extends StatelessWidget {
         if (seasonState != null && schedule != null) ...[
           _buildLastGameStrip(context, t, career, seasonState, schedule),
         ],
+
+        // 5. Recent League Transactions (up to 3 recent completed trades)
+        SizedBox(height: t.space300),
+        ListenableBuilder(
+          listenable: controller,
+          builder: (context, _) => _buildRecentTransactionsCard(
+            context,
+            t,
+            controller.career ?? career,
+          ),
+        ),
       ],
+    );
+  }
+
+  Widget _buildRecentTransactionsCard(
+    BuildContext context,
+    HardwoodCommandTokens t,
+    GmCareer career,
+  ) {
+    final recent = LeagueTransactionHistoryView.fromCareer(
+      career,
+    ).recent(limit: 3);
+    return Container(
+      key: const ValueKey('home-recent-transactions-card'),
+      padding: EdgeInsets.all(t.space300),
+      decoration: BoxDecoration(
+        color: t.bgSurface,
+        borderRadius: BorderRadius.circular(t.radiusMd),
+        border: Border.all(color: t.borderSubtle),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'RECENT LEAGUE TRANSACTIONS',
+                  style: TextStyle(
+                    color: t.textSecondary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.6,
+                  ),
+                ),
+              ),
+              TextButton(
+                key: const ValueKey('home-open-league-transactions'),
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        LeagueTransactionsScreen(controller: controller),
+                  ),
+                ),
+                child: const Text('View All'),
+              ),
+            ],
+          ),
+          if (recent.isEmpty)
+            Text(
+              'No completed league trades yet.',
+              style: TextStyle(color: t.textSecondary, fontSize: 13),
+            )
+          else
+            for (final entry in recent)
+              InkWell(
+                key: ValueKey('home-recent-tx-${entry.id}'),
+                borderRadius: BorderRadius.circular(t.radiusSm),
+                onTap: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => LeagueTransactionDetailScreen(
+                      entry: entry,
+                      userFranchiseId: career.userFranchiseId,
+                    ),
+                  ),
+                ),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: t.space100),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${entry.firstTeamAbbr} ↔ ${entry.secondTeamAbbr} • '
+                        '${entry.originLabel} • ${entry.timingLabel}',
+                        style: TextStyle(
+                          color: t.textPrimary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        entry.compactSummary,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: t.textSecondary, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+        ],
+      ),
     );
   }
 

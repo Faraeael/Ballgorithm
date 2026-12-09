@@ -271,24 +271,25 @@ abstract final class AutonomousTradeService {
     }
     return refreshed._preparedCareer;
   }
-
-  /// Controlled test double helper executing an explicit [PlayerTradeProposal]
-  /// through [PlayerTradeService._buildCandidate] without bypassing structural
-  /// legality, conservation, or receipt provenance.
-  static GmCareer executeAutonomousForTesting(
-    GmCareer career,
-    PlayerTradeProposal proposal, {
-    required TeamId initiatingTeamId,
-    required AutonomousTradeMarketContext market,
-  }) => PlayerTradeService._buildCandidate(
-    career,
-    proposal,
-    authorization: _AutonomousTradeAuthorization(
-      initiator: initiatingTeamId,
-      counterparty: proposal.secondTeam == initiatingTeamId
-          ? proposal.firstTeam
-          : proposal.secondTeam,
-      market: market,
-    ),
-  );
 }
+
+/// Controlled internal test-double helper executing an explicit
+/// [PlayerTradeProposal] through [PlayerTradeService._buildCandidate] without
+/// bypassing structural legality, conservation, or receipt provenance.
+/// Intentionally excluded from `package:simulation_core/simulation_core.dart`.
+GmCareer executeAutonomousTradeForTesting(
+  GmCareer career,
+  PlayerTradeProposal proposal, {
+  required TeamId initiatingTeamId,
+  required AutonomousTradeMarketContext market,
+}) => PlayerTradeService._buildCandidate(
+  career,
+  proposal,
+  authorization: _AutonomousTradeAuthorization(
+    initiator: initiatingTeamId,
+    counterparty: proposal.secondTeam == initiatingTeamId
+        ? proposal.firstTeam
+        : proposal.secondTeam,
+    market: market,
+  ),
+);

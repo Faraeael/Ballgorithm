@@ -858,6 +858,26 @@ void main() {
         ).rejection,
         AutonomousTradeDecisionRejection.closedTradeWindow,
       );
+
+      // Even if a rejected decision is forced via copyWithAcceptedForTesting,
+      // executeAccepted re-evaluates live and rejects execution.
+      final rejectedDecision = AutonomousTradeService.evaluate(
+        career,
+        candidate,
+        commandInProgress: true,
+      );
+      expect(rejectedDecision.accepted, isFalse);
+      final forged = rejectedDecision.copyWithAcceptedForTesting(true);
+      expect(
+        () => AutonomousTradeService.executeAccepted(career, candidate, forged),
+        throwsA(
+          isA<PlayerTradeRejected>().having(
+            (e) => e.reason,
+            'reason',
+            PlayerTradeRejection.staleProposal,
+          ),
+        ),
+      );
     },
   );
 }

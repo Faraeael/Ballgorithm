@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:simulation_core/simulation_core.dart';
+import 'package:simulation_core/src/career/trade_service.dart'
+    show executeAutonomousTradeForTesting;
 import 'package:test/test.dart';
 
 import '../support/career_season_fixtures.dart';
@@ -461,7 +463,7 @@ void main() {
               fromFirst: [(playerId: pa.id, contractId: ca.id)],
               fromSecond: [(playerId: pb.id, contractId: cb.id)],
             );
-            return AutonomousTradeService.executeAutonomousForTesting(
+            return executeAutonomousTradeForTesting(
               career,
               validProposal,
               initiatingTeamId: candidate.initiatingTeamId,

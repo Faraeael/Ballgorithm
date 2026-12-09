@@ -8,6 +8,7 @@ import 'career_trade_screen.dart';
 import 'draft_board_screen.dart';
 import 'free_agents_screen.dart';
 import 'league_readiness_screen.dart';
+import 'league_transactions_screen.dart';
 import 'offseason_clearance_screen.dart';
 import 'rookie_signing_screen.dart';
 import 'widgets/hardwood_components.dart';
@@ -73,6 +74,22 @@ class CareerMarketTab extends StatelessWidget {
           onPressed: () => Navigator.of(context).push<void>(
             MaterialPageRoute<void>(
               builder: (_) => CareerTradeScreen(controller: controller),
+            ),
+          ),
+        ),
+        SizedBox(height: t.space200),
+
+        _marketModuleCard(
+          context,
+          t,
+          title: 'League Transactions',
+          subtitle:
+              'Inspect completed human, autonomous, and historical league trades.',
+          buttonKey: const ValueKey('market-open-transactions'),
+          buttonLabel: 'View League Transactions',
+          onPressed: () => Navigator.of(context).push<void>(
+            MaterialPageRoute<void>(
+              builder: (_) => LeagueTransactionsScreen(controller: controller),
             ),
           ),
         ),
