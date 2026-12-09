@@ -1,0 +1,3788 @@
+{
+  "mode": "contender-3-season",
+  "platform": "windows \"Windows 11 Pro\" 10.0 (Build 26100)",
+  "dartVersion": "3.12.2 (stable) (Tue Jun 9 01:11:39 2026 -0700) on \"windows_x64\"",
+  "totalElapsedMs": 581976,
+  "peakRssBytes": 178409472,
+  "failedCareers": [],
+  "humanActions": [
+    {
+      "career": "Career-Contender",
+      "seasonYear": 1,
+      "drafted": 2,
+      "rookiesSigned": 2,
+      "faOffersStaged": 0,
+      "clearanceOffers": 0,
+      "finalStandardCount": 14,
+      "finalTwoWayCount": 0
+    },
+    {
+      "career": "Career-Contender",
+      "seasonYear": 2,
+      "drafted": 2,
+      "rookiesSigned": 2,
+      "faOffersStaged": 7,
+      "clearanceOffers": 0,
+      "finalStandardCount": 14,
+      "finalTwoWayCount": 0
+    },
+    {
+      "career": "Career-Contender",
+      "seasonYear": 3,
+      "drafted": 2,
+      "rookiesSigned": 2,
+      "faOffersStaged": 16,
+      "clearanceOffers": 0,
+      "finalStandardCount": 14,
+      "finalTwoWayCount": 0
+    }
+  ],
+  "seasonSummaries": [
+    {
+      "career": "Career-Contender",
+      "seed": 61001,
+      "situation": "contender",
+      "seasonYear": 1,
+      "roundsCompleted": 82,
+      "gamesPlayed": 1230,
+      "checkpointsCompleted": 6,
+      "autonomousTradesExecuted": 2,
+      "championTeamId": "team-15",
+      "humanTradesCount": 0,
+      "hardshipAuthorizations": [],
+      "beginEconomics": {
+        "totalStandardPlayers": 420,
+        "totalTwoWayPlayers": 33,
+        "totalContracts": 453,
+        "totalCapPayroll": 715870,
+        "totalGuaranteedLiability": 0,
+        "totalCash": 724120,
+        "totalDebt": 0,
+        "overCapTeams": 1,
+        "futureDraftPicksCount": 240,
+        "draftRightsCount": 0,
+        "maxFirstRoundPicksOwned": 4,
+        "teamsWithZeroFutureFirsts": 0,
+        "autonomousTradesTotal": 0
+      },
+      "endEconomics": {
+        "totalStandardPlayers": 420,
+        "totalTwoWayPlayers": 33,
+        "totalContracts": 453,
+        "totalCapPayroll": 715870,
+        "totalGuaranteedLiability": 0,
+        "totalCash": 724120,
+        "totalDebt": 0,
+        "overCapTeams": 1,
+        "futureDraftPicksCount": 240,
+        "draftRightsCount": 0,
+        "maxFirstRoundPicksOwned": 4,
+        "teamsWithZeroFutureFirsts": 0,
+        "autonomousTradesTotal": 2
+      },
+      "timingsMs": {
+        "offseason": 1364,
+        "regularSeason": 159075,
+        "marketsTotal": 27955.631,
+        "postseasonAndRollover": 13111
+      }
+    },
+    {
+      "career": "Career-Contender",
+      "seed": 61001,
+      "situation": "contender",
+      "seasonYear": 2,
+      "roundsCompleted": 82,
+      "gamesPlayed": 1230,
+      "checkpointsCompleted": 6,
+      "autonomousTradesExecuted": 2,
+      "championTeamId": "team-22",
+      "humanTradesCount": 0,
+      "hardshipAuthorizations": [],
+      "beginEconomics": {
+        "totalStandardPlayers": 429,
+        "totalTwoWayPlayers": 47,
+        "totalContracts": 476,
+        "totalCapPayroll": 718269,
+        "totalGuaranteedLiability": 0,
+        "totalCash": 730019,
+        "totalDebt": 0,
+        "overCapTeams": 0,
+        "futureDraftPicksCount": 240,
+        "draftRightsCount": 26,
+        "maxFirstRoundPicksOwned": 4,
+        "teamsWithZeroFutureFirsts": 0,
+        "autonomousTradesTotal": 2
+      },
+      "endEconomics": {
+        "totalStandardPlayers": 429,
+        "totalTwoWayPlayers": 47,
+        "totalContracts": 476,
+        "totalCapPayroll": 718269,
+        "totalGuaranteedLiability": 0,
+        "totalCash": 730019,
+        "totalDebt": 0,
+        "overCapTeams": 0,
+        "futureDraftPicksCount": 240,
+        "draftRightsCount": 26,
+        "maxFirstRoundPicksOwned": 4,
+        "teamsWithZeroFutureFirsts": 0,
+        "autonomousTradesTotal": 4
+      },
+      "timingsMs": {
+        "offseason": 2584,
+        "regularSeason": 160568,
+        "marketsTotal": 32716.71,
+        "postseasonAndRollover": 12049
+      }
+    },
+    {
+      "career": "Career-Contender",
+      "seed": 61001,
+      "situation": "contender",
+      "seasonYear": 3,
+      "roundsCompleted": 82,
+      "gamesPlayed": 1230,
+      "checkpointsCompleted": 6,
+      "autonomousTradesExecuted": 2,
+      "championTeamId": "team-20",
+      "humanTradesCount": 0,
+      "hardshipAuthorizations": [
+        {
+          "teamId": "team-29",
+          "reason": "mandatoryRosterCompletion-v1",
+          "additionalAmount": 44,
+          "usedAmount": 44,
+          "missingPlayers": 1,
+          "transactionIds": [
+            "free-agent-acquisition-player-18-6-3"
+          ]
+        }
+      ],
+      "beginEconomics": {
+        "totalStandardPlayers": 420,
+        "totalTwoWayPlayers": 70,
+        "totalContracts": 490,
+        "totalCapPayroll": 548881,
+        "totalGuaranteedLiability": 0,
+        "totalCash": 566381,
+        "totalDebt": 0,
+        "overCapTeams": 1,
+        "futureDraftPicksCount": 240,
+        "draftRightsCount": 41,
+        "maxFirstRoundPicksOwned": 4,
+        "teamsWithZeroFutureFirsts": 0,
+        "autonomousTradesTotal": 4
+      },
+      "endEconomics": {
+        "totalStandardPlayers": 420,
+        "totalTwoWayPlayers": 70,
+        "totalContracts": 490,
+        "totalCapPayroll": 548881,
+        "totalGuaranteedLiability": 0,
+        "totalCash": 566381,
+        "totalDebt": 0,
+        "overCapTeams": 1,
+        "futureDraftPicksCount": 240,
+        "draftRightsCount": 41,
+        "maxFirstRoundPicksOwned": 4,
+        "teamsWithZeroFutureFirsts": 0,
+        "autonomousTradesTotal": 6
+      },
+      "timingsMs": {
+        "offseason": 38179,
+        "regularSeason": 184949,
+        "marketsTotal": 32873.587,
+        "postseasonAndRollover": 10077
+      }
+    }
+  ],
+  "marketSummaries": [
+    {
+      "career": "Career-Contender",
+      "seed": 61001,
+      "seasonYear": 1,
+      "completedRound": 10,
+      "eligibleAiFranchises": 29,
+      "strategies": {
+        "contending": 7,
+        "rebuilding": 10,
+        "middle": 12
+      },
+      "objectives": {
+        "improveContractEfficiency": 3,
+        "improveStartingLineup": 1
+      },
+      "diagnostics": {
+        "marketEligible": true,
+        "marketRejection": null,
+        "initiatorsConsidered": 29,
+        "partnerTeamsScanned": 812,
+        "partnersSelected": 87,
+        "packageVariantsAttempted": 165,
+        "packagesGenerated": 164,
+        "duplicatePackagesRemoved": 4,
+        "uniqueProspectivePackages": 160,
+        "shortlistSize": 12,
+        "budgetExhausted": false,
+        "initiatingOrder": [
+          "team-11",
+          "team-12",
+          "team-13",
+          "team-14",
+          "team-15",
+          "team-16",
+          "team-17",
+          "team-18",
+          "team-19",
+          "team-2",
+          "team-20",
+          "team-21",
+          "team-22",
+          "team-23",
+          "team-24",
+          "team-25",
+          "team-26",
+          "team-27",
+          "team-28",
+          "team-29",
+          "team-3",
+          "team-30",
+          "team-4",
+          "team-5",
+          "team-6",
+          "team-7",
+          "team-8",
+          "team-9",
+          "team-10"
+        ],
+        "duplicateDiscoveries": [
+          {
+            "canonicalId": "0ecc1048a95ddeddb28cadac0b17b16e565b8211e615ed1df79e54d5d2a72821",
+            "retainedInitiator": "team-11",
+            "retainedCounterparty": "team-12",
+            "duplicateInitiator": "team-12",
+            "duplicateCounterparty": "team-11"
+          },
+          {
+            "canonicalId": "7abd3152e23415569d0069b16fbf9d69a4dbfe15b6f00f23cab595b8cecbff65",
+            "retainedInitiator": "team-11",
+            "retainedCounterparty": "team-12",
+            "duplicateInitiator": "team-12",
+            "duplicateCounterparty": "team-11"
+          },
+          {
+            "canonicalId": "77fb9e5739c4734be1dbf33e49260b0182e93432de36ecc630fab926d130fde2",
+            "retainedInitiator": "team-11",
+            "retainedCounterparty": "team-14",
+            "duplicateInitiator": "team-14",
+            "duplicateCounterparty": "team-11"
+          },
+          {
+            "canonicalId": "30c9b9d94ee47a51bdd2c20abf104cb403e03feb7ac4d227c52c9170f0814a7f",
+            "retainedInitiator": "team-12",
+            "retainedCounterparty": "team-14",
+            "duplicateInitiator": "team-14",
+            "duplicateCounterparty": "team-12"
+          }
+        ],
+        "assetScreenRejections": {
+          "draftRightsDeferred": 26,
+          "playerIneligible": 2
+        },
+        "packageScreenRejections": {
+          "noDefensibleTemplate": 2,
+          "belowMinimumRosterDepth": 1
+        },
+        "templateCounts": {
+          "playerForPlayer": 150,
+          "playerAndFuturePickForPlayer": 14
+        },
+        "sourceCounts": {
+          "opportunityDriven": 150,
+          "needsDriven": 14
+        },
+        "shortlistByInitiator": {
+          "team-10": 1,
+          "team-15": 1,
+          "team-30": 1,
+          "team-19": 1,
+          "team-11": 1,
+          "team-21": 1,
+          "team-20": 1,
+          "team-23": 1,
+          "team-29": 1,
+          "team-5": 1,
+          "team-6": 1,
+          "team-22": 1
+        }
+      },
+      "shortlistStructuralRejections": 2,
+      "shortlistInitiatorAccepted": 3,
+      "shortlistCounterpartyAccepted": 2,
+      "shortlistBilateralAccepted": 1,
+      "reevaluationsPerformed": 0,
+      "contextRebuilds": 0,
+      "transactionsExecuted": 1,
+      "executionRejections": 0,
+      "safeguardFailures": {
+        "insufficientValue": 11,
+        "eliteReplacement": 3,
+        "guaranteeBurden": 1
+      },
+      "timingsUs": {
+        "assessment": 40842,
+        "generation": 34467,
+        "shortlistDiagnosticEval": 2026254,
+        "coordinatorTotal": 1760901,
+        "coordinatorStages": {
+          "contextBuild": 30796,
+          "assessLeague": 40009,
+          "generateCandidates": 30567,
+          "initialEvaluation": 1393312,
+          "executionAndRevalidation": 266217
+        }
+      }
+    },
+    {
+      "career": "Career-Contender",
+      "seed": 61001,
+      "seasonYear": 1,
+      "completedRound": 20,
+      "eligibleAiFranchises": 29,
+      "strategies": {
+        "contending": 7,
+        "rebuilding": 10,
+        "middle": 12
+      },
+      "objectives": {
+        "improveContractEfficiency": 3,
+        "improveStartingLineup": 1
+      },
+      "diagnostics": {
+        "marketEligible": true,
+        "marketRejection": null,
+        "initiatorsConsidered": 29,
+        "partnerTeamsScanned": 812,
+        "partnersSelected": 87,
+        "packageVariantsAttempted": 164,
+        "packagesGenerated": 163,
+        "duplicatePackagesRemoved": 5,
+        "uniqueProspectivePackages": 158,
+        "shortlistSize": 12,
+        "budgetExhausted": false,
+        "initiatingOrder": [
+          "team-12",
+          "team-13",
+          "team-14",
+          "team-15",
+          "team-16",
+          "team-17",
+          "team-18",
+          "team-19",
+          "team-2",
+          "team-20",
+          "team-21",
+          "team-22",
+          "team-23",
+          "team-24",
+          "team-25",
+          "team-26",
+          "team-27",
+          "team-28",
+          "team-29",
+          "team-3",
+          "team-30",
+          "team-4",
+          "team-5",
+          "team-6",
+          "team-7",
+          "team-8",
+          "team-9",
+          "team-10",
+          "team-11"
+        ],
+        "duplicateDiscoveries": [
+          {
+            "canonicalId": "ff252cc2d7f1998e0d7279bf659024b4b6496272f6ebadad036e98f5157edbd9",
+            "retainedInitiator": "team-12",
+            "retainedCounterparty": "team-14",
+            "duplicateInitiator": "team-14",
+            "duplicateCounterparty": "team-12"
+          },
+          {
+            "canonicalId": "a810703b8ae0e7cfabf08fdad8aebcaaac10e843d8180037086555d4a3bc8a95",
+            "retainedInitiator": "team-12",
+            "retainedCounterparty": "team-16",
+            "duplicateInitiator": "team-16",
+            "duplicateCounterparty": "team-12"
+          },
+          {
+            "canonicalId": "b0588daec4bcf00492b087874cde8dca4af5c6616bf3179cb9fde6efc0df2573",
+            "retainedInitiator": "team-12",
+            "retainedCounterparty": "team-16",
+            "duplicateInitiator": "team-16",
+            "duplicateCounterparty": "team-12"
+          },
+          {
+            "canonicalId": "4847f3c26f0992019f41257722dc98708c175adda51f494e1d3dca7c641696d7",
+            "retainedInitiator": "team-13",
+            "retainedCounterparty": "team-16",
+            "duplicateInitiator": "team-16",
+            "duplicateCounterparty": "team-13"
+          },
+          {
+            "canonicalId": "1dd79ed97d6165ec5bb4435e1ff451af2f2cedd640f511f98e34f071e5b798f2",
+            "retainedInitiator": "team-14",
+            "retainedCounterparty": "team-16",
+            "duplicateInitiator": "team-16",
+            "duplicateCounterparty": "team-14"
+          }
+        ],
+        "assetScreenRejections": {
+          "draftRightsDeferred": 26,
+          "playerAlreadyTransferredThisSeason": 2,
+          "futurePickAlreadyTransferredThisSeason": 2,
+          "playerIneligible": 2
+        },
+        "packageScreenRejections": {
+          "noDefensibleTemplate": 2,
+          "belowMinimumRosterDepth": 1
+        },
+        "templateCounts": {
+          "playerForPlayer": 153,
+          "playerAndFuturePickForPlayer": 10
+        },
+        "sourceCounts": {
+          "opportunityDriven": 148,
+          "needsDriven": 15
+        },
+        "shortlistByInitiator": {
+          "team-7": 1,
+          "team-10": 1,
+          "team-15": 1,
+          "team-30": 1,
+          "team-12": 1,
+          "team-21": 1,
+          "team-18": 1,
+          "team-14": 1,
+          "team-2": 1,
+          "team-20": 1,
+          "team-23": 1,
+          "team-6": 1
+        }
+      },
+      "shortlistStructuralRejections": 2,
+      "shortlistInitiatorAccepted": 2,
+      "shortlistCounterpartyAccepted": 4,
+      "shortlistBilateralAccepted": 2,
+      "reevaluationsPerformed": 0,
+      "contextRebuilds": 0,
+      "transactionsExecuted": 1,
+      "executionRejections": 0,
+      "safeguardFailures": {
+        "eliteReplacement": 4,
+        "guaranteeBurden": 1,
+        "insufficientValue": 9
+      },
+      "timingsUs": {
+        "assessment": 68282,
+        "generation": 30095,
+        "shortlistDiagnosticEval": 2826340,
+        "coordinatorTotal": 3459584,
+        "coordinatorStages": {
+          "contextBuild": 59765,
+          "assessLeague": 70299,
+          "generateCandidates": 32229,
+          "initialEvaluation": 2676979,
+          "executionAndRevalidation": 620312
+        }
+      }
+    },
+    {
+      "career": "Career-Contender",
+      "seed": 61001,
+      "seasonYear": 1,
+      "completedRound": 30,
+      "eligibleAiFranchises": 29,
+      "strategies": {
+        "contending": 7,
+        "rebuilding": 10,
+        "middle": 12
+      },
+      "objectives": {
+        "improveContractEfficiency": 3
+      },
+      "diagnostics": {
+        "marketEligible": true,
+        "marketRejection": null,
+        "initiatorsConsidered": 29,
+        "partnerTeamsScanned": 812,
+        "partnersSelected": 87,
+        "packageVariantsAttempted": 167,
+        "packagesGenerated": 166,
+        "duplicatePackagesRemoved": 6,
+        "uniqueProspectivePackages": 160,
+        "shortlistSize": 12,
+        "budgetExhausted": false,
+        "initiatingOrder": [
+          "team-13",
+          "team-14",
+          "team-15",
+          "team-16",
+          "team-17",
+          "team-18",
+          "team-19",
+          "team-2",
+          "team-20",
+          "team-21",
+          "team-22",
+          "team-23",
+          "team-24",
+          "team-25",
+          "team-26",
+          "team-27",
+          "team-28",
+          "team-29",
+          "team-3",
+          "team-30",
+          "team-4",
+          "team-5",
+          "team-6",
+          "team-7",
+          "team-8",
+          "team-9",
+          "team-10",
+          "team-11",
+          "team-12"
+        ],
+        "duplicateDiscoveries": [
+          {
+            "canonicalId": "cc9972a942236911114d88d63946d4a64f72980b59e9168d62b88e30a8b5f29e",
+            "retainedInitiator": "team-13",
+            "retainedCounterparty": "team-16",
+            "duplicateInitiator": "team-16",
+            "duplicateCounterparty": "team-13"
+          },
+          {
+            "canonicalId": "e14240c6e3424b8c1590a1bdd5157352bb583c786fb60c4d234f45e2b5591143",
+            "retainedInitiator": "team-14",
+            "retainedCounterparty": "team-16",
+            "duplicateInitiator": "team-16",
+            "duplicateCounterparty": "team-14"
+          },
+          {
+            "canonicalId": "e4086f949e0c3189e07a2319c921f3130b2f20c9a870b87e5ac4574a60e1e89c",
+            "retainedInitiator": "team-15",
+            "retainedCounterparty": "team-16",
+            "duplicateInitiator": "team-16",
+            "duplicateCounterparty": "team-15"
+          },
+          {
+            "canonicalId": "8eec0924d33b69e0ebce64f1d8e4123e6aff93098e055bd9586ada4e35023eb3",
+            "retainedInitiator": "team-15",
+            "retainedCounterparty": "team-16",
+            "duplicateInitiator": "team-16",
+            "duplicateCounterparty": "team-15"
+          },
+          {
+            "canonicalId": "4688dd2804f6a17c62d678341e8cfd0cba4fc97c983be6b8ec1873c7b6c00e6b",
+            "retainedInitiator": "team-15",
+            "retainedCounterparty": "team-19",
+            "duplicateInitiator": "team-19",
+            "duplicateCounterparty": "team-15"
+          },
+          {
+            "canonicalId": "1c64599fd8e3a1e7d05b387172d7fee44a293d5f67a81e72367375c434cf8b41",
+            "retainedInitiator": "team-15",
+            "retainedCounterparty": "team-19",
+            "duplicateInitiator": "team-19",
+            "duplicateCounterparty": "team-15"
+          }
+        ],
+        "assetScreenRejections": {
+          "draftRightsDeferred": 26,
+          "playerAlreadyTransferredThisSeason": 4,
+          "futurePickAlreadyTransferredThisSeason": 4,
+          "playerIneligible": 2
+        },
+        "packageScreenRejections": {
+          "noDefensibleTemplate": 1,
+          "belowMinimumRosterDepth": 1
+        },
+        "templateCounts": {
+          "playerForPlayer": 160,
+          "playerAndFuturePickForPlayer": 6
+        },
+        "sourceCounts": {
+          "opportunityDriven": 153,
+          "needsDriven": 13
+        },
+        "shortlistByInitiator": {
+          "team-10": 1,
+          "team-15": 1,
+          "team-30": 1,
+          "team-21": 1,
+          "team-20": 1,
+          "team-14": 1,
+          "team-22": 1,
+          "team-29": 1,
+          "team-6": 1,
+          "team-3": 1,
+          "team-9": 1,
+          "team-13": 1
+        }
+      },
+      "shortlistStructuralRejections": 3,
+      "shortlistInitiatorAccepted": 2,
+      "shortlistCounterpartyAccepted": 2,
+      "shortlistBilateralAccepted": 0,
+      "reevaluationsPerformed": 0,
+      "contextRebuilds": 0,
+      "transactionsExecuted": 0,
+      "executionRejections": 0,
+      "safeguardFailures": {
+        "eliteReplacement": 6,
+        "guaranteeBurden": 1,
+        "insufficientValue": 7
+      },
+      "timingsUs": {
+        "assessment": 114132,
+        "generation": 46867,
+        "shortlistDiagnosticEval": 3847941,
+        "coordinatorTotal": 4587340,
+        "coordinatorStages": {
+          "contextBuild": 113008,
+          "assessLeague": 112767,
+          "generateCandidates": 42542,
+          "initialEvaluation": 4319023,
+          "executionAndRevalidation": 0
+        }
+      }
+    },
+    {
+      "career": "Career-Contender",
+      "seed": 61001,
+      "seasonYear": 1,
+      "completedRound": 40,
+      "eligibleAiFranchises": 29,
+      "strategies": {
+        "contending": 7,
+        "rebuilding": 10,
+        "middle": 12
+      },
+      "objectives": {
+        "improveContractEfficiency": 3
+      },
+      "diagnostics": {
+        "marketEligible": true,
+        "marketRejection": null,
+        "initiatorsConsidered": 29,
+        "partnerTeamsScanned": 812,
+        "partnersSelected": 87,
+        "packageVariantsAttempted": 167,
+        "packagesGenerated": 166,
+        "duplicatePackagesRemoved": 5,
+        "uniqueProspectivePackages": 161,
+        "shortlistSize": 12,
+        "budgetExhausted": false,
+        "initiatingOrder": [
+          "team-14",
+          "team-15",
+          "team-16",
+          "team-17",
+          "team-18",
+          "team-19",
+          "team-2",
+          "team-20",
+          "team-21",
+          "team-22",
+          "team-23",
+          "team-24",
+          "team-25",
+          "team-26",
+          "team-27",
+          "team-28",
+          "team-29",
+          "team-3",
+          "team-30",
+          "team-4",
+          "team-5",
+          "team-6",
+          "team-7",
+          "team-8",
+          "team-9",
+          "team-10",
+          "team-11",
+          "team-12",
+          "team-13"
+        ],
+        "duplicateDiscoveries": [
+          {
+            "canonicalId": "e14240c6e3424b8c1590a1bdd5157352bb583c786fb60c4d234f45e2b5591143",
+            "retainedInitiator": "team-14",
+            "retainedCounterparty": "team-16",
+            "duplicateInitiator": "team-16",
+            "duplicateCounterparty": "team-14"
+          },
+          {
+            "canonicalId": "e4086f949e0c3189e07a2319c921f3130b2f20c9a870b87e5ac4574a60e1e89c",
+            "retainedInitiator": "team-15",
+            "retainedCounterparty": "team-16",
+            "duplicateInitiator": "team-16",
+            "duplicateCounterparty": "team-15"
+          },
+          {
+            "canonicalId": "8eec0924d33b69e0ebce64f1d8e4123e6aff93098e055bd9586ada4e35023eb3",
+            "retainedInitiator": "team-15",
+            "retainedCounterparty": "team-16",
+            "duplicateInitiator": "team-16",
+            "duplicateCounterparty": "team-15"
+          },
+          {
+            "canonicalId": "c0d59b4b72eff2bfa95aeaf2291032ccca58f46d45fa40e170d57a3d40042cf3",
+            "retainedInitiator": "team-16",
+            "retainedCounterparty": "team-17",
+            "duplicateInitiator": "team-17",
+            "duplicateCounterparty": "team-16"
+          },
+          {
+            "canonicalId": "87aa1e75ba83a3a289ddfa0a0afc1533dc9b22196240dba5a980a5a917303a93",
+            "retainedInitiator": "team-17",
+            "retainedCounterparty": "team-18",
+            "duplicateInitiator": "team-18",
+            "duplicateCounterparty": "team-17"
+          }
+        ],
+        "assetScreenRejections": {
+          "draftRightsDeferred": 26,
+          "playerAlreadyTransferredThisSeason": 4,
+          "futurePickAlreadyTransferredThisSeason": 4,
+          "playerIneligible": 2
+        },
+        "packageScreenRejections": {
+          "noDefensibleTemplate": 2,
+          "belowMinimumRosterDepth": 1
+        },
+        "templateCounts": {
+          "playerForPlayer": 156,
+          "playerAndFuturePickForPlayer": 10
+        },
+        "sourceCounts": {
+          "opportunityDriven": 152,
+          "needsDriven": 14
+        },
+        "shortlistByInitiator": {
+          "team-10": 1,
+          "team-15": 1,
+          "team-30": 1,
+          "team-19": 1,
+          "team-14": 1,
+          "team-22": 1,
+          "team-20": 1,
+          "team-29": 1,
+          "team-6": 1,
+          "team-26": 1,
+          "team-3": 1,
+          "team-9": 1
+        }
+      },
+      "shortlistStructuralRejections": 1,
+      "shortlistInitiatorAccepted": 4,
+      "shortlistCounterpartyAccepted": 1,
+      "shortlistBilateralAccepted": 0,
+      "reevaluationsPerformed": 0,
+      "contextRebuilds": 0,
+      "transactionsExecuted": 0,
+      "executionRejections": 0,
+      "safeguardFailures": {
+        "insufficientValue": 9,
+        "eliteReplacement": 7,
+        "guaranteeBurden": 1
+      },
+      "timingsUs": {
+        "assessment": 121981,
+        "generation": 46006,
+        "shortlistDiagnosticEval": 5936208,
+        "coordinatorTotal": 4955967,
+        "coordinatorStages": {
+          "contextBuild": 116762,
+          "assessLeague": 126962,
+          "generateCandidates": 38961,
+          "initialEvaluation": 4673282,
+          "executionAndRevalidation": 0
+        }
+      }
+    },
+    {
+      "career": "Career-Contender",
+      "seed": 61001,
+      "seasonYear": 1,
+      "completedRound": 50,
+      "eligibleAiFranchises": 29,
+      "strategies": {
+        "contending": 7,
+        "rebuilding": 10,
+        "middle": 12
+      },
+      "objectives": {
+        "improveContractEfficiency": 3
+      },
+      "diagnostics": {
+        "marketEligible": true,
+        "marketRejection": null,
+        "initiatorsConsidered": 29,
+        "partnerTeamsScanned": 812,
+        "partnersSelected": 87,
+        "packageVariantsAttempted": 168,
+        "packagesGenerated": 168,
+        "duplicatePackagesRemoved": 9,
+        "uniqueProspectivePackages": 159,
+        "shortlistSize": 12,
+        "budgetExhausted": false,
+        "initiatingOrder": [
+          "team-15",
+          "team-16",
+          "team-17",
+          "team-18",
+          "team-19",
+          "team-2",
+          "team-20",
+          "team-21",
+          "team-22",
+          "team-23",
+          "team-24",
+          "team-25",
+          "team-26",
+          "team-27",
+          "team-28",
+          "team-29",
+          "team-3",
+          "team-30",
+          "team-4",
+          "team-5",
+          "team-6",
+          "team-7",
+          "team-8",
+          "team-9",
+          "team-10",
+          "team-11",
+          "team-12",
+          "team-13",
+          "team-14"
+        ],
+        "duplicateDiscoveries": [
+          {
+            "canonicalId": "e4086f949e0c3189e07a2319c921f3130b2f20c9a870b87e5ac4574a60e1e89c",
+            "retainedInitiator": "team-15",
+            "retainedCounterparty": "team-16",
+            "duplicateInitiator": "team-16",
+            "duplicateCounterparty": "team-15"
+          },
+          {
+            "canonicalId": "8eec0924d33b69e0ebce64f1d8e4123e6aff93098e055bd9586ada4e35023eb3",
+            "retainedInitiator": "team-15",
+            "retainedCounterparty": "team-16",
+            "duplicateInitiator": "team-16",
+            "duplicateCounterparty": "team-15"
+          },
+          {
+            "canonicalId": "c0d59b4b72eff2bfa95aeaf2291032ccca58f46d45fa40e170d57a3d40042cf3",
+            "retainedInitiator": "team-16",
+            "retainedCounterparty": "team-17",
+            "duplicateInitiator": "team-17",
+            "duplicateCounterparty": "team-16"
+          },
+          {
+            "canonicalId": "406745833449f9c2ecda7a78bb977fd1732f766b2b9c8ddc38a1952cbff41fe7",
+            "retainedInitiator": "team-16",
+            "retainedCounterparty": "team-18",
+            "duplicateInitiator": "team-18",
+            "duplicateCounterparty": "team-16"
+          },
+          {
+            "canonicalId": "6478794817954c522ad72e0ff0542608a01e067461c88a8a2b50c0dbb916ea67",
+            "retainedInitiator": "team-16",
+            "retainedCounterparty": "team-18",
+            "duplicateInitiator": "team-18",
+            "duplicateCounterparty": "team-16"
+          },
+          {
+            "canonicalId": "87aa1e75ba83a3a289ddfa0a0afc1533dc9b22196240dba5a980a5a917303a93",
+            "retainedInitiator": "team-17",
+            "retainedCounterparty": "team-18",
+            "duplicateInitiator": "team-18",
+            "duplicateCounterparty": "team-17"
+          },
+          {
+            "canonicalId": "4688dd2804f6a17c62d678341e8cfd0cba4fc97c983be6b8ec1873c7b6c00e6b",
+            "retainedInitiator": "team-15",
+            "retainedCounterparty": "team-19",
+            "duplicateInitiator": "team-19",
+            "duplicateCounterparty": "team-15"
+          },
+          {
+            "canonicalId": "1c64599fd8e3a1e7d05b387172d7fee44a293d5f67a81e72367375c434cf8b41",
+            "retainedInitiator": "team-15",
+            "retainedCounterparty": "team-19",
+            "duplicateInitiator": "team-19",
+            "duplicateCounterparty": "team-15"
+          },
+          {
+            "canonicalId": "baa3e3a87f01ca6d7a1b2bef69b25170a16ae65343c37c872a539b0bbd0b4c9f",
+            "retainedInitiator": "team-17",
+            "retainedCounterparty": "team-19",
+            "duplicateInitiator": "team-19",
+            "duplicateCounterparty": "team-17"
+          }
+        ],
+        "assetScreenRejections": {
+          "draftRightsDeferred": 26,
+          "playerAlreadyTransferredThisSeason": 4,
+          "futurePickAlreadyTransferredThisSeason": 4,
+          "playerIneligible": 2
+        },
+        "packageScreenRejections": {
+          "noDefensibleTemplate": 2
+        },
+        "templateCounts": {
+          "playerForPlayer": 151,
+          "playerAndFuturePickForPlayer": 17
+        },
+        "sourceCounts": {
+          "needsDriven": 15,
+          "opportunityDriven": 153
+        },
+        "shortlistByInitiator": {
+          "team-10": 1,
+          "team-15": 1,
+          "team-30": 1,
+          "team-16": 1,
+          "team-22": 1,
+          "team-2": 1,
+          "team-17": 1,
+          "team-20": 1,
+          "team-23": 1,
+          "team-27": 1,
+          "team-29": 1,
+          "team-5": 1
+        }
+      },
+      "shortlistStructuralRejections": 1,
+      "shortlistInitiatorAccepted": 2,
+      "shortlistCounterpartyAccepted": 0,
+      "shortlistBilateralAccepted": 0,
+      "reevaluationsPerformed": 0,
+      "contextRebuilds": 0,
+      "transactionsExecuted": 0,
+      "executionRejections": 0,
+      "safeguardFailures": {
+        "insufficientValue": 11,
+        "eliteReplacement": 7,
+        "guaranteeBurden": 2
+      },
+      "timingsUs": {
+        "assessment": 243710,
+        "generation": 59067,
+        "shortlistDiagnosticEval": 6924024,
+        "coordinatorTotal": 6355114,
+        "coordinatorStages": {
+          "contextBuild": 193722,
+          "assessLeague": 216354,
+          "generateCandidates": 74630,
+          "initialEvaluation": 5870408,
+          "executionAndRevalidation": 0
+        }
+      }
+    },
+    {
+      "career": "Career-Contender",
+      "seed": 61001,
+      "seasonYear": 1,
+      "completedRound": 55,
+      "eligibleAiFranchises": 29,
+      "strategies": {
+        "contending": 7,
+        "rebuilding": 10,
+        "middle": 12
+      },
+      "objectives": {
+        "improveContractEfficiency": 3
+      },
+      "diagnostics": {
+        "marketEligible": true,
+        "marketRejection": null,
+        "initiatorsConsidered": 29,
+        "partnerTeamsScanned": 812,
+        "partnersSelected": 87,
+        "packageVariantsAttempted": 166,
+        "packagesGenerated": 166,
+        "duplicatePackagesRemoved": 9,
+        "uniqueProspectivePackages": 157,
+        "shortlistSize": 12,
+        "budgetExhausted": false,
+        "initiatingOrder": [
+          "team-16",
+          "team-17",
+          "team-18",
+          "team-19",
+          "team-2",
+          "team-20",
+          "team-21",
+          "team-22",
+          "team-23",
+          "team-24",
+          "team-25",
+          "team-26",
+          "team-27",
+          "team-28",
+          "team-29",
+          "team-3",
+          "team-30",
+          "team-4",
+          "team-5",
+          "team-6",
+          "team-7",
+          "team-8",
+          "team-9",
+          "team-10",
+          "team-11",
+          "team-12",
+          "team-13",
+          "team-14",
+          "team-15"
+        ],
+        "duplicateDiscoveries": [
+          {
+            "canonicalId": "c0d59b4b72eff2bfa95aeaf2291032ccca58f46d45fa40e170d57a3d40042cf3",
+            "retainedInitiator": "team-16",
+            "retainedCounterparty": "team-17",
+            "duplicateInitiator": "team-17",
+            "duplicateCounterparty": "team-16"
+          },
+          {
+            "canonicalId": "406745833449f9c2ecda7a78bb977fd1732f766b2b9c8ddc38a1952cbff41fe7",
+            "retainedInitiator": "team-16",
+            "retainedCounterparty": "team-18",
+            "duplicateInitiator": "team-18",
+            "duplicateCounterparty": "team-16"
+          },
+          {
+            "canonicalId": "6478794817954c522ad72e0ff0542608a01e067461c88a8a2b50c0dbb916ea67",
+            "retainedInitiator": "team-16",
+            "retainedCounterparty": "team-18",
+            "duplicateInitiator": "team-18",
+            "duplicateCounterparty": "team-16"
+          },
+          {
+            "canonicalId": "87aa1e75ba83a3a289ddfa0a0afc1533dc9b22196240dba5a980a5a917303a93",
+            "retainedInitiator": "team-17",
+            "retainedCounterparty": "team-18",
+            "duplicateInitiator": "team-18",
+            "duplicateCounterparty": "team-17"
+          },
+          {
+            "canonicalId": "b9289fae42d18cea493badb9252a422630f89753d73ff3c9724b617d6afda5f6",
+            "retainedInitiator": "team-16",
+            "retainedCounterparty": "team-19",
+            "duplicateInitiator": "team-19",
+            "duplicateCounterparty": "team-16"
+          },
+          {
+            "canonicalId": "76ea9be4b9fe8549c035f95e6d346f8c70b62f876a67dc6ac6965c3183d33ab7",
+            "retainedInitiator": "team-16",
+            "retainedCounterparty": "team-19",
+            "duplicateInitiator": "team-19",
+            "duplicateCounterparty": "team-16"
+          },
+          {
+            "canonicalId": "baa3e3a87f01ca6d7a1b2bef69b25170a16ae65343c37c872a539b0bbd0b4c9f",
+            "retainedInitiator": "team-17",
+            "retainedCounterparty": "team-19",
+            "duplicateInitiator": "team-19",
+            "duplicateCounterparty": "team-17"
+          },
+          {
+            "canonicalId": "6bb6157c84e650f4c300eed590f1064ba72b2e039be59dc7c00c721f9bfa9f44",
+            "retainedInitiator": "team-18",
+            "retainedCounterparty": "team-19",
+            "duplicateInitiator": "team-19",
+            "duplicateCounterparty": "team-18"
+          },
+          {
+            "canonicalId": "6f1a8aef18731bf80baf148158bbeaa8f7e417c4d73e3e5dc0d0db11684ae00b",
+            "retainedInitiator": "team-18",
+            "retainedCounterparty": "team-19",
+            "duplicateInitiator": "team-19",
+            "duplicateCounterparty": "team-18"
+          }
+        ],
+        "assetScreenRejections": {
+          "draftRightsDeferred": 26,
+          "playerAlreadyTransferredThisSeason": 4,
+          "futurePickAlreadyTransferredThisSeason": 4,
+          "playerIneligible": 2
+        },
+        "packageScreenRejections": {
+          "noDefensibleTemplate": 2
+        },
+        "templateCounts": {
+          "playerForPlayer": 149,
+          "playerAndFuturePickForPlayer": 17
+        },
+        "sourceCounts": {
+          "opportunityDriven": 152,
+          "needsDriven": 14
+        },
+        "shortlistByInitiator": {
+          "team-10": 1,
+          "team-30": 1,
+          "team-15": 1,
+          "team-22": 1,
+          "team-2": 1,
+          "team-16": 1,
+          "team-26": 1,
+          "team-20": 1,
+          "team-23": 1,
+          "team-27": 1,
+          "team-29": 1,
+          "team-5": 1
+        }
+      },
+      "shortlistStructuralRejections": 1,
+      "shortlistInitiatorAccepted": 3,
+      "shortlistCounterpartyAccepted": 0,
+      "shortlistBilateralAccepted": 0,
+      "reevaluationsPerformed": 0,
+      "contextRebuilds": 0,
+      "transactionsExecuted": 0,
+      "executionRejections": 0,
+      "safeguardFailures": {
+        "eliteReplacement": 7,
+        "guaranteeBurden": 2,
+        "insufficientValue": 10
+      },
+      "timingsUs": {
+        "assessment": 177321,
+        "generation": 33373,
+        "shortlistDiagnosticEval": 8645603,
+        "coordinatorTotal": 6836725,
+        "coordinatorStages": {
+          "contextBuild": 149647,
+          "assessLeague": 185108,
+          "generateCandidates": 42751,
+          "initialEvaluation": 6459219,
+          "executionAndRevalidation": 0
+        }
+      }
+    },
+    {
+      "career": "Career-Contender",
+      "seed": 61001,
+      "seasonYear": 2,
+      "completedRound": 10,
+      "eligibleAiFranchises": 29,
+      "strategies": {
+        "contending": 8,
+        "rebuilding": 10,
+        "middle": 11
+      },
+      "objectives": {
+        "improveContractEfficiency": 2,
+        "improvePositionalCoverage": 1,
+        "improveStartingLineup": 1
+      },
+      "diagnostics": {
+        "marketEligible": true,
+        "marketRejection": null,
+        "initiatorsConsidered": 29,
+        "partnerTeamsScanned": 812,
+        "partnersSelected": 87,
+        "packageVariantsAttempted": 164,
+        "packagesGenerated": 163,
+        "duplicatePackagesRemoved": 3,
+        "uniqueProspectivePackages": 160,
+        "shortlistSize": 12,
+        "budgetExhausted": false,
+        "initiatingOrder": [
+          "team-12",
+          "team-13",
+          "team-14",
+          "team-15",
+          "team-16",
+          "team-17",
+          "team-18",
+          "team-19",
+          "team-2",
+          "team-20",
+          "team-21",
+          "team-22",
+          "team-23",
+          "team-24",
+          "team-25",
+          "team-26",
+          "team-27",
+          "team-28",
+          "team-29",
+          "team-3",
+          "team-30",
+          "team-4",
+          "team-5",
+          "team-6",
+          "team-7",
+          "team-8",
+          "team-9",
+          "team-10",
+          "team-11"
+        ],
+        "duplicateDiscoveries": [
+          {
+            "canonicalId": "895be4a0d66d49b14c423ac64281f8b2140ff2ce8d810415e6e893135a9c1ca7",
+            "retainedInitiator": "team-12",
+            "retainedCounterparty": "team-16",
+            "duplicateInitiator": "team-16",
+            "duplicateCounterparty": "team-12"
+          },
+          {
+            "canonicalId": "691ea08407c4bd12172d6d61855a901c22dc9cdfc2fe7c6b779f44cda4290c2a",
+            "retainedInitiator": "team-22",
+            "retainedCounterparty": "team-26",
+            "duplicateInitiator": "team-26",
+            "duplicateCounterparty": "team-22"
+          },
+          {
+            "canonicalId": "35e3e08d3f20ae5bede088b05e8784317261dd9014b42542c8c2426b77f5d233",
+            "retainedInitiator": "team-22",
+            "retainedCounterparty": "team-26",
+            "duplicateInitiator": "team-26",
+            "duplicateCounterparty": "team-22"
+          }
+        ],
+        "assetScreenRejections": {
+          "draftRightsDeferred": 41
+        },
+        "packageScreenRejections": {
+          "noDefensibleTemplate": 2,
+          "belowMinimumRosterDepth": 1
+        },
+        "templateCounts": {
+          "playerForPlayer": 121,
+          "playerForMultipleFuturePicks": 21,
+          "playerAndFuturePickForPlayer": 21
+        },
+        "sourceCounts": {
+          "opportunityDriven": 157,
+          "needsDriven": 6
+        },
+        "shortlistByInitiator": {
+          "team-29": 1,
+          "team-21": 1,
+          "team-30": 1,
+          "team-12": 1,
+          "team-15": 1,
+          "team-13": 1,
+          "team-14": 1,
+          "team-17": 1,
+          "team-18": 1,
+          "team-2": 1,
+          "team-20": 1,
+          "team-23": 1
+        }
+      },
+      "shortlistStructuralRejections": 0,
+      "shortlistInitiatorAccepted": 6,
+      "shortlistCounterpartyAccepted": 2,
+      "shortlistBilateralAccepted": 0,
+      "reevaluationsPerformed": 0,
+      "contextRebuilds": 0,
+      "transactionsExecuted": 0,
+      "executionRejections": 0,
+      "safeguardFailures": {
+        "eliteReplacement": 5,
+        "insufficientValue": 8,
+        "guaranteeBurden": 3
+      },
+      "timingsUs": {
+        "assessment": 43274,
+        "generation": 43894,
+        "shortlistDiagnosticEval": 1616730,
+        "coordinatorTotal": 1498285,
+        "coordinatorStages": {
+          "contextBuild": 28598,
+          "assessLeague": 42163,
+          "generateCandidates": 42713,
+          "initialEvaluation": 1384811,
+          "executionAndRevalidation": 0
+        }
+      }
+    },
+    {
+      "career": "Career-Contender",
+      "seed": 61001,
+      "seasonYear": 2,
+      "completedRound": 20,
+      "eligibleAiFranchises": 29,
+      "strategies": {
+        "contending": 8,
+        "rebuilding": 10,
+        "middle": 11
+      },
+      "objectives": {
+        "improveContractEfficiency": 2,
+        "improveStartingLineup": 1,
+        "improvePositionalCoverage": 1
+      },
+      "diagnostics": {
+        "marketEligible": true,
+        "marketRejection": null,
+        "initiatorsConsidered": 29,
+        "partnerTeamsScanned": 812,
+        "partnersSelected": 87,
+        "packageVariantsAttempted": 166,
+        "packagesGenerated": 166,
+        "duplicatePackagesRemoved": 3,
+        "uniqueProspectivePackages": 163,
+        "shortlistSize": 12,
+        "budgetExhausted": false,
+        "initiatingOrder": [
+          "team-13",
+          "team-14",
+          "team-15",
+          "team-16",
+          "team-17",
+          "team-18",
+          "team-19",
+          "team-2",
+          "team-20",
+          "team-21",
+          "team-22",
+          "team-23",
+          "team-24",
+          "team-25",
+          "team-26",
+          "team-27",
+          "team-28",
+          "team-29",
+          "team-3",
+          "team-30",
+          "team-4",
+          "team-5",
+          "team-6",
+          "team-7",
+          "team-8",
+          "team-9",
+          "team-10",
+          "team-11",
+          "team-12"
+        ],
+        "duplicateDiscoveries": [
+          {
+            "canonicalId": "ae7b727c30c730613cd823b982d6deee5448f72cdb0f41531c5fb7436e2746c6",
+            "retainedInitiator": "team-13",
+            "retainedCounterparty": "team-17",
+            "duplicateInitiator": "team-17",
+            "duplicateCounterparty": "team-13"
+          },
+          {
+            "canonicalId": "691ea08407c4bd12172d6d61855a901c22dc9cdfc2fe7c6b779f44cda4290c2a",
+            "retainedInitiator": "team-22",
+            "retainedCounterparty": "team-26",
+            "duplicateInitiator": "team-26",
+            "duplicateCounterparty": "team-22"
+          },
+          {
+            "canonicalId": "35e3e08d3f20ae5bede088b05e8784317261dd9014b42542c8c2426b77f5d233",
+            "retainedInitiator": "team-22",
+            "retainedCounterparty": "team-26",
+            "duplicateInitiator": "team-26",
+            "duplicateCounterparty": "team-22"
+          }
+        ],
+        "assetScreenRejections": {
+          "draftRightsDeferred": 41
+        },
+        "packageScreenRejections": {
+          "noDefensibleTemplate": 2
+        },
+        "templateCounts": {
+          "playerForPlayer": 115,
+          "playerAndFuturePickForPlayer": 27,
+          "playerForMultipleFuturePicks": 24
+        },
+        "sourceCounts": {
+          "opportunityDriven": 155,
+          "needsDriven": 11
+        },
+        "shortlistByInitiator": {
+          "team-29": 1,
+          "team-21": 1,
+          "team-30": 1,
+          "team-15": 1,
+          "team-13": 1,
+          "team-14": 1,
+          "team-22": 1,
+          "team-17": 1,
+          "team-18": 1,
+          "team-2": 1,
+          "team-20": 1,
+          "team-23": 1
+        }
+      },
+      "shortlistStructuralRejections": 1,
+      "shortlistInitiatorAccepted": 6,
+      "shortlistCounterpartyAccepted": 2,
+      "shortlistBilateralAccepted": 1,
+      "reevaluationsPerformed": 0,
+      "contextRebuilds": 0,
+      "transactionsExecuted": 1,
+      "executionRejections": 0,
+      "safeguardFailures": {
+        "eliteReplacement": 5,
+        "insufficientValue": 6,
+        "guaranteeBurden": 3
+      },
+      "timingsUs": {
+        "assessment": 119174,
+        "generation": 50402,
+        "shortlistDiagnosticEval": 3413465,
+        "coordinatorTotal": 4311439,
+        "coordinatorStages": {
+          "contextBuild": 59734,
+          "assessLeague": 105343,
+          "generateCandidates": 87564,
+          "initialEvaluation": 3283856,
+          "executionAndRevalidation": 774942
+        }
+      }
+    },
+    {
+      "career": "Career-Contender",
+      "seed": 61001,
+      "seasonYear": 2,
+      "completedRound": 30,
+      "eligibleAiFranchises": 29,
+      "strategies": {
+        "contending": 8,
+        "rebuilding": 10,
+        "middle": 11
+      },
+      "objectives": {
+        "improveContractEfficiency": 2,
+        "improvePositionalCoverage": 1,
+        "improveStartingLineup": 1
+      },
+      "diagnostics": {
+        "marketEligible": true,
+        "marketRejection": null,
+        "initiatorsConsidered": 29,
+        "partnerTeamsScanned": 812,
+        "partnersSelected": 87,
+        "packageVariantsAttempted": 164,
+        "packagesGenerated": 164,
+        "duplicatePackagesRemoved": 6,
+        "uniqueProspectivePackages": 158,
+        "shortlistSize": 12,
+        "budgetExhausted": false,
+        "initiatingOrder": [
+          "team-14",
+          "team-15",
+          "team-16",
+          "team-17",
+          "team-18",
+          "team-19",
+          "team-2",
+          "team-20",
+          "team-21",
+          "team-22",
+          "team-23",
+          "team-24",
+          "team-25",
+          "team-26",
+          "team-27",
+          "team-28",
+          "team-29",
+          "team-3",
+          "team-30",
+          "team-4",
+          "team-5",
+          "team-6",
+          "team-7",
+          "team-8",
+          "team-9",
+          "team-10",
+          "team-11",
+          "team-12",
+          "team-13"
+        ],
+        "duplicateDiscoveries": [
+          {
+            "canonicalId": "c771fcbf132e2960288b7cdc15712bf5458d7060663980a8022b5fdbe57be8e0",
+            "retainedInitiator": "team-14",
+            "retainedCounterparty": "team-19",
+            "duplicateInitiator": "team-19",
+            "duplicateCounterparty": "team-14"
+          },
+          {
+            "canonicalId": "8e4241bc82787f0cf1437bfb7e2f92c8ec389414c51f9e77bd5d8d3bd0157811",
+            "retainedInitiator": "team-16",
+            "retainedCounterparty": "team-19",
+            "duplicateInitiator": "team-19",
+            "duplicateCounterparty": "team-16"
+          },
+          {
+            "canonicalId": "4a1ec264b7cb87dac3671d950c80c3291b26e7c880ec0e5e1b55bcab94dc1fc5",
+            "retainedInitiator": "team-16",
+            "retainedCounterparty": "team-19",
+            "duplicateInitiator": "team-19",
+            "duplicateCounterparty": "team-16"
+          },
+          {
+            "canonicalId": "c126498d51e1bc16b7114e7b803a9ef2830ed409011327c673163d0e0d0a82be",
+            "retainedInitiator": "team-17",
+            "retainedCounterparty": "team-19",
+            "duplicateInitiator": "team-19",
+            "duplicateCounterparty": "team-17"
+          },
+          {
+            "canonicalId": "a9a42c6aaf0e0d5386447b5512b4aaea881095623db3db13fddf91b662dae3ca",
+            "retainedInitiator": "team-22",
+            "retainedCounterparty": "team-26",
+            "duplicateInitiator": "team-26",
+            "duplicateCounterparty": "team-22"
+          },
+          {
+            "canonicalId": "3fa6a72e339ca6a249115c4f7652f69931086437a02f4d59df35a0a9797043e4",
+            "retainedInitiator": "team-22",
+            "retainedCounterparty": "team-26",
+            "duplicateInitiator": "team-26",
+            "duplicateCounterparty": "team-22"
+          }
+        ],
+        "assetScreenRejections": {
+          "draftRightsDeferred": 41,
+          "playerAlreadyTransferredThisSeason": 2,
+          "futurePickAlreadyTransferredThisSeason": 2
+        },
+        "packageScreenRejections": {
+          "noDefensibleTemplate": 2
+        },
+        "templateCounts": {
+          "playerForPlayer": 126,
+          "playerForMultipleFuturePicks": 21,
+          "playerAndFuturePickForPlayer": 17
+        },
+        "sourceCounts": {
+          "opportunityDriven": 157,
+          "needsDriven": 7
+        },
+        "shortlistByInitiator": {
+          "team-29": 1,
+          "team-21": 1,
+          "team-30": 1,
+          "team-2": 1,
+          "team-14": 1,
+          "team-15": 1,
+          "team-20": 1,
+          "team-17": 1,
+          "team-23": 1,
+          "team-24": 1,
+          "team-25": 1,
+          "team-27": 1
+        }
+      },
+      "shortlistStructuralRejections": 0,
+      "shortlistInitiatorAccepted": 8,
+      "shortlistCounterpartyAccepted": 3,
+      "shortlistBilateralAccepted": 1,
+      "reevaluationsPerformed": 0,
+      "contextRebuilds": 0,
+      "transactionsExecuted": 1,
+      "executionRejections": 0,
+      "safeguardFailures": {
+        "insufficientValue": 6,
+        "eliteReplacement": 3,
+        "guaranteeBurden": 4
+      },
+      "timingsUs": {
+        "assessment": 93011,
+        "generation": 45082,
+        "shortlistDiagnosticEval": 4494734,
+        "coordinatorTotal": 5096278,
+        "coordinatorStages": {
+          "contextBuild": 97703,
+          "assessLeague": 118618,
+          "generateCandidates": 46492,
+          "initialEvaluation": 4047609,
+          "executionAndRevalidation": 785856
+        }
+      }
+    },
+    {
+      "career": "Career-Contender",
+      "seed": 61001,
+      "seasonYear": 2,
+      "completedRound": 40,
+      "eligibleAiFranchises": 29,
+      "strategies": {
+        "contending": 8,
+        "rebuilding": 10,
+        "middle": 11
+      },
+      "objectives": {
+        "improveContractEfficiency": 2
+      },
+      "diagnostics": {
+        "marketEligible": true,
+        "marketRejection": null,
+        "initiatorsConsidered": 29,
+        "partnerTeamsScanned": 812,
+        "partnersSelected": 87,
+        "packageVariantsAttempted": 164,
+        "packagesGenerated": 160,
+        "duplicatePackagesRemoved": 8,
+        "uniqueProspectivePackages": 152,
+        "shortlistSize": 12,
+        "budgetExhausted": false,
+        "initiatingOrder": [
+          "team-15",
+          "team-16",
+          "team-17",
+          "team-18",
+          "team-19",
+          "team-2",
+          "team-20",
+          "team-21",
+          "team-22",
+          "team-23",
+          "team-24",
+          "team-25",
+          "team-26",
+          "team-27",
+          "team-28",
+          "team-29",
+          "team-3",
+          "team-30",
+          "team-4",
+          "team-5",
+          "team-6",
+          "team-7",
+          "team-8",
+          "team-9",
+          "team-10",
+          "team-11",
+          "team-12",
+          "team-13",
+          "team-14"
+        ],
+        "duplicateDiscoveries": [
+          {
+            "canonicalId": "6c1c995c72c2ee796b048d60af37bbd2411d9d69d26324ae3928f1ad195163e8",
+            "retainedInitiator": "team-16",
+            "retainedCounterparty": "team-19",
+            "duplicateInitiator": "team-19",
+            "duplicateCounterparty": "team-16"
+          },
+          {
+            "canonicalId": "cc6f2e3298d46202dcd5fb44318aeca86e45e18ce220879ef55c82568ca024c1",
+            "retainedInitiator": "team-16",
+            "retainedCounterparty": "team-19",
+            "duplicateInitiator": "team-19",
+            "duplicateCounterparty": "team-16"
+          },
+          {
+            "canonicalId": "d913041aab31b586530fbb28e31fc2bcb342670347478f2fffad19a59172ff09",
+            "retainedInitiator": "team-17",
+            "retainedCounterparty": "team-19",
+            "duplicateInitiator": "team-19",
+            "duplicateCounterparty": "team-17"
+          },
+          {
+            "canonicalId": "486e9ade48b760019c8453d70df37c8573f157fff9892b1edb53bc59ab58542c",
+            "retainedInitiator": "team-16",
+            "retainedCounterparty": "team-2",
+            "duplicateInitiator": "team-2",
+            "duplicateCounterparty": "team-16"
+          },
+          {
+            "canonicalId": "1cd86bf112dfb2cd5e2808bc219fff2d069c32938a3f3036902779e627813e43",
+            "retainedInitiator": "team-17",
+            "retainedCounterparty": "team-2",
+            "duplicateInitiator": "team-2",
+            "duplicateCounterparty": "team-17"
+          },
+          {
+            "canonicalId": "3eab23570fc5ad2c4e8ec90f3673fffc6d0af0ba043195b728f81880d83b0538",
+            "retainedInitiator": "team-19",
+            "retainedCounterparty": "team-2",
+            "duplicateInitiator": "team-2",
+            "duplicateCounterparty": "team-19"
+          },
+          {
+            "canonicalId": "d960d24921b07d6b51df207c32def93673fa3c7f2f99248a374805c998a9afb7",
+            "retainedInitiator": "team-22",
+            "retainedCounterparty": "team-26",
+            "duplicateInitiator": "team-26",
+            "duplicateCounterparty": "team-22"
+          },
+          {
+            "canonicalId": "c522e9a3ee9c2c5a3430d171534d39121e45a7e605f6ad1117a46dbd6128cf6a",
+            "retainedInitiator": "team-22",
+            "retainedCounterparty": "team-26",
+            "duplicateInitiator": "team-26",
+            "duplicateCounterparty": "team-22"
+          }
+        ],
+        "assetScreenRejections": {
+          "draftRightsDeferred": 41,
+          "playerAlreadyTransferredThisSeason": 4,
+          "futurePickAlreadyTransferredThisSeason": 4
+        },
+        "packageScreenRejections": {
+          "belowMinimumRosterDepth": 4,
+          "noDefensibleTemplate": 2
+        },
+        "templateCounts": {
+          "playerForPlayer": 117,
+          "playerForMultipleFuturePicks": 21,
+          "playerAndFuturePickForPlayer": 22
+        },
+        "sourceCounts": {
+          "opportunityDriven": 156,
+          "needsDriven": 4
+        },
+        "shortlistByInitiator": {
+          "team-21": 1,
+          "team-30": 1,
+          "team-17": 1,
+          "team-15": 1,
+          "team-2": 1,
+          "team-24": 1,
+          "team-20": 1,
+          "team-23": 1,
+          "team-25": 1,
+          "team-27": 1,
+          "team-28": 1,
+          "team-29": 1
+        }
+      },
+      "shortlistStructuralRejections": 0,
+      "shortlistInitiatorAccepted": 6,
+      "shortlistCounterpartyAccepted": 2,
+      "shortlistBilateralAccepted": 0,
+      "reevaluationsPerformed": 0,
+      "contextRebuilds": 0,
+      "transactionsExecuted": 0,
+      "executionRejections": 0,
+      "safeguardFailures": {
+        "insufficientValue": 8,
+        "eliteReplacement": 4,
+        "guaranteeBurden": 4
+      },
+      "timingsUs": {
+        "assessment": 134961,
+        "generation": 39563,
+        "shortlistDiagnosticEval": 5345928,
+        "coordinatorTotal": 5260817,
+        "coordinatorStages": {
+          "contextBuild": 110420,
+          "assessLeague": 136694,
+          "generateCandidates": 57045,
+          "initialEvaluation": 4956658,
+          "executionAndRevalidation": 0
+        }
+      }
+    },
+    {
+      "career": "Career-Contender",
+      "seed": 61001,
+      "seasonYear": 2,
+      "completedRound": 50,
+      "eligibleAiFranchises": 29,
+      "strategies": {
+        "contending": 8,
+        "rebuilding": 10,
+        "middle": 11
+      },
+      "objectives": {
+        "improveContractEfficiency": 2
+      },
+      "diagnostics": {
+        "marketEligible": true,
+        "marketRejection": null,
+        "initiatorsConsidered": 29,
+        "partnerTeamsScanned": 812,
+        "partnersSelected": 87,
+        "packageVariantsAttempted": 164,
+        "packagesGenerated": 160,
+        "duplicatePackagesRemoved": 8,
+        "uniqueProspectivePackages": 152,
+        "shortlistSize": 12,
+        "budgetExhausted": false,
+        "initiatingOrder": [
+          "team-16",
+          "team-17",
+          "team-18",
+          "team-19",
+          "team-2",
+          "team-20",
+          "team-21",
+          "team-22",
+          "team-23",
+          "team-24",
+          "team-25",
+          "team-26",
+          "team-27",
+          "team-28",
+          "team-29",
+          "team-3",
+          "team-30",
+          "team-4",
+          "team-5",
+          "team-6",
+          "team-7",
+          "team-8",
+          "team-9",
+          "team-10",
+          "team-11",
+          "team-12",
+          "team-13",
+          "team-14",
+          "team-15"
+        ],
+        "duplicateDiscoveries": [
+          {
+            "canonicalId": "6c1c995c72c2ee796b048d60af37bbd2411d9d69d26324ae3928f1ad195163e8",
+            "retainedInitiator": "team-16",
+            "retainedCounterparty": "team-19",
+            "duplicateInitiator": "team-19",
+            "duplicateCounterparty": "team-16"
+          },
+          {
+            "canonicalId": "cc6f2e3298d46202dcd5fb44318aeca86e45e18ce220879ef55c82568ca024c1",
+            "retainedInitiator": "team-16",
+            "retainedCounterparty": "team-19",
+            "duplicateInitiator": "team-19",
+            "duplicateCounterparty": "team-16"
+          },
+          {
+            "canonicalId": "d913041aab31b586530fbb28e31fc2bcb342670347478f2fffad19a59172ff09",
+            "retainedInitiator": "team-17",
+            "retainedCounterparty": "team-19",
+            "duplicateInitiator": "team-19",
+            "duplicateCounterparty": "team-17"
+          },
+          {
+            "canonicalId": "486e9ade48b760019c8453d70df37c8573f157fff9892b1edb53bc59ab58542c",
+            "retainedInitiator": "team-16",
+            "retainedCounterparty": "team-2",
+            "duplicateInitiator": "team-2",
+            "duplicateCounterparty": "team-16"
+          },
+          {
+            "canonicalId": "1cd86bf112dfb2cd5e2808bc219fff2d069c32938a3f3036902779e627813e43",
+            "retainedInitiator": "team-17",
+            "retainedCounterparty": "team-2",
+            "duplicateInitiator": "team-2",
+            "duplicateCounterparty": "team-17"
+          },
+          {
+            "canonicalId": "3eab23570fc5ad2c4e8ec90f3673fffc6d0af0ba043195b728f81880d83b0538",
+            "retainedInitiator": "team-19",
+            "retainedCounterparty": "team-2",
+            "duplicateInitiator": "team-2",
+            "duplicateCounterparty": "team-19"
+          },
+          {
+            "canonicalId": "d960d24921b07d6b51df207c32def93673fa3c7f2f99248a374805c998a9afb7",
+            "retainedInitiator": "team-22",
+            "retainedCounterparty": "team-26",
+            "duplicateInitiator": "team-26",
+            "duplicateCounterparty": "team-22"
+          },
+          {
+            "canonicalId": "c522e9a3ee9c2c5a3430d171534d39121e45a7e605f6ad1117a46dbd6128cf6a",
+            "retainedInitiator": "team-22",
+            "retainedCounterparty": "team-26",
+            "duplicateInitiator": "team-26",
+            "duplicateCounterparty": "team-22"
+          }
+        ],
+        "assetScreenRejections": {
+          "draftRightsDeferred": 41,
+          "playerAlreadyTransferredThisSeason": 4,
+          "futurePickAlreadyTransferredThisSeason": 4
+        },
+        "packageScreenRejections": {
+          "belowMinimumRosterDepth": 4,
+          "noDefensibleTemplate": 2
+        },
+        "templateCounts": {
+          "playerForPlayer": 117,
+          "playerForMultipleFuturePicks": 21,
+          "playerAndFuturePickForPlayer": 22
+        },
+        "sourceCounts": {
+          "opportunityDriven": 156,
+          "needsDriven": 4
+        },
+        "shortlistByInitiator": {
+          "team-21": 1,
+          "team-30": 1,
+          "team-18": 1,
+          "team-2": 1,
+          "team-17": 1,
+          "team-22": 1,
+          "team-20": 1,
+          "team-23": 1,
+          "team-24": 1,
+          "team-25": 1,
+          "team-27": 1,
+          "team-28": 1
+        }
+      },
+      "shortlistStructuralRejections": 1,
+      "shortlistInitiatorAccepted": 5,
+      "shortlistCounterpartyAccepted": 2,
+      "shortlistBilateralAccepted": 0,
+      "reevaluationsPerformed": 0,
+      "contextRebuilds": 0,
+      "transactionsExecuted": 0,
+      "executionRejections": 0,
+      "safeguardFailures": {
+        "insufficientValue": 8,
+        "eliteReplacement": 3,
+        "guaranteeBurden": 4
+      },
+      "timingsUs": {
+        "assessment": 168348,
+        "generation": 39760,
+        "shortlistDiagnosticEval": 6415537,
+        "coordinatorTotal": 9043850,
+        "coordinatorStages": {
+          "contextBuild": 186009,
+          "assessLeague": 217155,
+          "generateCandidates": 55304,
+          "initialEvaluation": 8585382,
+          "executionAndRevalidation": 0
+        }
+      }
+    },
+    {
+      "career": "Career-Contender",
+      "seed": 61001,
+      "seasonYear": 2,
+      "completedRound": 55,
+      "eligibleAiFranchises": 29,
+      "strategies": {
+        "contending": 8,
+        "rebuilding": 10,
+        "middle": 11
+      },
+      "objectives": {
+        "improveContractEfficiency": 2
+      },
+      "diagnostics": {
+        "marketEligible": true,
+        "marketRejection": null,
+        "initiatorsConsidered": 29,
+        "partnerTeamsScanned": 812,
+        "partnersSelected": 87,
+        "packageVariantsAttempted": 168,
+        "packagesGenerated": 164,
+        "duplicatePackagesRemoved": 6,
+        "uniqueProspectivePackages": 158,
+        "shortlistSize": 12,
+        "budgetExhausted": false,
+        "initiatingOrder": [
+          "team-17",
+          "team-18",
+          "team-19",
+          "team-2",
+          "team-20",
+          "team-21",
+          "team-22",
+          "team-23",
+          "team-24",
+          "team-25",
+          "team-26",
+          "team-27",
+          "team-28",
+          "team-29",
+          "team-3",
+          "team-30",
+          "team-4",
+          "team-5",
+          "team-6",
+          "team-7",
+          "team-8",
+          "team-9",
+          "team-10",
+          "team-11",
+          "team-12",
+          "team-13",
+          "team-14",
+          "team-15",
+          "team-16"
+        ],
+        "duplicateDiscoveries": [
+          {
+            "canonicalId": "d913041aab31b586530fbb28e31fc2bcb342670347478f2fffad19a59172ff09",
+            "retainedInitiator": "team-17",
+            "retainedCounterparty": "team-19",
+            "duplicateInitiator": "team-19",
+            "duplicateCounterparty": "team-17"
+          },
+          {
+            "canonicalId": "1cd86bf112dfb2cd5e2808bc219fff2d069c32938a3f3036902779e627813e43",
+            "retainedInitiator": "team-17",
+            "retainedCounterparty": "team-2",
+            "duplicateInitiator": "team-2",
+            "duplicateCounterparty": "team-17"
+          },
+          {
+            "canonicalId": "0570d59aa4c4896c3a9d13662386a850616c57827262f8c742108111353964f7",
+            "retainedInitiator": "team-17",
+            "retainedCounterparty": "team-20",
+            "duplicateInitiator": "team-20",
+            "duplicateCounterparty": "team-17"
+          },
+          {
+            "canonicalId": "40b399de19eab7f3002ea42ac4ca72c0d8f8466c51a868bb617f6bd3031df5d0",
+            "retainedInitiator": "team-19",
+            "retainedCounterparty": "team-20",
+            "duplicateInitiator": "team-20",
+            "duplicateCounterparty": "team-19"
+          },
+          {
+            "canonicalId": "d960d24921b07d6b51df207c32def93673fa3c7f2f99248a374805c998a9afb7",
+            "retainedInitiator": "team-22",
+            "retainedCounterparty": "team-26",
+            "duplicateInitiator": "team-26",
+            "duplicateCounterparty": "team-22"
+          },
+          {
+            "canonicalId": "c522e9a3ee9c2c5a3430d171534d39121e45a7e605f6ad1117a46dbd6128cf6a",
+            "retainedInitiator": "team-22",
+            "retainedCounterparty": "team-26",
+            "duplicateInitiator": "team-26",
+            "duplicateCounterparty": "team-22"
+          }
+        ],
+        "assetScreenRejections": {
+          "draftRightsDeferred": 41,
+          "playerAlreadyTransferredThisSeason": 4,
+          "futurePickAlreadyTransferredThisSeason": 4
+        },
+        "packageScreenRejections": {
+          "noDefensibleTemplate": 1,
+          "belowMinimumRosterDepth": 4
+        },
+        "templateCounts": {
+          "playerForPlayer": 120,
+          "playerForMultipleFuturePicks": 24,
+          "playerAndFuturePickForPlayer": 19,
+          "playerForFutureFirstRoundPick": 1
+        },
+        "sourceCounts": {
+          "opportunityDriven": 161,
+          "needsDriven": 3
+        },
+        "shortlistByInitiator": {
+          "team-21": 1,
+          "team-30": 1,
+          "team-19": 1,
+          "team-17": 1,
+          "team-18": 1,
+          "team-23": 1,
+          "team-22": 1,
+          "team-26": 1,
+          "team-9": 1,
+          "team-10": 1,
+          "team-15": 1,
+          "team-20": 1
+        }
+      },
+      "shortlistStructuralRejections": 1,
+      "shortlistInitiatorAccepted": 5,
+      "shortlistCounterpartyAccepted": 3,
+      "shortlistBilateralAccepted": 0,
+      "reevaluationsPerformed": 0,
+      "contextRebuilds": 0,
+      "transactionsExecuted": 0,
+      "executionRejections": 0,
+      "safeguardFailures": {
+        "insufficientValue": 4,
+        "eliteReplacement": 8,
+        "guaranteeBurden": 2
+      },
+      "timingsUs": {
+        "assessment": 373287,
+        "generation": 42509,
+        "shortlistDiagnosticEval": 7641448,
+        "coordinatorTotal": 7506041,
+        "coordinatorStages": {
+          "contextBuild": 264100,
+          "assessLeague": 225679,
+          "generateCandidates": 38828,
+          "initialEvaluation": 6977434,
+          "executionAndRevalidation": 0
+        }
+      }
+    },
+    {
+      "career": "Career-Contender",
+      "seed": 61001,
+      "seasonYear": 3,
+      "completedRound": 10,
+      "eligibleAiFranchises": 29,
+      "strategies": {
+        "middle": 12,
+        "rebuilding": 9,
+        "contending": 8
+      },
+      "objectives": {
+        "improveStartingLineup": 2,
+        "improveContractEfficiency": 1,
+        "acquireYoungProduction": 2
+      },
+      "diagnostics": {
+        "marketEligible": true,
+        "marketRejection": null,
+        "initiatorsConsidered": 29,
+        "partnerTeamsScanned": 812,
+        "partnersSelected": 86,
+        "packageVariantsAttempted": 151,
+        "packagesGenerated": 137,
+        "duplicatePackagesRemoved": 4,
+        "uniqueProspectivePackages": 133,
+        "shortlistSize": 12,
+        "budgetExhausted": false,
+        "initiatingOrder": [
+          "team-13",
+          "team-14",
+          "team-15",
+          "team-16",
+          "team-17",
+          "team-18",
+          "team-19",
+          "team-2",
+          "team-20",
+          "team-21",
+          "team-22",
+          "team-23",
+          "team-24",
+          "team-25",
+          "team-26",
+          "team-27",
+          "team-28",
+          "team-29",
+          "team-3",
+          "team-30",
+          "team-4",
+          "team-5",
+          "team-6",
+          "team-7",
+          "team-8",
+          "team-9",
+          "team-10",
+          "team-11",
+          "team-12"
+        ],
+        "duplicateDiscoveries": [
+          {
+            "canonicalId": "31c07c4237b22601aa1b754008578fcb7a488b5a4b6ff2c9c7027c6e5bf3bb90",
+            "retainedInitiator": "team-13",
+            "retainedCounterparty": "team-14",
+            "duplicateInitiator": "team-14",
+            "duplicateCounterparty": "team-13"
+          },
+          {
+            "canonicalId": "3f0495d6138cebe361e283be53bfe6c736df9c86af625fc4b394269d2c6b621e",
+            "retainedInitiator": "team-14",
+            "retainedCounterparty": "team-16",
+            "duplicateInitiator": "team-16",
+            "duplicateCounterparty": "team-14"
+          },
+          {
+            "canonicalId": "090188d96e99d5345e26d66ac780d1c01909abef70ea297cbf52e9f56cc97cc3",
+            "retainedInitiator": "team-15",
+            "retainedCounterparty": "team-16",
+            "duplicateInitiator": "team-16",
+            "duplicateCounterparty": "team-15"
+          },
+          {
+            "canonicalId": "74d44cd02f4a14bed69feb9cc17b1fca51366616d0635da1255ddd447f7b634f",
+            "retainedInitiator": "team-21",
+            "retainedCounterparty": "team-22",
+            "duplicateInitiator": "team-22",
+            "duplicateCounterparty": "team-21"
+          }
+        ],
+        "assetScreenRejections": {
+          "draftRightsDeferred": 45,
+          "playerIneligible": 1
+        },
+        "packageScreenRejections": {
+          "noDefensibleTemplate": 6,
+          "belowMinimumRosterDepth": 14
+        },
+        "templateCounts": {
+          "playerAndFuturePickForPlayer": 21,
+          "playerForPlayer": 116
+        },
+        "sourceCounts": {
+          "opportunityDriven": 117,
+          "needsDriven": 20
+        },
+        "shortlistByInitiator": {
+          "team-18": 1,
+          "team-28": 1,
+          "team-6": 1,
+          "team-9": 1,
+          "team-29": 1,
+          "team-30": 1,
+          "team-13": 1,
+          "team-12": 1,
+          "team-8": 1,
+          "team-3": 1,
+          "team-4": 1,
+          "team-5": 1
+        }
+      },
+      "shortlistStructuralRejections": 0,
+      "shortlistInitiatorAccepted": 7,
+      "shortlistCounterpartyAccepted": 3,
+      "shortlistBilateralAccepted": 3,
+      "reevaluationsPerformed": 2,
+      "contextRebuilds": 1,
+      "transactionsExecuted": 1,
+      "executionRejections": 2,
+      "safeguardFailures": {
+        "eliteReplacement": 5,
+        "insufficientValue": 9
+      },
+      "timingsUs": {
+        "assessment": 61498,
+        "generation": 58073,
+        "shortlistDiagnosticEval": 2354556,
+        "coordinatorTotal": 2771136,
+        "coordinatorStages": {
+          "contextBuild": 29588,
+          "assessLeague": 44148,
+          "generateCandidates": 42671,
+          "initialEvaluation": 2149720,
+          "executionAndRevalidation": 505009
+        }
+      }
+    },
+    {
+      "career": "Career-Contender",
+      "seed": 61001,
+      "seasonYear": 3,
+      "completedRound": 20,
+      "eligibleAiFranchises": 29,
+      "strategies": {
+        "middle": 12,
+        "rebuilding": 9,
+        "contending": 8
+      },
+      "objectives": {
+        "improveStartingLineup": 1,
+        "improveContractEfficiency": 1,
+        "acquireYoungProduction": 1
+      },
+      "diagnostics": {
+        "marketEligible": true,
+        "marketRejection": null,
+        "initiatorsConsidered": 29,
+        "partnerTeamsScanned": 812,
+        "partnersSelected": 80,
+        "packageVariantsAttempted": 148,
+        "packagesGenerated": 130,
+        "duplicatePackagesRemoved": 5,
+        "uniqueProspectivePackages": 125,
+        "shortlistSize": 12,
+        "budgetExhausted": false,
+        "initiatingOrder": [
+          "team-14",
+          "team-15",
+          "team-16",
+          "team-17",
+          "team-18",
+          "team-19",
+          "team-2",
+          "team-20",
+          "team-21",
+          "team-22",
+          "team-23",
+          "team-24",
+          "team-25",
+          "team-26",
+          "team-27",
+          "team-28",
+          "team-29",
+          "team-3",
+          "team-30",
+          "team-4",
+          "team-5",
+          "team-6",
+          "team-7",
+          "team-8",
+          "team-9",
+          "team-10",
+          "team-11",
+          "team-12",
+          "team-13"
+        ],
+        "duplicateDiscoveries": [
+          {
+            "canonicalId": "965abece52999fabd076faa2f0fd786679a51c2939c4d55df9c1e6f6f2904b63",
+            "retainedInitiator": "team-14",
+            "retainedCounterparty": "team-16",
+            "duplicateInitiator": "team-16",
+            "duplicateCounterparty": "team-14"
+          },
+          {
+            "canonicalId": "36f115cd74a6a45e480870d3ee456b61390698c61c2fc2f88ca0076a364bb364",
+            "retainedInitiator": "team-15",
+            "retainedCounterparty": "team-16",
+            "duplicateInitiator": "team-16",
+            "duplicateCounterparty": "team-15"
+          },
+          {
+            "canonicalId": "a9739d6579584c4909ebcfe5e09a2efb8cab9fc1b4f650bc1dd97f38e70b8c05",
+            "retainedInitiator": "team-14",
+            "retainedCounterparty": "team-17",
+            "duplicateInitiator": "team-17",
+            "duplicateCounterparty": "team-14"
+          },
+          {
+            "canonicalId": "bf4431be95994eedc77cc75a8489cb6b705b86073eebc1f5af218349d5a8ae1d",
+            "retainedInitiator": "team-21",
+            "retainedCounterparty": "team-22",
+            "duplicateInitiator": "team-22",
+            "duplicateCounterparty": "team-21"
+          },
+          {
+            "canonicalId": "d8e5dbe2a2e977db18f49a03abb016bf27d4f1c7d18ec58fedfc893023a91c97",
+            "retainedInitiator": "team-23",
+            "retainedCounterparty": "team-30",
+            "duplicateInitiator": "team-30",
+            "duplicateCounterparty": "team-23"
+          }
+        ],
+        "assetScreenRejections": {
+          "draftRightsDeferred": 45,
+          "playerAlreadyTransferredThisSeason": 2,
+          "playerIneligible": 1
+        },
+        "packageScreenRejections": {
+          "belowMinimumRosterDepth": 18,
+          "noDefensibleTemplate": 2
+        },
+        "templateCounts": {
+          "playerForPlayer": 118,
+          "playerAndFuturePickForPlayer": 12
+        },
+        "sourceCounts": {
+          "opportunityDriven": 115,
+          "needsDriven": 15
+        },
+        "shortlistByInitiator": {
+          "team-18": 1,
+          "team-9": 1,
+          "team-29": 1,
+          "team-25": 1,
+          "team-14": 1,
+          "team-21": 1,
+          "team-27": 1,
+          "team-28": 1,
+          "team-3": 1,
+          "team-5": 1,
+          "team-7": 1,
+          "team-8": 1
+        }
+      },
+      "shortlistStructuralRejections": 0,
+      "shortlistInitiatorAccepted": 4,
+      "shortlistCounterpartyAccepted": 3,
+      "shortlistBilateralAccepted": 0,
+      "reevaluationsPerformed": 0,
+      "contextRebuilds": 0,
+      "transactionsExecuted": 0,
+      "executionRejections": 0,
+      "safeguardFailures": {
+        "eliteReplacement": 4,
+        "insufficientValue": 13
+      },
+      "timingsUs": {
+        "assessment": 78287,
+        "generation": 46086,
+        "shortlistDiagnosticEval": 4193264,
+        "coordinatorTotal": 3524820,
+        "coordinatorStages": {
+          "contextBuild": 65818,
+          "assessLeague": 81317,
+          "generateCandidates": 37272,
+          "initialEvaluation": 3340412,
+          "executionAndRevalidation": 1
+        }
+      }
+    },
+    {
+      "career": "Career-Contender",
+      "seed": 61001,
+      "seasonYear": 3,
+      "completedRound": 30,
+      "eligibleAiFranchises": 29,
+      "strategies": {
+        "rebuilding": 9,
+        "middle": 12,
+        "contending": 8
+      },
+      "objectives": {
+        "improveStartingLineup": 1,
+        "improveContractEfficiency": 1,
+        "acquireYoungProduction": 1
+      },
+      "diagnostics": {
+        "marketEligible": true,
+        "marketRejection": null,
+        "initiatorsConsidered": 29,
+        "partnerTeamsScanned": 812,
+        "partnersSelected": 80,
+        "packageVariantsAttempted": 144,
+        "packagesGenerated": 124,
+        "duplicatePackagesRemoved": 5,
+        "uniqueProspectivePackages": 119,
+        "shortlistSize": 12,
+        "budgetExhausted": false,
+        "initiatingOrder": [
+          "team-15",
+          "team-16",
+          "team-17",
+          "team-18",
+          "team-19",
+          "team-2",
+          "team-20",
+          "team-21",
+          "team-22",
+          "team-23",
+          "team-24",
+          "team-25",
+          "team-26",
+          "team-27",
+          "team-28",
+          "team-29",
+          "team-3",
+          "team-30",
+          "team-4",
+          "team-5",
+          "team-6",
+          "team-7",
+          "team-8",
+          "team-9",
+          "team-10",
+          "team-11",
+          "team-12",
+          "team-13",
+          "team-14"
+        ],
+        "duplicateDiscoveries": [
+          {
+            "canonicalId": "36f115cd74a6a45e480870d3ee456b61390698c61c2fc2f88ca0076a364bb364",
+            "retainedInitiator": "team-15",
+            "retainedCounterparty": "team-16",
+            "duplicateInitiator": "team-16",
+            "duplicateCounterparty": "team-15"
+          },
+          {
+            "canonicalId": "b4953520362178f80c2f705021f24b9d66ccaa375f4313f964842f62e47d9e78",
+            "retainedInitiator": "team-16",
+            "retainedCounterparty": "team-18",
+            "duplicateInitiator": "team-18",
+            "duplicateCounterparty": "team-16"
+          },
+          {
+            "canonicalId": "f5fec7de4438eb0f2d0bf587c4a6df9aecc1c6b65ecfc3cbd7e42289654d2f03",
+            "retainedInitiator": "team-17",
+            "retainedCounterparty": "team-18",
+            "duplicateInitiator": "team-18",
+            "duplicateCounterparty": "team-17"
+          },
+          {
+            "canonicalId": "bf4431be95994eedc77cc75a8489cb6b705b86073eebc1f5af218349d5a8ae1d",
+            "retainedInitiator": "team-21",
+            "retainedCounterparty": "team-22",
+            "duplicateInitiator": "team-22",
+            "duplicateCounterparty": "team-21"
+          },
+          {
+            "canonicalId": "d8e5dbe2a2e977db18f49a03abb016bf27d4f1c7d18ec58fedfc893023a91c97",
+            "retainedInitiator": "team-23",
+            "retainedCounterparty": "team-30",
+            "duplicateInitiator": "team-30",
+            "duplicateCounterparty": "team-23"
+          }
+        ],
+        "assetScreenRejections": {
+          "draftRightsDeferred": 45,
+          "playerAlreadyTransferredThisSeason": 2,
+          "playerIneligible": 1
+        },
+        "packageScreenRejections": {
+          "noDefensibleTemplate": 4,
+          "belowMinimumRosterDepth": 20
+        },
+        "templateCounts": {
+          "playerForPlayer": 115,
+          "playerAndFuturePickForPlayer": 9
+        },
+        "sourceCounts": {
+          "opportunityDriven": 110,
+          "needsDriven": 14
+        },
+        "shortlistByInitiator": {
+          "team-18": 1,
+          "team-9": 1,
+          "team-29": 1,
+          "team-16": 1,
+          "team-2": 1,
+          "team-24": 1,
+          "team-17": 1,
+          "team-25": 1,
+          "team-4": 1,
+          "team-5": 1,
+          "team-7": 1,
+          "team-8": 1
+        }
+      },
+      "shortlistStructuralRejections": 0,
+      "shortlistInitiatorAccepted": 4,
+      "shortlistCounterpartyAccepted": 6,
+      "shortlistBilateralAccepted": 3,
+      "reevaluationsPerformed": 1,
+      "contextRebuilds": 1,
+      "transactionsExecuted": 1,
+      "executionRejections": 1,
+      "safeguardFailures": {
+        "insufficientValue": 10,
+        "eliteReplacement": 4
+      },
+      "timingsUs": {
+        "assessment": 112021,
+        "generation": 33306,
+        "shortlistDiagnosticEval": 4932192,
+        "coordinatorTotal": 5912785,
+        "coordinatorStages": {
+          "contextBuild": 88077,
+          "assessLeague": 103999,
+          "generateCandidates": 49582,
+          "initialEvaluation": 4453737,
+          "executionAndRevalidation": 1217390
+        }
+      }
+    },
+    {
+      "career": "Career-Contender",
+      "seed": 61001,
+      "seasonYear": 3,
+      "completedRound": 40,
+      "eligibleAiFranchises": 29,
+      "strategies": {
+        "rebuilding": 9,
+        "middle": 12,
+        "contending": 8
+      },
+      "objectives": {
+        "improveStartingLineup": 1,
+        "improveContractEfficiency": 1,
+        "acquireYoungProduction": 1
+      },
+      "diagnostics": {
+        "marketEligible": true,
+        "marketRejection": null,
+        "initiatorsConsidered": 29,
+        "partnerTeamsScanned": 812,
+        "partnersSelected": 80,
+        "packageVariantsAttempted": 140,
+        "packagesGenerated": 134,
+        "duplicatePackagesRemoved": 7,
+        "uniqueProspectivePackages": 127,
+        "shortlistSize": 12,
+        "budgetExhausted": false,
+        "initiatingOrder": [
+          "team-16",
+          "team-17",
+          "team-18",
+          "team-19",
+          "team-2",
+          "team-20",
+          "team-21",
+          "team-22",
+          "team-23",
+          "team-24",
+          "team-25",
+          "team-26",
+          "team-27",
+          "team-28",
+          "team-29",
+          "team-3",
+          "team-30",
+          "team-4",
+          "team-5",
+          "team-6",
+          "team-7",
+          "team-8",
+          "team-9",
+          "team-10",
+          "team-11",
+          "team-12",
+          "team-13",
+          "team-14",
+          "team-15"
+        ],
+        "duplicateDiscoveries": [
+          {
+            "canonicalId": "a343d7a73973c425dbe3acb9fc2c52a348411f195136a3f45eb157c9a79e0af2",
+            "retainedInitiator": "team-16",
+            "retainedCounterparty": "team-17",
+            "duplicateInitiator": "team-17",
+            "duplicateCounterparty": "team-16"
+          },
+          {
+            "canonicalId": "45c2833342faeb1473cd7cec3a924426b3dbb2c385f64a0bb553f78700437349",
+            "retainedInitiator": "team-16",
+            "retainedCounterparty": "team-19",
+            "duplicateInitiator": "team-19",
+            "duplicateCounterparty": "team-16"
+          },
+          {
+            "canonicalId": "fa926130a01405543ed0f2d15d25094c9293f6e9273af3b7d1ceb4f0a76f911e",
+            "retainedInitiator": "team-16",
+            "retainedCounterparty": "team-19",
+            "duplicateInitiator": "team-19",
+            "duplicateCounterparty": "team-16"
+          },
+          {
+            "canonicalId": "3d5bd22b2dad26ad3d96836d8b234714a06e9495cb24ceae35a6fdf61f31e1de",
+            "retainedInitiator": "team-17",
+            "retainedCounterparty": "team-19",
+            "duplicateInitiator": "team-19",
+            "duplicateCounterparty": "team-17"
+          },
+          {
+            "canonicalId": "6d137487311fb0be990a3abbebcb8896f15caa6493e0518305bd4b0cd5a02023",
+            "retainedInitiator": "team-17",
+            "retainedCounterparty": "team-19",
+            "duplicateInitiator": "team-19",
+            "duplicateCounterparty": "team-17"
+          },
+          {
+            "canonicalId": "756c6c66e31bb03c99446fdcd528a9067154f34919264c498bf56952b84d16e6",
+            "retainedInitiator": "team-21",
+            "retainedCounterparty": "team-22",
+            "duplicateInitiator": "team-22",
+            "duplicateCounterparty": "team-21"
+          },
+          {
+            "canonicalId": "3ab124989e2eaa9d13c0a6eb50bf8f177b908c0b34d4c0b00e8fe995d4f1c285",
+            "retainedInitiator": "team-23",
+            "retainedCounterparty": "team-30",
+            "duplicateInitiator": "team-30",
+            "duplicateCounterparty": "team-23"
+          }
+        ],
+        "assetScreenRejections": {
+          "draftRightsDeferred": 45,
+          "playerAlreadyTransferredThisSeason": 4,
+          "futurePickAlreadyTransferredThisSeason": 2,
+          "playerIneligible": 1
+        },
+        "packageScreenRejections": {
+          "belowMinimumRosterDepth": 6,
+          "noDefensibleTemplate": 6
+        },
+        "templateCounts": {
+          "playerForPlayer": 127,
+          "playerAndFuturePickForPlayer": 7
+        },
+        "sourceCounts": {
+          "opportunityDriven": 118,
+          "needsDriven": 16
+        },
+        "shortlistByInitiator": {
+          "team-18": 1,
+          "team-9": 1,
+          "team-29": 1,
+          "team-2": 1,
+          "team-24": 1,
+          "team-16": 1,
+          "team-21": 1,
+          "team-25": 1,
+          "team-4": 1,
+          "team-5": 1,
+          "team-7": 1,
+          "team-8": 1
+        }
+      },
+      "shortlistStructuralRejections": 0,
+      "shortlistInitiatorAccepted": 4,
+      "shortlistCounterpartyAccepted": 1,
+      "shortlistBilateralAccepted": 0,
+      "reevaluationsPerformed": 0,
+      "contextRebuilds": 0,
+      "transactionsExecuted": 0,
+      "executionRejections": 0,
+      "safeguardFailures": {
+        "insufficientValue": 13,
+        "guaranteeBurden": 1,
+        "eliteReplacement": 5
+      },
+      "timingsUs": {
+        "assessment": 127301,
+        "generation": 34310,
+        "shortlistDiagnosticEval": 7428441,
+        "coordinatorTotal": 5749243,
+        "coordinatorStages": {
+          "contextBuild": 110143,
+          "assessLeague": 123138,
+          "generateCandidates": 35924,
+          "initialEvaluation": 5480038,
+          "executionAndRevalidation": 0
+        }
+      }
+    },
+    {
+      "career": "Career-Contender",
+      "seed": 61001,
+      "seasonYear": 3,
+      "completedRound": 50,
+      "eligibleAiFranchises": 29,
+      "strategies": {
+        "middle": 12,
+        "rebuilding": 9,
+        "contending": 8
+      },
+      "objectives": {
+        "improveStartingLineup": 1,
+        "improveContractEfficiency": 1,
+        "acquireYoungProduction": 1
+      },
+      "diagnostics": {
+        "marketEligible": true,
+        "marketRejection": null,
+        "initiatorsConsidered": 29,
+        "partnerTeamsScanned": 812,
+        "partnersSelected": 80,
+        "packageVariantsAttempted": 142,
+        "packagesGenerated": 131,
+        "duplicatePackagesRemoved": 7,
+        "uniqueProspectivePackages": 124,
+        "shortlistSize": 12,
+        "budgetExhausted": false,
+        "initiatingOrder": [
+          "team-17",
+          "team-18",
+          "team-19",
+          "team-2",
+          "team-20",
+          "team-21",
+          "team-22",
+          "team-23",
+          "team-24",
+          "team-25",
+          "team-26",
+          "team-27",
+          "team-28",
+          "team-29",
+          "team-3",
+          "team-30",
+          "team-4",
+          "team-5",
+          "team-6",
+          "team-7",
+          "team-8",
+          "team-9",
+          "team-10",
+          "team-11",
+          "team-12",
+          "team-13",
+          "team-14",
+          "team-15",
+          "team-16"
+        ],
+        "duplicateDiscoveries": [
+          {
+            "canonicalId": "3d5bd22b2dad26ad3d96836d8b234714a06e9495cb24ceae35a6fdf61f31e1de",
+            "retainedInitiator": "team-17",
+            "retainedCounterparty": "team-19",
+            "duplicateInitiator": "team-19",
+            "duplicateCounterparty": "team-17"
+          },
+          {
+            "canonicalId": "6d137487311fb0be990a3abbebcb8896f15caa6493e0518305bd4b0cd5a02023",
+            "retainedInitiator": "team-17",
+            "retainedCounterparty": "team-19",
+            "duplicateInitiator": "team-19",
+            "duplicateCounterparty": "team-17"
+          },
+          {
+            "canonicalId": "756c6c66e31bb03c99446fdcd528a9067154f34919264c498bf56952b84d16e6",
+            "retainedInitiator": "team-21",
+            "retainedCounterparty": "team-22",
+            "duplicateInitiator": "team-22",
+            "duplicateCounterparty": "team-21"
+          },
+          {
+            "canonicalId": "bb0be2e62935052d6de5cd59dd13bb39d5001500d3d84ee650def49de44e1278",
+            "retainedInitiator": "team-19",
+            "retainedCounterparty": "team-25",
+            "duplicateInitiator": "team-25",
+            "duplicateCounterparty": "team-19"
+          },
+          {
+            "canonicalId": "d7b2c5458672f90bfe753a53059f4f761a77b44ed7e5b7dcc47890e34844df17",
+            "retainedInitiator": "team-18",
+            "retainedCounterparty": "team-29",
+            "duplicateInitiator": "team-29",
+            "duplicateCounterparty": "team-18"
+          },
+          {
+            "canonicalId": "1c86fc57d140436b75dbd7cf767e10cfe07652b49d169f12f6e763c8b49f7c80",
+            "retainedInitiator": "team-18",
+            "retainedCounterparty": "team-29",
+            "duplicateInitiator": "team-29",
+            "duplicateCounterparty": "team-18"
+          },
+          {
+            "canonicalId": "3ab124989e2eaa9d13c0a6eb50bf8f177b908c0b34d4c0b00e8fe995d4f1c285",
+            "retainedInitiator": "team-23",
+            "retainedCounterparty": "team-30",
+            "duplicateInitiator": "team-30",
+            "duplicateCounterparty": "team-23"
+          }
+        ],
+        "assetScreenRejections": {
+          "draftRightsDeferred": 45,
+          "playerAlreadyTransferredThisSeason": 4,
+          "futurePickAlreadyTransferredThisSeason": 2,
+          "playerIneligible": 1
+        },
+        "packageScreenRejections": {
+          "belowMinimumRosterDepth": 11,
+          "noDefensibleTemplate": 5
+        },
+        "templateCounts": {
+          "playerForPlayer": 122,
+          "playerAndFuturePickForPlayer": 9
+        },
+        "sourceCounts": {
+          "opportunityDriven": 115,
+          "needsDriven": 16
+        },
+        "shortlistByInitiator": {
+          "team-18": 1,
+          "team-9": 1,
+          "team-29": 1,
+          "team-24": 1,
+          "team-17": 1,
+          "team-2": 1,
+          "team-27": 1,
+          "team-3": 1,
+          "team-5": 1,
+          "team-7": 1,
+          "team-8": 1,
+          "team-10": 1
+        }
+      },
+      "shortlistStructuralRejections": 0,
+      "shortlistInitiatorAccepted": 4,
+      "shortlistCounterpartyAccepted": 1,
+      "shortlistBilateralAccepted": 0,
+      "reevaluationsPerformed": 0,
+      "contextRebuilds": 0,
+      "transactionsExecuted": 0,
+      "executionRejections": 0,
+      "safeguardFailures": {
+        "insufficientValue": 14,
+        "eliteReplacement": 3,
+        "guaranteeBurden": 2
+      },
+      "timingsUs": {
+        "assessment": 179493,
+        "generation": 41487,
+        "shortlistDiagnosticEval": 7565040,
+        "coordinatorTotal": 7404745,
+        "coordinatorStages": {
+          "contextBuild": 197637,
+          "assessLeague": 185636,
+          "generateCandidates": 61716,
+          "initialEvaluation": 6959755,
+          "executionAndRevalidation": 1
+        }
+      }
+    },
+    {
+      "career": "Career-Contender",
+      "seed": 61001,
+      "seasonYear": 3,
+      "completedRound": 55,
+      "eligibleAiFranchises": 29,
+      "strategies": {
+        "middle": 12,
+        "rebuilding": 9,
+        "contending": 8
+      },
+      "objectives": {
+        "improveStartingLineup": 1,
+        "improveContractEfficiency": 1,
+        "acquireYoungProduction": 1
+      },
+      "diagnostics": {
+        "marketEligible": true,
+        "marketRejection": null,
+        "initiatorsConsidered": 29,
+        "partnerTeamsScanned": 812,
+        "partnersSelected": 80,
+        "packageVariantsAttempted": 142,
+        "packagesGenerated": 132,
+        "duplicatePackagesRemoved": 8,
+        "uniqueProspectivePackages": 124,
+        "shortlistSize": 12,
+        "budgetExhausted": false,
+        "initiatingOrder": [
+          "team-18",
+          "team-19",
+          "team-2",
+          "team-20",
+          "team-21",
+          "team-22",
+          "team-23",
+          "team-24",
+          "team-25",
+          "team-26",
+          "team-27",
+          "team-28",
+          "team-29",
+          "team-3",
+          "team-30",
+          "team-4",
+          "team-5",
+          "team-6",
+          "team-7",
+          "team-8",
+          "team-9",
+          "team-10",
+          "team-11",
+          "team-12",
+          "team-13",
+          "team-14",
+          "team-15",
+          "team-16",
+          "team-17"
+        ],
+        "duplicateDiscoveries": [
+          {
+            "canonicalId": "756c6c66e31bb03c99446fdcd528a9067154f34919264c498bf56952b84d16e6",
+            "retainedInitiator": "team-21",
+            "retainedCounterparty": "team-22",
+            "duplicateInitiator": "team-22",
+            "duplicateCounterparty": "team-21"
+          },
+          {
+            "canonicalId": "bb0be2e62935052d6de5cd59dd13bb39d5001500d3d84ee650def49de44e1278",
+            "retainedInitiator": "team-19",
+            "retainedCounterparty": "team-25",
+            "duplicateInitiator": "team-25",
+            "duplicateCounterparty": "team-19"
+          },
+          {
+            "canonicalId": "dc95b09c54a56226293dbbc56bcf0b4062619cfb45e12a11010999bd0ae7db7a",
+            "retainedInitiator": "team-19",
+            "retainedCounterparty": "team-27",
+            "duplicateInitiator": "team-27",
+            "duplicateCounterparty": "team-19"
+          },
+          {
+            "canonicalId": "d1b5101300584d6ced07f9d85abdee49d3ced7c8224a2283796fcbe7bc4c4e3a",
+            "retainedInitiator": "team-19",
+            "retainedCounterparty": "team-27",
+            "duplicateInitiator": "team-27",
+            "duplicateCounterparty": "team-19"
+          },
+          {
+            "canonicalId": "d7b2c5458672f90bfe753a53059f4f761a77b44ed7e5b7dcc47890e34844df17",
+            "retainedInitiator": "team-18",
+            "retainedCounterparty": "team-29",
+            "duplicateInitiator": "team-29",
+            "duplicateCounterparty": "team-18"
+          },
+          {
+            "canonicalId": "1c86fc57d140436b75dbd7cf767e10cfe07652b49d169f12f6e763c8b49f7c80",
+            "retainedInitiator": "team-18",
+            "retainedCounterparty": "team-29",
+            "duplicateInitiator": "team-29",
+            "duplicateCounterparty": "team-18"
+          },
+          {
+            "canonicalId": "3ab124989e2eaa9d13c0a6eb50bf8f177b908c0b34d4c0b00e8fe995d4f1c285",
+            "retainedInitiator": "team-23",
+            "retainedCounterparty": "team-30",
+            "duplicateInitiator": "team-30",
+            "duplicateCounterparty": "team-23"
+          },
+          {
+            "canonicalId": "ddc93a1c014960f88c7671c3ad503afba0e54c4e4be3d6a7c9fbecf870f3f446",
+            "retainedInitiator": "team-25",
+            "retainedCounterparty": "team-4",
+            "duplicateInitiator": "team-4",
+            "duplicateCounterparty": "team-25"
+          }
+        ],
+        "assetScreenRejections": {
+          "draftRightsDeferred": 45,
+          "playerAlreadyTransferredThisSeason": 4,
+          "futurePickAlreadyTransferredThisSeason": 2,
+          "playerIneligible": 1
+        },
+        "packageScreenRejections": {
+          "noDefensibleTemplate": 5,
+          "belowMinimumRosterDepth": 10
+        },
+        "templateCounts": {
+          "playerForPlayer": 119,
+          "playerAndFuturePickForPlayer": 13
+        },
+        "sourceCounts": {
+          "needsDriven": 16,
+          "opportunityDriven": 116
+        },
+        "shortlistByInitiator": {
+          "team-18": 1,
+          "team-9": 1,
+          "team-29": 1,
+          "team-19": 1,
+          "team-2": 1,
+          "team-24": 1,
+          "team-28": 1,
+          "team-3": 1,
+          "team-5": 1,
+          "team-7": 1,
+          "team-8": 1,
+          "team-10": 1
+        }
+      },
+      "shortlistStructuralRejections": 0,
+      "shortlistInitiatorAccepted": 6,
+      "shortlistCounterpartyAccepted": 1,
+      "shortlistBilateralAccepted": 0,
+      "reevaluationsPerformed": 0,
+      "contextRebuilds": 0,
+      "transactionsExecuted": 0,
+      "executionRejections": 0,
+      "safeguardFailures": {
+        "insufficientValue": 11,
+        "eliteReplacement": 4,
+        "guaranteeBurden": 2
+      },
+      "timingsUs": {
+        "assessment": 179494,
+        "generation": 51807,
+        "shortlistDiagnosticEval": 8927904,
+        "coordinatorTotal": 7510858,
+        "coordinatorStages": {
+          "contextBuild": 160177,
+          "assessLeague": 208004,
+          "generateCandidates": 36306,
+          "initialEvaluation": 7106371,
+          "executionAndRevalidation": 0
+        }
+      }
+    }
+  ],
+  "executedTrades": [
+    {
+      "career": "Career-Contender",
+      "seed": 61001,
+      "seasonYear": 1,
+      "completedRound": 10,
+      "receiptId": "trade-1-1",
+      "preTradeCareerFingerprint": "91ce546ce54f3b3350f1124741f1096b3d9fc4a62928e606a513dedf393811af",
+      "proposalDigest": "96a71113ebc54e351ed119dce0202256e9ed71c26cd31201744508913fabf1e1",
+      "firstTeam": "team-5",
+      "secondTeam": "team-12",
+      "initiatingTeam": "team-5",
+      "firstStrategy": "middle",
+      "secondStrategy": "rebuilding",
+      "initiatorScore": 8,
+      "initiatorThreshold": 6,
+      "counterpartyScore": 10,
+      "counterpartyThreshold": 5,
+      "assets": [
+        {
+          "kind": "player",
+          "from": "team-5",
+          "to": "team-12",
+          "playerId": "player-5-3",
+          "draftYear": null,
+          "round": null,
+          "overallPick": null,
+          "originalOwner": null
+        },
+        {
+          "kind": "player",
+          "from": "team-12",
+          "to": "team-5",
+          "playerId": "prospect-y1-7",
+          "draftYear": null,
+          "round": null,
+          "overallPick": null,
+          "originalOwner": null
+        },
+        {
+          "kind": "futurePick",
+          "from": "team-5",
+          "to": "team-12",
+          "playerId": null,
+          "draftYear": 2,
+          "round": 2,
+          "overallPick": null,
+          "originalOwner": "team-5"
+        }
+      ]
+    },
+    {
+      "career": "Career-Contender",
+      "seed": 61001,
+      "seasonYear": 1,
+      "completedRound": 20,
+      "receiptId": "trade-1-2",
+      "preTradeCareerFingerprint": "e3d789e3b30c263ff18f2f41f0fa72ea8a3f2cb2b5a08549cecf9b034fe1fb6d",
+      "proposalDigest": "d6a87a5f8ae1be51ce4ab718b31bfdff898cbd5d7ee6ddd0ec6275a358c056c8",
+      "firstTeam": "team-7",
+      "secondTeam": "team-16",
+      "initiatingTeam": "team-7",
+      "firstStrategy": "middle",
+      "secondStrategy": "rebuilding",
+      "initiatorScore": 14,
+      "initiatorThreshold": 6,
+      "counterpartyScore": 24,
+      "counterpartyThreshold": 5,
+      "assets": [
+        {
+          "kind": "player",
+          "from": "team-16",
+          "to": "team-7",
+          "playerId": "player-16-1",
+          "draftYear": null,
+          "round": null,
+          "overallPick": null,
+          "originalOwner": null
+        },
+        {
+          "kind": "player",
+          "from": "team-7",
+          "to": "team-16",
+          "playerId": "player-7-5",
+          "draftYear": null,
+          "round": null,
+          "overallPick": null,
+          "originalOwner": null
+        },
+        {
+          "kind": "futurePick",
+          "from": "team-7",
+          "to": "team-16",
+          "playerId": null,
+          "draftYear": 2,
+          "round": 2,
+          "overallPick": null,
+          "originalOwner": "team-7"
+        }
+      ]
+    },
+    {
+      "career": "Career-Contender",
+      "seed": 61001,
+      "seasonYear": 2,
+      "completedRound": 20,
+      "receiptId": "trade-2-3",
+      "preTradeCareerFingerprint": "7471e914df56e31c52c6c6e38d455cd308dba802596bad8b2899ee636423067c",
+      "proposalDigest": "ce914f2ba5f043f1b7aeb903260195a6345fc3bc3bd0c2c6f8ce5b8e9460823a",
+      "firstTeam": "team-20",
+      "secondTeam": "team-17",
+      "initiatingTeam": "team-20",
+      "firstStrategy": "middle",
+      "secondStrategy": "rebuilding",
+      "initiatorScore": 11,
+      "initiatorThreshold": 6,
+      "counterpartyScore": 6,
+      "counterpartyThreshold": 5,
+      "assets": [
+        {
+          "kind": "player",
+          "from": "team-20",
+          "to": "team-17",
+          "playerId": "prospect-y1-16",
+          "draftYear": null,
+          "round": null,
+          "overallPick": null,
+          "originalOwner": null
+        },
+        {
+          "kind": "player",
+          "from": "team-17",
+          "to": "team-20",
+          "playerId": "prospect-y2-5",
+          "draftYear": null,
+          "round": null,
+          "overallPick": null,
+          "originalOwner": null
+        },
+        {
+          "kind": "futurePick",
+          "from": "team-20",
+          "to": "team-17",
+          "playerId": null,
+          "draftYear": 3,
+          "round": 2,
+          "overallPick": null,
+          "originalOwner": "team-20"
+        }
+      ]
+    },
+    {
+      "career": "Career-Contender",
+      "seed": 61001,
+      "seasonYear": 2,
+      "completedRound": 30,
+      "receiptId": "trade-2-4",
+      "preTradeCareerFingerprint": "dac94aa76440ca8df93ddae776e6d31be0e408af879cd1b810588e64ce7e107c",
+      "proposalDigest": "bb86428c95698c7f68b38cf552b7269689fd4103c30c0e04cd7ca98b9a6dc5c2",
+      "firstTeam": "team-29",
+      "secondTeam": "team-17",
+      "initiatingTeam": "team-29",
+      "firstStrategy": "middle",
+      "secondStrategy": "rebuilding",
+      "initiatorScore": 20,
+      "initiatorThreshold": 6,
+      "counterpartyScore": 12,
+      "counterpartyThreshold": 5,
+      "assets": [
+        {
+          "kind": "player",
+          "from": "team-29",
+          "to": "team-17",
+          "playerId": "player-29-4",
+          "draftYear": null,
+          "round": null,
+          "overallPick": null,
+          "originalOwner": null
+        },
+        {
+          "kind": "player",
+          "from": "team-17",
+          "to": "team-29",
+          "playerId": "prospect-y1-1",
+          "draftYear": null,
+          "round": null,
+          "overallPick": null,
+          "originalOwner": null
+        },
+        {
+          "kind": "futurePick",
+          "from": "team-29",
+          "to": "team-17",
+          "playerId": null,
+          "draftYear": 3,
+          "round": 2,
+          "overallPick": null,
+          "originalOwner": "team-29"
+        }
+      ]
+    },
+    {
+      "career": "Career-Contender",
+      "seed": 61001,
+      "seasonYear": 3,
+      "completedRound": 10,
+      "receiptId": "trade-3-5",
+      "preTradeCareerFingerprint": "337cfaae457980fc9621fb288422f008f9807b63ae2933851e947f52aae3b7ff",
+      "proposalDigest": "7263305aa8ea7574da95db738ad6c589ac66f5a236e65ec2e4511ad4fb4346f3",
+      "firstTeam": "team-6",
+      "secondTeam": "team-28",
+      "initiatingTeam": "team-6",
+      "firstStrategy": "middle",
+      "secondStrategy": "middle",
+      "initiatorScore": 7,
+      "initiatorThreshold": 6,
+      "counterpartyScore": 17,
+      "counterpartyThreshold": 6,
+      "assets": [
+        {
+          "kind": "player",
+          "from": "team-6",
+          "to": "team-28",
+          "playerId": "player-15-10",
+          "draftYear": null,
+          "round": null,
+          "overallPick": null,
+          "originalOwner": null
+        },
+        {
+          "kind": "player",
+          "from": "team-28",
+          "to": "team-6",
+          "playerId": "prospect-y1-6",
+          "draftYear": null,
+          "round": null,
+          "overallPick": null,
+          "originalOwner": null
+        }
+      ]
+    },
+    {
+      "career": "Career-Contender",
+      "seed": 61001,
+      "seasonYear": 3,
+      "completedRound": 30,
+      "receiptId": "trade-3-6",
+      "preTradeCareerFingerprint": "eabe18a73e43525327f5f0cf7f435e8a6561575689b817674beb47ca775fe083",
+      "proposalDigest": "968492db9cf7ac7aa0f6b1b46f3f21506b4bdde7553ab7563060415b08d9d692",
+      "firstTeam": "team-18",
+      "secondTeam": "team-17",
+      "initiatingTeam": "team-18",
+      "firstStrategy": "middle",
+      "secondStrategy": "rebuilding",
+      "initiatorScore": 12,
+      "initiatorThreshold": 6,
+      "counterpartyScore": 15,
+      "counterpartyThreshold": 5,
+      "assets": [
+        {
+          "kind": "player",
+          "from": "team-17",
+          "to": "team-18",
+          "playerId": "prospect-y3-1",
+          "draftYear": null,
+          "round": null,
+          "overallPick": null,
+          "originalOwner": null
+        },
+        {
+          "kind": "player",
+          "from": "team-18",
+          "to": "team-17",
+          "playerId": "prospect-y3-33",
+          "draftYear": null,
+          "round": null,
+          "overallPick": null,
+          "originalOwner": null
+        },
+        {
+          "kind": "futurePick",
+          "from": "team-18",
+          "to": "team-17",
+          "playerId": null,
+          "draftYear": 4,
+          "round": 2,
+          "overallPick": null,
+          "originalOwner": "team-18"
+        }
+      ]
+    }
+  ],
+  "franchiseStats": {
+    "team-1": {
+      "eligibleMarkets": 0,
+      "initiatorPriorityFirst5": 0,
+      "selectedAsPartner": 0,
+      "proposedAsInitiator": 0,
+      "shortlistAsInitiator": 0,
+      "shortlistAsCounterparty": 0,
+      "acceptedAsInitiator": 0,
+      "acceptedAsCounterparty": 0,
+      "bilateralAccepted": 0,
+      "completedTrades": 0,
+      "seasonsWithZeroTrades": 0
+    },
+    "team-2": {
+      "eligibleMarkets": 18,
+      "initiatorPriorityFirst5": 6,
+      "selectedAsPartner": 96,
+      "proposedAsInitiator": 93,
+      "shortlistAsInitiator": 12,
+      "shortlistAsCounterparty": 5,
+      "acceptedAsInitiator": 4,
+      "acceptedAsCounterparty": 0,
+      "bilateralAccepted": 2,
+      "completedTrades": 0,
+      "seasonsWithZeroTrades": 3
+    },
+    "team-3": {
+      "eligibleMarkets": 18,
+      "initiatorPriorityFirst5": 0,
+      "selectedAsPartner": 4,
+      "proposedAsInitiator": 108,
+      "shortlistAsInitiator": 6,
+      "shortlistAsCounterparty": 2,
+      "acceptedAsInitiator": 3,
+      "acceptedAsCounterparty": 0,
+      "bilateralAccepted": 0,
+      "completedTrades": 0,
+      "seasonsWithZeroTrades": 3
+    },
+    "team-4": {
+      "eligibleMarkets": 18,
+      "initiatorPriorityFirst5": 0,
+      "selectedAsPartner": 53,
+      "proposedAsInitiator": 88,
+      "shortlistAsInitiator": 3,
+      "shortlistAsCounterparty": 24,
+      "acceptedAsInitiator": 0,
+      "acceptedAsCounterparty": 11,
+      "bilateralAccepted": 0,
+      "completedTrades": 0,
+      "seasonsWithZeroTrades": 3
+    },
+    "team-5": {
+      "eligibleMarkets": 18,
+      "initiatorPriorityFirst5": 0,
+      "selectedAsPartner": 0,
+      "proposedAsInitiator": 108,
+      "shortlistAsInitiator": 9,
+      "shortlistAsCounterparty": 0,
+      "acceptedAsInitiator": 7,
+      "acceptedAsCounterparty": 0,
+      "bilateralAccepted": 1,
+      "completedTrades": 1,
+      "seasonsWithZeroTrades": 2
+    },
+    "team-6": {
+      "eligibleMarkets": 18,
+      "initiatorPriorityFirst5": 0,
+      "selectedAsPartner": 0,
+      "proposedAsInitiator": 91,
+      "shortlistAsInitiator": 5,
+      "shortlistAsCounterparty": 0,
+      "acceptedAsInitiator": 1,
+      "acceptedAsCounterparty": 0,
+      "bilateralAccepted": 1,
+      "completedTrades": 1,
+      "seasonsWithZeroTrades": 2
+    },
+    "team-7": {
+      "eligibleMarkets": 18,
+      "initiatorPriorityFirst5": 0,
+      "selectedAsPartner": 5,
+      "proposedAsInitiator": 108,
+      "shortlistAsInitiator": 6,
+      "shortlistAsCounterparty": 0,
+      "acceptedAsInitiator": 3,
+      "acceptedAsCounterparty": 0,
+      "bilateralAccepted": 1,
+      "completedTrades": 1,
+      "seasonsWithZeroTrades": 2
+    },
+    "team-8": {
+      "eligibleMarkets": 18,
+      "initiatorPriorityFirst5": 0,
+      "selectedAsPartner": 0,
+      "proposedAsInitiator": 105,
+      "shortlistAsInitiator": 6,
+      "shortlistAsCounterparty": 0,
+      "acceptedAsInitiator": 1,
+      "acceptedAsCounterparty": 0,
+      "bilateralAccepted": 1,
+      "completedTrades": 0,
+      "seasonsWithZeroTrades": 3
+    },
+    "team-9": {
+      "eligibleMarkets": 18,
+      "initiatorPriorityFirst5": 0,
+      "selectedAsPartner": 0,
+      "proposedAsInitiator": 102,
+      "shortlistAsInitiator": 9,
+      "shortlistAsCounterparty": 0,
+      "acceptedAsInitiator": 6,
+      "acceptedAsCounterparty": 0,
+      "bilateralAccepted": 0,
+      "completedTrades": 0,
+      "seasonsWithZeroTrades": 3
+    },
+    "team-10": {
+      "eligibleMarkets": 18,
+      "initiatorPriorityFirst5": 0,
+      "selectedAsPartner": 4,
+      "proposedAsInitiator": 101,
+      "shortlistAsInitiator": 9,
+      "shortlistAsCounterparty": 0,
+      "acceptedAsInitiator": 1,
+      "acceptedAsCounterparty": 0,
+      "bilateralAccepted": 0,
+      "completedTrades": 0,
+      "seasonsWithZeroTrades": 3
+    },
+    "team-11": {
+      "eligibleMarkets": 18,
+      "initiatorPriorityFirst5": 1,
+      "selectedAsPartner": 39,
+      "proposedAsInitiator": 95,
+      "shortlistAsInitiator": 1,
+      "shortlistAsCounterparty": 2,
+      "acceptedAsInitiator": 0,
+      "acceptedAsCounterparty": 0,
+      "bilateralAccepted": 0,
+      "completedTrades": 0,
+      "seasonsWithZeroTrades": 3
+    },
+    "team-12": {
+      "eligibleMarkets": 18,
+      "initiatorPriorityFirst5": 3,
+      "selectedAsPartner": 117,
+      "proposedAsInitiator": 101,
+      "shortlistAsInitiator": 3,
+      "shortlistAsCounterparty": 5,
+      "acceptedAsInitiator": 2,
+      "acceptedAsCounterparty": 1,
+      "bilateralAccepted": 2,
+      "completedTrades": 1,
+      "seasonsWithZeroTrades": 2
+    },
+    "team-13": {
+      "eligibleMarkets": 18,
+      "initiatorPriorityFirst5": 6,
+      "selectedAsPartner": 138,
+      "proposedAsInitiator": 102,
+      "shortlistAsInitiator": 4,
+      "shortlistAsCounterparty": 8,
+      "acceptedAsInitiator": 1,
+      "acceptedAsCounterparty": 0,
+      "bilateralAccepted": 0,
+      "completedTrades": 0,
+      "seasonsWithZeroTrades": 3
+    },
+    "team-14": {
+      "eligibleMarkets": 18,
+      "initiatorPriorityFirst5": 9,
+      "selectedAsPartner": 354,
+      "proposedAsInitiator": 96,
+      "shortlistAsInitiator": 7,
+      "shortlistAsCounterparty": 19,
+      "acceptedAsInitiator": 3,
+      "acceptedAsCounterparty": 3,
+      "bilateralAccepted": 1,
+      "completedTrades": 0,
+      "seasonsWithZeroTrades": 3
+    },
+    "team-15": {
+      "eligibleMarkets": 18,
+      "initiatorPriorityFirst5": 12,
+      "selectedAsPartner": 64,
+      "proposedAsInitiator": 79,
+      "shortlistAsInitiator": 11,
+      "shortlistAsCounterparty": 2,
+      "acceptedAsInitiator": 5,
+      "acceptedAsCounterparty": 2,
+      "bilateralAccepted": 2,
+      "completedTrades": 0,
+      "seasonsWithZeroTrades": 3
+    },
+    "team-16": {
+      "eligibleMarkets": 18,
+      "initiatorPriorityFirst5": 14,
+      "selectedAsPartner": 521,
+      "proposedAsInitiator": 81,
+      "shortlistAsInitiator": 4,
+      "shortlistAsCounterparty": 56,
+      "acceptedAsInitiator": 0,
+      "acceptedAsCounterparty": 9,
+      "bilateralAccepted": 2,
+      "completedTrades": 1,
+      "seasonsWithZeroTrades": 2
+    },
+    "team-17": {
+      "eligibleMarkets": 18,
+      "initiatorPriorityFirst5": 14,
+      "selectedAsPartner": 457,
+      "proposedAsInitiator": 93,
+      "shortlistAsInitiator": 9,
+      "shortlistAsCounterparty": 8,
+      "acceptedAsInitiator": 7,
+      "acceptedAsCounterparty": 3,
+      "bilateralAccepted": 4,
+      "completedTrades": 3,
+      "seasonsWithZeroTrades": 1
+    },
+    "team-18": {
+      "eligibleMarkets": 18,
+      "initiatorPriorityFirst5": 12,
+      "selectedAsPartner": 85,
+      "proposedAsInitiator": 92,
+      "shortlistAsInitiator": 11,
+      "shortlistAsCounterparty": 15,
+      "acceptedAsInitiator": 4,
+      "acceptedAsCounterparty": 7,
+      "bilateralAccepted": 2,
+      "completedTrades": 1,
+      "seasonsWithZeroTrades": 2
+    },
+    "team-19": {
+      "eligibleMarkets": 18,
+      "initiatorPriorityFirst5": 9,
+      "selectedAsPartner": 270,
+      "proposedAsInitiator": 73,
+      "shortlistAsInitiator": 4,
+      "shortlistAsCounterparty": 22,
+      "acceptedAsInitiator": 2,
+      "acceptedAsCounterparty": 1,
+      "bilateralAccepted": 0,
+      "completedTrades": 0,
+      "seasonsWithZeroTrades": 3
+    },
+    "team-20": {
+      "eligibleMarkets": 18,
+      "initiatorPriorityFirst5": 3,
+      "selectedAsPartner": 126,
+      "proposedAsInitiator": 86,
+      "shortlistAsInitiator": 12,
+      "shortlistAsCounterparty": 12,
+      "acceptedAsInitiator": 6,
+      "acceptedAsCounterparty": 0,
+      "bilateralAccepted": 1,
+      "completedTrades": 1,
+      "seasonsWithZeroTrades": 2
+    },
+    "team-21": {
+      "eligibleMarkets": 18,
+      "initiatorPriorityFirst5": 1,
+      "selectedAsPartner": 57,
+      "proposedAsInitiator": 70,
+      "shortlistAsInitiator": 11,
+      "shortlistAsCounterparty": 9,
+      "acceptedAsInitiator": 2,
+      "acceptedAsCounterparty": 0,
+      "bilateralAccepted": 0,
+      "completedTrades": 0,
+      "seasonsWithZeroTrades": 3
+    },
+    "team-22": {
+      "eligibleMarkets": 18,
+      "initiatorPriorityFirst5": 0,
+      "selectedAsPartner": 6,
+      "proposedAsInitiator": 86,
+      "shortlistAsInitiator": 8,
+      "shortlistAsCounterparty": 0,
+      "acceptedAsInitiator": 3,
+      "acceptedAsCounterparty": 0,
+      "bilateralAccepted": 0,
+      "completedTrades": 0,
+      "seasonsWithZeroTrades": 3
+    },
+    "team-23": {
+      "eligibleMarkets": 18,
+      "initiatorPriorityFirst5": 0,
+      "selectedAsPartner": 12,
+      "proposedAsInitiator": 93,
+      "shortlistAsInitiator": 10,
+      "shortlistAsCounterparty": 0,
+      "acceptedAsInitiator": 4,
+      "acceptedAsCounterparty": 0,
+      "bilateralAccepted": 0,
+      "completedTrades": 0,
+      "seasonsWithZeroTrades": 3
+    },
+    "team-24": {
+      "eligibleMarkets": 18,
+      "initiatorPriorityFirst5": 0,
+      "selectedAsPartner": 47,
+      "proposedAsInitiator": 104,
+      "shortlistAsInitiator": 7,
+      "shortlistAsCounterparty": 1,
+      "acceptedAsInitiator": 3,
+      "acceptedAsCounterparty": 0,
+      "bilateralAccepted": 0,
+      "completedTrades": 0,
+      "seasonsWithZeroTrades": 3
+    },
+    "team-25": {
+      "eligibleMarkets": 18,
+      "initiatorPriorityFirst5": 0,
+      "selectedAsPartner": 32,
+      "proposedAsInitiator": 100,
+      "shortlistAsInitiator": 6,
+      "shortlistAsCounterparty": 2,
+      "acceptedAsInitiator": 3,
+      "acceptedAsCounterparty": 0,
+      "bilateralAccepted": 0,
+      "completedTrades": 0,
+      "seasonsWithZeroTrades": 3
+    },
+    "team-26": {
+      "eligibleMarkets": 18,
+      "initiatorPriorityFirst5": 0,
+      "selectedAsPartner": 12,
+      "proposedAsInitiator": 53,
+      "shortlistAsInitiator": 3,
+      "shortlistAsCounterparty": 0,
+      "acceptedAsInitiator": 2,
+      "acceptedAsCounterparty": 0,
+      "bilateralAccepted": 0,
+      "completedTrades": 0,
+      "seasonsWithZeroTrades": 3
+    },
+    "team-27": {
+      "eligibleMarkets": 18,
+      "initiatorPriorityFirst5": 0,
+      "selectedAsPartner": 10,
+      "proposedAsInitiator": 102,
+      "shortlistAsInitiator": 7,
+      "shortlistAsCounterparty": 4,
+      "acceptedAsInitiator": 1,
+      "acceptedAsCounterparty": 0,
+      "bilateralAccepted": 0,
+      "completedTrades": 0,
+      "seasonsWithZeroTrades": 3
+    },
+    "team-28": {
+      "eligibleMarkets": 18,
+      "initiatorPriorityFirst5": 0,
+      "selectedAsPartner": 38,
+      "proposedAsInitiator": 99,
+      "shortlistAsInitiator": 5,
+      "shortlistAsCounterparty": 11,
+      "acceptedAsInitiator": 1,
+      "acceptedAsCounterparty": 1,
+      "bilateralAccepted": 1,
+      "completedTrades": 1,
+      "seasonsWithZeroTrades": 2
+    },
+    "team-29": {
+      "eligibleMarkets": 18,
+      "initiatorPriorityFirst5": 0,
+      "selectedAsPartner": 90,
+      "proposedAsInitiator": 104,
+      "shortlistAsInitiator": 15,
+      "shortlistAsCounterparty": 9,
+      "acceptedAsInitiator": 5,
+      "acceptedAsCounterparty": 0,
+      "bilateralAccepted": 1,
+      "completedTrades": 1,
+      "seasonsWithZeroTrades": 2
+    },
+    "team-30": {
+      "eligibleMarkets": 18,
+      "initiatorPriorityFirst5": 0,
+      "selectedAsPartner": 13,
+      "proposedAsInitiator": 37,
+      "shortlistAsInitiator": 13,
+      "shortlistAsCounterparty": 0,
+      "acceptedAsInitiator": 1,
+      "acceptedAsCounterparty": 0,
+      "bilateralAccepted": 0,
+      "completedTrades": 0,
+      "seasonsWithZeroTrades": 3
+    }
+  }
+}

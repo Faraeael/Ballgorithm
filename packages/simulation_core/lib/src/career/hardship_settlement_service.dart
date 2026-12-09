@@ -127,9 +127,7 @@ final class HardshipSettlementService {
     if (missing > FinancialRules.maximumReliefDeals) {
       blockers.add('Shortage exceeds two standard players');
     }
-    if (finances.capGrandfathered) {
-      blockers.add('Grandfathered payroll cannot use hardship authority');
-    }
+    final isGrandfathered = finances.capGrandfathered;
     if (projectedCash < 0) blockers.add('Current projected cash is insolvent');
     if (blockers.isNotEmpty) {
       return HardshipTeamAssessment(
@@ -164,8 +162,14 @@ final class HardshipSettlementService {
         career: career,
         teamId: teamId,
         playerId: entry.id,
+        durationOverride: isGrandfathered ? 1 : null,
       );
-      if (candidate != null) candidates.add(candidate);
+      if (candidate != null &&
+          (!isGrandfathered ||
+              candidate.offer.firstYearSalary <=
+                  FinancialRules.maximumGrandfatheredEmergencySingleSalary)) {
+        candidates.add(candidate);
+      }
     }
     candidates.sort(_compareCandidates);
     if (candidates.isEmpty) {
@@ -192,17 +196,19 @@ final class HardshipSettlementService {
 
     var ordinarySlots = 0;
     var ordinarySalary = 0;
-    for (final candidate in candidates) {
-      if (ordinarySlots >= missing) break;
-      final nextSalary = ordinarySalary + candidate.offer.firstYearSalary;
-      final payrollAfter = payroll + nextSalary;
-      final ordinaryLegal =
-          payrollAfter <= FinancialRules.salaryCap ||
-          (candidate.offer.firstYearSalary == FinancialRules.minimumSalary &&
-              payrollAfter <= FinancialRules.salaryCap + ordinaryRelief);
-      if (ordinaryLegal && projectedCash >= nextSalary) {
-        ordinarySlots++;
-        ordinarySalary = nextSalary;
+    if (!isGrandfathered) {
+      for (final candidate in candidates) {
+        if (ordinarySlots >= missing) break;
+        final nextSalary = ordinarySalary + candidate.offer.firstYearSalary;
+        final payrollAfter = payroll + nextSalary;
+        final ordinaryLegal =
+            payrollAfter <= FinancialRules.salaryCap ||
+            (candidate.offer.firstYearSalary == FinancialRules.minimumSalary &&
+                payrollAfter <= FinancialRules.salaryCap + ordinaryRelief);
+        if (ordinaryLegal && projectedCash >= nextSalary) {
+          ordinarySlots++;
+          ordinarySalary = nextSalary;
+        }
       }
     }
     if (ordinarySlots >= missing) {
@@ -247,6 +253,7 @@ final class HardshipSettlementService {
               career: career,
               teamId: teamId,
               playerId: effectiveNextOffer.playerId,
+              durationOverride: isGrandfathered ? 1 : null,
               teamOverride: team.copyWith(
                 roster: team.roster.withPlayer(
                   firstPlayer,
@@ -254,13 +261,20 @@ final class HardshipSettlementService {
                 ),
               ),
             );
-            if (adjustedSecond == null) continue;
+            if (adjustedSecond == null ||
+                (isGrandfathered &&
+                    adjustedSecond.offer.firstYearSalary >
+                        FinancialRules
+                            .maximumGrandfatheredEmergencySingleSalary)) {
+              continue;
+            }
             effectiveNextOffer = adjustedSecond.offer;
           } else {
             final adjustedFirst = _cheapestAcceptableContract(
               career: career,
               teamId: teamId,
               playerId: effectiveSelected0.playerId,
+              durationOverride: isGrandfathered ? 1 : null,
               teamOverride: team.copyWith(
                 roster: team.roster.withPlayer(
                   secondPlayer,
@@ -268,7 +282,13 @@ final class HardshipSettlementService {
                 ),
               ),
             );
-            if (adjustedFirst == null) continue;
+            if (adjustedFirst == null ||
+                (isGrandfathered &&
+                    adjustedFirst.offer.firstYearSalary >
+                        FinancialRules
+                            .maximumGrandfatheredEmergencySingleSalary)) {
+              continue;
+            }
             effectiveSelected0 = adjustedFirst.offer;
           }
         }
@@ -276,12 +296,17 @@ final class HardshipSettlementService {
       final nextSalary =
           (effectiveSelected0?.firstYearSalary ?? 0) +
           effectiveNextOffer.firstYearSalary;
-      final overage = payroll + nextSalary - FinancialRules.salaryCap;
+      final capBaseline = isGrandfathered
+          ? finances.grandfatheredPayroll
+          : FinancialRules.salaryCap;
+      final maxCombined = isGrandfathered
+          ? FinancialRules.maximumGrandfatheredEmergencyOverage
+          : FinancialRules.maximumCombinedHardshipOverage;
+      final overage = payroll + nextSalary - capBaseline;
       final additional = overage > ordinaryRelief
           ? overage - ordinaryRelief
           : 0;
-      if (ordinaryRelief + additional >
-              FinancialRules.maximumCombinedHardshipOverage ||
+      if (ordinaryRelief + additional > maxCombined ||
           projectedCash - nextSalary < 0) {
         continue;
       }
@@ -291,13 +316,20 @@ final class HardshipSettlementService {
       selected.add(effectiveNextOffer);
       committedSalary = nextSalary;
     }
-    final totalOverage = payroll + committedSalary - FinancialRules.salaryCap;
+    final capBaseline = isGrandfathered
+        ? finances.grandfatheredPayroll
+        : FinancialRules.salaryCap;
+    final totalOverage = payroll + committedSalary - capBaseline;
     final additional = totalOverage > ordinaryRelief
         ? totalOverage - ordinaryRelief
         : 0;
-    if (selected.isEmpty || additional <= 0) {
+    if (selected.isEmpty ||
+        additional <= 0 ||
+        (isGrandfathered && selected.length < missing)) {
       blockers.add(
-        'No willing contract fits cash and the 1,000 CU combined overage ceiling',
+        isGrandfathered
+            ? 'No complete 1-year emergency settlement fits cash and 800/1600 CU limits'
+            : 'No willing contract fits cash and the 1,000 CU combined overage ceiling',
       );
       return HardshipTeamAssessment(
         teamId: teamId,
@@ -414,20 +446,27 @@ final class HardshipSettlementService {
         team.id,
         career.currentYear,
       );
-      final ordinaryRelief = career.finances.financesFor(team.id).capException;
+      final teamFinances = career.finances.financesFor(team.id);
+      final ordinaryRelief = teamFinances.capException;
+      final isGrandfathered = teamFinances.capGrandfathered;
       final missing =
           RosterRules.minRegularSeasonStandard - team.roster.standardCount;
       final proposedTotal = teamOffers.fold<int>(
         0,
         (sum, offer) => sum + offer.firstYearSalary,
       );
-      final overage = payroll + proposedTotal - FinancialRules.salaryCap;
+      final capBaseline = isGrandfathered
+          ? teamFinances.grandfatheredPayroll
+          : FinancialRules.salaryCap;
+      final maxCombined = isGrandfathered
+          ? FinancialRules.maximumGrandfatheredEmergencyOverage
+          : FinancialRules.maximumCombinedHardshipOverage;
+      final overage = payroll + proposedTotal - capBaseline;
       final requiredAdditional = overage > ordinaryRelief
           ? overage - ordinaryRelief
           : 0;
       if (requiredAdditional < 1 ||
-          ordinaryRelief + requiredAdditional >
-              FinancialRules.maximumCombinedHardshipOverage) {
+          ordinaryRelief + requiredAdditional > maxCombined) {
         _fail('Coordinated hardship offer exceeds exact legal authority');
       }
       authorizations.add(
@@ -440,10 +479,12 @@ final class HardshipSettlementService {
           seasonYear: career.currentYear,
           additionalAmount: requiredAdditional,
           existingOrdinaryRelief: ordinaryRelief,
-          maximumCombinedOverage: FinancialRules.maximumCombinedHardshipOverage,
+          maximumCombinedOverage: maxCombined,
           missingPlayers: missing,
           authorizedOfferIds: [for (final offer in teamOffers) offer.offerId],
-          reason: hardshipAuthorizationReason,
+          reason: isGrandfathered
+              ? grandfatheredEmergencyAuthorizationReason
+              : hardshipAuthorizationReason,
           status: HardshipAuthorizationStatus.unused,
           usedAmount: 0,
           transactionIds: const [],
@@ -493,10 +534,16 @@ final class HardshipSettlementService {
     );
     if (missing <= 0 ||
         missing > FinancialRules.maximumReliefDeals ||
-        finances.capGrandfathered ||
         projectedCash < 0) {
       return null;
     }
+    final isPlanGrandfathered = finances.capGrandfathered;
+    final capBaseline = isPlanGrandfathered
+        ? finances.grandfatheredPayroll
+        : FinancialRules.salaryCap;
+    final maxCombined = isPlanGrandfathered
+        ? FinancialRules.maximumGrandfatheredEmergencyOverage
+        : FinancialRules.maximumCombinedHardshipOverage;
 
     final candidates = <_HardshipCandidate>[];
     for (final entry in career.freeAgentPool.entries) {
@@ -512,25 +559,33 @@ final class HardshipSettlementService {
         career: career,
         teamId: team.id,
         playerId: entry.id,
+        durationOverride: isPlanGrandfathered ? 1 : null,
       );
-      if (candidate != null) candidates.add(candidate);
+      if (candidate != null &&
+          (!isPlanGrandfathered ||
+              candidate.offer.firstYearSalary <=
+                  FinancialRules.maximumGrandfatheredEmergencySingleSalary)) {
+        candidates.add(candidate);
+      }
     }
     if (candidates.isEmpty) return null;
     candidates.sort(_compareCandidates);
 
     var ordinarySlots = 0;
     var ordinarySalary = 0;
-    for (final candidate in candidates) {
-      if (ordinarySlots >= missing) break;
-      final nextSalary = ordinarySalary + candidate.offer.firstYearSalary;
-      final payrollAfter = payroll + nextSalary;
-      final ordinaryLegal =
-          payrollAfter <= FinancialRules.salaryCap ||
-          (candidate.offer.firstYearSalary == FinancialRules.minimumSalary &&
-              payrollAfter <= FinancialRules.salaryCap + ordinaryRelief);
-      if (ordinaryLegal && projectedCash >= nextSalary) {
-        ordinarySlots++;
-        ordinarySalary = nextSalary;
+    if (!isPlanGrandfathered) {
+      for (final candidate in candidates) {
+        if (ordinarySlots >= missing) break;
+        final nextSalary = ordinarySalary + candidate.offer.firstYearSalary;
+        final payrollAfter = payroll + nextSalary;
+        final ordinaryLegal =
+            payrollAfter <= FinancialRules.salaryCap ||
+            (candidate.offer.firstYearSalary == FinancialRules.minimumSalary &&
+                payrollAfter <= FinancialRules.salaryCap + ordinaryRelief);
+        if (ordinaryLegal && projectedCash >= nextSalary) {
+          ordinarySlots++;
+          ordinarySalary = nextSalary;
+        }
       }
     }
     if (ordinarySlots >= missing) return null;
@@ -538,12 +593,11 @@ final class HardshipSettlementService {
     final affordableSingles = <_HardshipCandidate>[];
     for (final candidate in candidates) {
       final salary = candidate.offer.firstYearSalary;
-      final overage = payroll + salary - FinancialRules.salaryCap;
+      final overage = payroll + salary - capBaseline;
       final additional = overage > ordinaryRelief
           ? overage - ordinaryRelief
           : 0;
-      if (ordinaryRelief + additional <=
-              FinancialRules.maximumCombinedHardshipOverage &&
+      if (ordinaryRelief + additional <= maxCombined &&
           projectedCash - salary >= 0) {
         affordableSingles.add(candidate);
       }
@@ -560,13 +614,12 @@ final class HardshipSettlementService {
     if (missing == 1) {
       for (final c in bounded) {
         final salary = c.offer.firstYearSalary;
-        final overage = payroll + salary - FinancialRules.salaryCap;
+        final overage = payroll + salary - capBaseline;
         final additional = overage > ordinaryRelief
             ? overage - ordinaryRelief
             : 0;
         if (additional < 1 ||
-            ordinaryRelief + additional >
-                FinancialRules.maximumCombinedHardshipOverage ||
+            ordinaryRelief + additional > maxCombined ||
             projectedCash - salary < 0) {
           continue;
         }
@@ -611,6 +664,7 @@ final class HardshipSettlementService {
               career: career,
               teamId: team.id,
               playerId: second.offer.playerId,
+              durationOverride: isPlanGrandfathered ? 1 : null,
               teamOverride: team.copyWith(
                 roster: team.roster.withPlayer(
                   firstPlayer,
@@ -618,18 +672,23 @@ final class HardshipSettlementService {
                 ),
               ),
             );
-            if (adjustedSecond == null) continue;
+            if (adjustedSecond == null ||
+                (isPlanGrandfathered &&
+                    adjustedSecond.offer.firstYearSalary >
+                        FinancialRules
+                            .maximumGrandfatheredEmergencySingleSalary)) {
+              continue;
+            }
             second = adjustedSecond;
           }
           final totalFirst =
               first.offer.firstYearSalary + second.offer.firstYearSalary;
-          final overage = payroll + totalFirst - FinancialRules.salaryCap;
+          final overage = payroll + totalFirst - capBaseline;
           final additional = overage > ordinaryRelief
               ? overage - ordinaryRelief
               : 0;
           if (additional < 1 ||
-              ordinaryRelief + additional >
-                  FinancialRules.maximumCombinedHardshipOverage ||
+              ordinaryRelief + additional > maxCombined ||
               projectedCash - totalFirst < 0) {
             continue;
           }
@@ -656,34 +715,36 @@ final class HardshipSettlementService {
         }
       }
       // Single-slot partial fallbacks for secondary slot-maximization when full
-      // 2-slot completion is infeasible across competing teams.
-      for (final c in bounded) {
-        final salary = c.offer.firstYearSalary;
-        final overage = payroll + salary - FinancialRules.salaryCap;
-        final additional = overage > ordinaryRelief
-            ? overage - ordinaryRelief
-            : 0;
-        if (additional < 1 ||
-            ordinaryRelief + additional >
-                FinancialRules.maximumCombinedHardshipOverage ||
-            projectedCash - salary < 0) {
-          continue;
+      // 2-slot completion is infeasible across competing teams. Grandfathered
+      // emergency requires complete mandatory settlement (no partial 1-slot signings).
+      if (!isPlanGrandfathered) {
+        for (final c in bounded) {
+          final salary = c.offer.firstYearSalary;
+          final overage = payroll + salary - capBaseline;
+          final additional = overage > ordinaryRelief
+              ? overage - ordinaryRelief
+              : 0;
+          if (additional < 1 ||
+              ordinaryRelief + additional > maxCombined ||
+              projectedCash - salary < 0) {
+            continue;
+          }
+          options.add(
+            _HardshipOption(
+              offers: [c.offer],
+              targetIds: {c.offer.playerId.value},
+              filledSlots: 1,
+              isComplete: false,
+              humanConflictCount: humanTargets.contains(c.offer.playerId.value)
+                  ? 1
+                  : 0,
+              additionalAuthority: additional,
+              totalFirstYearSalary: salary,
+              totalScheduleSalary: c.totalSalary,
+              canonicalKey: c.offer.playerId.value,
+            ),
+          );
         }
-        options.add(
-          _HardshipOption(
-            offers: [c.offer],
-            targetIds: {c.offer.playerId.value},
-            filledSlots: 1,
-            isComplete: false,
-            humanConflictCount: humanTargets.contains(c.offer.playerId.value)
-                ? 1
-                : 0,
-            additionalAuthority: additional,
-            totalFirstYearSalary: salary,
-            totalScheduleSalary: c.totalSalary,
-            canonicalKey: c.offer.playerId.value,
-          ),
-        );
       }
     }
 
@@ -1026,10 +1087,12 @@ final class HardshipSettlementService {
       final payrollAfter =
           career.finances.capPayrollFor(winner.teamId, career.currentYear) +
           winner.firstYearSalary;
+      final capBaseline =
+          authorization.reason == grandfatheredEmergencyAuthorizationReason
+          ? career.finances.financesFor(winner.teamId).grandfatheredPayroll
+          : FinancialRules.salaryCap;
       final actualOverage =
-          payrollAfter -
-          FinancialRules.salaryCap -
-          authorization.existingOrdinaryRelief;
+          payrollAfter - capBaseline - authorization.existingOrdinaryRelief;
       final usedAmount = actualOverage > 0 ? actualOverage : 0;
       if (usedAmount > authorization.additionalAmount) {
         _fail('Winning offer exceeds exact hardship authority');
@@ -1086,14 +1149,14 @@ final class HardshipSettlementService {
     required TeamId teamId,
     required PlayerId playerId,
     Team? teamOverride,
+    int? durationOverride,
   }) {
     _HardshipCandidate? cheapest;
-    for (
-      var duration = 1;
-      duration <=
-          FinancialRules.maxDurationForCategory(RosterCategory.standard);
-      duration++
-    ) {
+    final minDuration = durationOverride ?? 1;
+    final maxDuration =
+        durationOverride ??
+        FinancialRules.maxDurationForCategory(RosterCategory.standard);
+    for (var duration = minDuration; duration <= maxDuration; duration++) {
       var low = FinancialRules.minimumSalary;
       var high = FinancialRules.maximumSalary + 1;
       while (low < high) {

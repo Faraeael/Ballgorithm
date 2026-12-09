@@ -391,7 +391,7 @@ final class CareerFinances {
     for (final entry in hardshipCapReliefByTeam.entries) {
       if (!teamsById.containsKey(entry.key) ||
           entry.value < 1 ||
-          entry.value > FinancialRules.maximumCombinedHardshipOverage) {
+          entry.value > FinancialRules.maximumGrandfatheredEmergencyOverage) {
         issues.add(
           ValidationIssue(
             code: ValidationCode.financialTeamInvalid,
@@ -793,55 +793,61 @@ final class CareerFinances {
       final capPayroll = capPayrollFor(team.id, currentYear);
       final hardshipRelief = hardshipCapReliefByTeam[team.id.value] ?? 0;
       final emergencyRelief = emergencyCapReliefByTeam[team.id.value] ?? 0;
-      if (finances.capGrandfathered && hardshipRelief > 0) {
-        issues.add(
-          ValidationIssue(
-            code: ValidationCode.capBreach,
-            path: 'finances.hardshipCapRelief',
-            message: 'grandfathered teams cannot use hardship relief',
-          ),
-        );
-      }
-      if (finances.capException + hardshipRelief >
-          FinancialRules.maximumCombinedHardshipOverage) {
-        issues.add(
-          ValidationIssue(
-            code: ValidationCode.capBreach,
-            path: 'finances.hardshipCapRelief',
-            message: 'combined cap overage exceeds 1000 CU',
-          ),
-        );
-      }
       if (finances.capGrandfathered) {
-        if (capPayroll >
+        if (hardshipRelief >
+            FinancialRules.maximumGrandfatheredEmergencyOverage) {
+          issues.add(
+            ValidationIssue(
+              code: ValidationCode.capBreach,
+              path: 'finances.hardshipCapRelief',
+              message: 'grandfathered emergency relief exceeds 1600 CU',
+            ),
+          );
+        }
+        final allowedGrandfatheredCap =
             finances.grandfatheredPayroll +
-                FinancialRules.maximumReliefOverage +
-                emergencyRelief) {
+            (hardshipRelief > 0
+                ? hardshipRelief
+                : FinancialRules.maximumReliefOverage) +
+            emergencyRelief;
+        if (capPayroll > allowedGrandfatheredCap) {
           issues.add(
             ValidationIssue(
               code: ValidationCode.capBreach,
               path: 'finances.teamFinances',
               message:
                   'team ${team.id.value} grandfathered payroll $capPayroll '
-                  'exceeds baseline ${finances.grandfatheredPayroll} plus '
-                  '${FinancialRules.maximumReliefOverage}',
+                  'exceeds authorized limit $allowedGrandfatheredCap',
             ),
           );
         }
-      } else if (capPayroll >
-          FinancialRules.salaryCap +
-              finances.capException +
-              hardshipRelief +
-              emergencyRelief) {
-        issues.add(
-          ValidationIssue(
-            code: ValidationCode.capBreach,
-            path: 'finances.teamFinances',
-            message:
-                'team ${team.id.value} cap payroll $capPayroll exceeds '
-                '${FinancialRules.salaryCap} plus approved cap relief',
-          ),
-        );
+      } else {
+        if (finances.capException + hardshipRelief >
+            FinancialRules.maximumCombinedHardshipOverage) {
+          issues.add(
+            ValidationIssue(
+              code: ValidationCode.capBreach,
+              path: 'finances.hardshipCapRelief',
+              message: 'combined cap overage exceeds 1000 CU',
+            ),
+          );
+        }
+        if (capPayroll >
+            FinancialRules.salaryCap +
+                finances.capException +
+                hardshipRelief +
+                emergencyRelief) {
+          issues.add(
+            ValidationIssue(
+              code: ValidationCode.capBreach,
+              path: 'finances.teamFinances',
+              message:
+                  'team ${team.id.value} cap payroll $capPayroll '
+                  'exceeds cap ${FinancialRules.salaryCap} plus '
+                  'relief ${finances.capException + hardshipRelief + emergencyRelief}',
+            ),
+          );
+        }
       }
       final twoWayPayroll = twoWayPayrollFor(team.id, currentYear);
       final cashPayroll =

@@ -179,20 +179,42 @@ final class FreeAgentAcquisitionService {
         'Ordinary acquisition cannot carry hardship authorization',
       );
     }
+    final teamFinances = career.finances.financesFor(teamId);
+    final hardshipAuth = origin == AcquisitionOrigin.hardship
+        ? career.hardshipSettlement.authorizationFor(teamId)
+        : null;
     final capException = switch (origin) {
-      AcquisitionOrigin.clearance =>
-        career.finances.financesFor(teamId).capException,
+      AcquisitionOrigin.clearance => teamFinances.capException,
       AcquisitionOrigin.hardship =>
-        career.finances.financesFor(teamId).capException +
-            career.hardshipSettlement
-                .authorizationFor(teamId)!
-                .additionalAmount,
+        teamFinances.capException + (hardshipAuth?.additionalAmount ?? 0),
       AcquisitionOrigin.initialPool => 0,
       AcquisitionOrigin.emergency => 0,
     };
     final payrollAfter = capPayroll + addedCapSalary;
-    if (payrollAfter > FinancialRules.salaryCap + capException ||
-        (payrollAfter > FinancialRules.salaryCap &&
+    final isGrandfatheredEmergency =
+        origin == AcquisitionOrigin.hardship &&
+        teamFinances.capGrandfathered &&
+        hardshipAuth?.reason == grandfatheredEmergencyAuthorizationReason;
+    final capLimit = teamFinances.capGrandfathered
+        ? (isGrandfatheredEmergency
+              ? teamFinances.grandfatheredPayroll +
+                    hardshipAuth!.additionalAmount
+              : teamFinances.grandfatheredPayroll)
+        : FinancialRules.salaryCap + capException;
+    if (isGrandfatheredEmergency &&
+        (durationYears != 1 ||
+            agreedFirstYearSalary >
+                FinancialRules.maximumGrandfatheredEmergencySingleSalary ||
+            hardshipAuth!.additionalAmount >
+                FinancialRules.maximumGrandfatheredEmergencyOverage)) {
+      _fail(
+        ValidationCode.capBreach,
+        'Grandfathered emergency contract exceeds 1-year / 800 CU / 1600 CU bounds',
+      );
+    }
+    if (payrollAfter > capLimit ||
+        (!teamFinances.capGrandfathered &&
+            payrollAfter > FinancialRules.salaryCap &&
             agreedFirstYearSalary != FinancialRules.minimumSalary &&
             origin != AcquisitionOrigin.hardship)) {
       _fail(

@@ -2040,11 +2040,17 @@ final class GmCareer {
     };
     for (final authorization in settlement.authorizations) {
       final team = teamsById[authorization.teamId.value];
+      final teamFinances = team == null
+          ? null
+          : finances.financesFor(authorization.teamId);
+      final isGrandfatheredEmergency =
+          authorization.reason == grandfatheredEmergencyAuthorizationReason;
       if (team == null ||
+          teamFinances == null ||
           authorization.seasonYear != settlement.seasonYear ||
-          authorization.existingOrdinaryRelief !=
-              finances.financesFor(authorization.teamId).capException ||
-          finances.financesFor(authorization.teamId).capGrandfathered) {
+          authorization.existingOrdinaryRelief != teamFinances.capException ||
+          teamFinances.capGrandfathered != isGrandfatheredEmergency ||
+          (isGrandfatheredEmergency && teamFinances.capException != 0)) {
         throw const FormatException('Hardship authorization is not eligible');
       }
       final seasonEntry = _seasonEntryRosterAndPayroll(team);
@@ -2084,8 +2090,26 @@ final class GmCareer {
         0,
         (sum, offer) => sum + offer.firstYearSalary,
       );
-      final overage =
-          initialPayroll + proposedSalary - FinancialRules.salaryCap;
+      final capBaseline = isGrandfatheredEmergency
+          ? teamFinances.grandfatheredPayroll
+          : FinancialRules.salaryCap;
+      final maxCombined = isGrandfatheredEmergency
+          ? FinancialRules.maximumGrandfatheredEmergencyOverage
+          : FinancialRules.maximumCombinedHardshipOverage;
+      if (isGrandfatheredEmergency &&
+          (teamOffers.length != missing ||
+              teamOffers.any(
+                (offer) =>
+                    offer.durationYears != 1 ||
+                    offer.firstYearSalary >
+                        FinancialRules
+                            .maximumGrandfatheredEmergencySingleSalary,
+              ))) {
+        throw const FormatException(
+          'Grandfathered emergency offers violate restricted completion bounds',
+        );
+      }
+      final overage = initialPayroll + proposedSalary - capBaseline;
       final requiredAdditional = overage > authorization.existingOrdinaryRelief
           ? overage - authorization.existingOrdinaryRelief
           : 0;
@@ -2094,7 +2118,7 @@ final class GmCareer {
           authorization.additionalAmount != requiredAdditional ||
           authorization.additionalAmount +
                   authorization.existingOrdinaryRelief >
-              FinancialRules.maximumCombinedHardshipOverage) {
+              maxCombined) {
         throw const FormatException(
           'Hardship authorization is not the exact permitted amount',
         );
@@ -2102,7 +2126,7 @@ final class GmCareer {
       final actualOverage =
           seasonEntry.capPayroll -
           emergencySalary -
-          FinancialRules.salaryCap -
+          capBaseline -
           authorization.existingOrdinaryRelief;
       final actualUsed = actualOverage > 0 ? actualOverage : 0;
       final teamTransactionIds = {

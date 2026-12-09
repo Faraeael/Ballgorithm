@@ -6,6 +6,8 @@ import 'player_contract.dart';
 import 'roster_category.dart';
 
 const String hardshipAuthorizationReason = 'mandatoryRosterCompletion-v1';
+const String grandfatheredEmergencyAuthorizationReason =
+    'grandfatheredEmergencyCompletion-v1';
 
 enum HardshipSettlementStatus {
   notStarted('notStarted'),
@@ -251,7 +253,31 @@ final class HardshipAuthorization {
         _issue('existingOrdinaryRelief', 'ordinary relief must be 0..800'),
       );
     }
-    if (additionalAmount < 1 ||
+    final isGrandfatheredEmergency =
+        reason == grandfatheredEmergencyAuthorizationReason;
+    if (reason != hardshipAuthorizationReason && !isGrandfatheredEmergency) {
+      issues.add(_issue('reason', 'unknown hardship authorization reason'));
+    } else if (isGrandfatheredEmergency) {
+      if (existingOrdinaryRelief != 0) {
+        issues.add(
+          _issue(
+            'existingOrdinaryRelief',
+            'grandfathered emergency cannot stack on ordinary relief',
+          ),
+        );
+      }
+      if (additionalAmount < 1 ||
+          additionalAmount > maximumCombinedOverage ||
+          maximumCombinedOverage !=
+              FinancialRules.maximumGrandfatheredEmergencyOverage) {
+        issues.add(
+          _issue(
+            'additionalAmount',
+            'grandfathered emergency overage exceeds 1600 CU',
+          ),
+        );
+      }
+    } else if (additionalAmount < 1 ||
         additionalAmount + existingOrdinaryRelief > maximumCombinedOverage ||
         maximumCombinedOverage !=
             FinancialRules.maximumCombinedHardshipOverage) {
@@ -267,9 +293,6 @@ final class HardshipAuthorization {
       issues.add(
         _issue('authorizedOfferIds', 'offer references must be unique'),
       );
-    }
-    if (reason != hardshipAuthorizationReason) {
-      issues.add(_issue('reason', 'unknown hardship authorization reason'));
     }
     if (usedAmount < 0 || usedAmount > additionalAmount) {
       issues.add(_issue('usedAmount', 'used relief exceeds authorization'));

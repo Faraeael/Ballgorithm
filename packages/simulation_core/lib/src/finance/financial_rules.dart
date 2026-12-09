@@ -23,6 +23,10 @@ abstract final class FinancialRules {
   /// Combined ordinary and hardship cap overage ceiling for T08H-P2.
   static const int maximumCombinedHardshipOverage = 1000;
 
+  /// Restricted grandfathered emergency roster-completion limits (T06B0-R1).
+  static const int maximumGrandfatheredEmergencySingleSalary = 800;
+  static const int maximumGrandfatheredEmergencyOverage = 1600;
+
   /// Overage the minimum-roster exception may permit, or null when the
   /// franchise is not eligible. T08C records this rule only; it executes no
   /// relief transaction.

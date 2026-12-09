@@ -388,15 +388,22 @@ final class FreeAgentOfferEvaluator {
       if (hardshipOfferId != null && hardshipException == 0) {
         return 'hardshipNotAuthorized';
       }
+      final finances = career.finances.financesFor(team.id);
       final payrollAfter = capPayroll + salaries.first;
       final allowedRelief = hardshipOfferId == null
           ? ordinaryException
-          : career.finances.financesFor(team.id).capException +
-                hardshipException;
-      if (payrollAfter > FinancialRules.salaryCap + allowedRelief) {
+          : finances.capException + hardshipException;
+      final effectiveCapCeiling =
+          (finances.capGrandfathered &&
+              hardshipOfferId != null &&
+              hardshipException > 0)
+          ? finances.grandfatheredPayroll + hardshipException
+          : FinancialRules.salaryCap + allowedRelief;
+      if (payrollAfter > effectiveCapCeiling) {
         return 'capBreach';
       }
-      if (payrollAfter > FinancialRules.salaryCap &&
+      if (!finances.capGrandfathered &&
+          payrollAfter > FinancialRules.salaryCap &&
           salaries.first != FinancialRules.minimumSalary &&
           hardshipOfferId == null) {
         return 'capBreach';
@@ -472,20 +479,41 @@ final class FreeAgentOfferEvaluator {
         offer.playerId != playerId ||
         offer.seasonYear != career.currentYear ||
         offer.durationYears != durationYears ||
-        offer.firstYearSalary != salary ||
-        authorization == null ||
-        authorization.status != HardshipAuthorizationStatus.unused &&
-            authorization.status != HardshipAuthorizationStatus.consumed ||
+        offer.firstYearSalary != salary) {
+      return 0;
+    }
+    final teamFinances = career.finances.financesFor(team.id);
+    if (authorization == null ||
+        (authorization.status != HardshipAuthorizationStatus.unused &&
+            authorization.status != HardshipAuthorizationStatus.consumed) ||
         !authorization.authorizedOfferIds.contains(offerId) ||
         authorization.seasonYear != career.currentYear ||
-        authorization.existingOrdinaryRelief !=
-            career.finances.financesFor(team.id).capException ||
+        authorization.existingOrdinaryRelief != teamFinances.capException ||
         authorization.additionalAmount < 1 ||
+        authorization.usedAmount > authorization.additionalAmount) {
+      return 0;
+    }
+    if (authorization.reason == grandfatheredEmergencyAuthorizationReason) {
+      if (!teamFinances.capGrandfathered ||
+          authorization.existingOrdinaryRelief != 0 ||
+          durationYears != 1 ||
+          salary > FinancialRules.maximumGrandfatheredEmergencySingleSalary ||
+          authorization.additionalAmount >
+              FinancialRules.maximumGrandfatheredEmergencyOverage ||
+          authorization.maximumCombinedOverage !=
+              FinancialRules.maximumGrandfatheredEmergencyOverage ||
+          authorization.transactionIds.length >=
+              FinancialRules.maximumReliefDeals) {
+        return 0;
+      }
+      return authorization.additionalAmount;
+    }
+    if (teamFinances.capGrandfathered ||
+        authorization.reason != hardshipAuthorizationReason ||
         authorization.existingOrdinaryRelief + authorization.additionalAmount >
             FinancialRules.maximumCombinedHardshipOverage ||
         authorization.maximumCombinedOverage !=
-            FinancialRules.maximumCombinedHardshipOverage ||
-        authorization.usedAmount > authorization.additionalAmount) {
+            FinancialRules.maximumCombinedHardshipOverage) {
       return 0;
     }
     return authorization.additionalAmount;
