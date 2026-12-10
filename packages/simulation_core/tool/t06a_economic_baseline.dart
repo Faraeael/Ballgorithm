@@ -86,21 +86,42 @@ final class _CandidateSnapshot {
 void main(List<String> args) {
   final smoke = args.contains('--smoke');
   final contenderOnly = args.contains('--contender-only');
+  final heldout = args.contains('--heldout');
+  final capturePreMarket = args.contains('--capture-premarket');
   var outDirPath = 'specs/alpha-02c-autonomous-ai-trading';
+  int? seed;
+  FranchiseSituation? situation;
+  var seasonsPerCareer = smoke ? 1 : (heldout ? 2 : 3);
   for (var i = 0; i < args.length - 1; i++) {
-    if (args[i] == '--out') {
-      outDirPath = args[i + 1];
+    switch (args[i]) {
+      case '--out':
+        outDirPath = args[i + 1];
+      case '--seed':
+        seed = int.parse(args[i + 1]);
+      case '--situation':
+        situation = FranchiseSituation.values.byName(args[i + 1]);
+      case '--seasons':
+        seasonsPerCareer = int.parse(args[i + 1]);
     }
   }
   final outDir = Directory(outDirPath);
   if (!outDir.existsSync()) {
     outDir.createSync(recursive: true);
   }
+  final captureDir = Directory('${outDir.path}/preMarket');
+  if (capturePreMarket) captureDir.createSync(recursive: true);
 
-  final specsToRun = (smoke || contenderOnly) ? [_specs.first] : _specs;
-  final seasonsPerCareer = smoke ? 1 : 3;
-
+  final specsToRun = seed == null
+      ? ((smoke || contenderOnly) ? [_specs.first] : _specs)
+      : [
+          _CareerSpec(
+            label: 'T06C-${situation?.name ?? 'unspecified'}',
+            seed: seed,
+            situation: situation ?? FranchiseSituation.contender,
+          ),
+        ];
   final totalSw = Stopwatch()..start();
+
   final seasonSummaries = <Map<String, Object?>>[];
   final marketSummaries = <Map<String, Object?>>[];
   final executedTradeLogs = <Map<String, Object?>>[];
@@ -169,6 +190,11 @@ void main(List<String> args) {
               preRound,
               expectedRoundNumber: round,
             );
+            if (capturePreMarket && season == 1) {
+              File(
+                '${captureDir.path}/${spec.seed}-s1-r$round.json',
+              ).writeAsStringSync(GmCareerCodec.encode(preMarket));
+            }
             final market = AutonomousTradeMarketContext(
               seasonYear: career.currentYear,
               completedRound: round,
@@ -549,9 +575,11 @@ void main(List<String> args) {
   totalSw.stop();
 
   final telemetry = {
-    'mode': contenderOnly
-        ? 'contender-3-season'
-        : (smoke ? 'smoke-1-season' : 'full-12-season'),
+    'mode': heldout
+        ? 't06c-heldout'
+        : (contenderOnly
+              ? 'contender-3-season'
+              : (smoke ? 'smoke-1-season' : 'full-12-season')),
     'platform':
         '${Platform.operatingSystem} ${Platform.operatingSystemVersion}',
     'dartVersion': Platform.version,
@@ -565,9 +593,11 @@ void main(List<String> args) {
     'franchiseStats': franchiseStats,
   };
 
-  final telemetryFile = contenderOnly
-      ? 't06b0-contender-telemetry.json'
-      : 't06a-telemetry.json';
+  final telemetryFile = heldout
+      ? 't06c-heldout-telemetry.json'
+      : (contenderOnly
+            ? 't06b0-contender-telemetry.json'
+            : 't06a-telemetry.json');
   File(
     '${outDir.path}/$telemetryFile',
   ).writeAsStringSync(const JsonEncoder.withIndent('  ').convert(telemetry));

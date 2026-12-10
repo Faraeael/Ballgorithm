@@ -10,6 +10,7 @@ import 'career_phase.dart';
 import 'gm_career.dart';
 import 'trade_api.dart';
 import 'trade_franchise_assessment.dart';
+import 'trade_record.dart';
 import 'trade_service.dart';
 import 'trade_window.dart';
 import 'trade_valuation.dart';
@@ -424,7 +425,31 @@ abstract final class AutonomousTradeCandidateGenerator {
       onTiming,
     );
 
-    final initiatingOrder = _rotatedOrder(aiTeams, market);
+    final seasonTradesByTeam = <TeamId, int>{};
+    for (final record in career.tradeHistory) {
+      if (record.seasonYear == career.currentYear &&
+          record.origin == TradeRecordOrigin.autonomous) {
+        seasonTradesByTeam.update(
+          record.firstTeam,
+          (v) => v + 1,
+          ifAbsent: () => 1,
+        );
+        seasonTradesByTeam.update(
+          record.secondTeam,
+          (v) => v + 1,
+          ifAbsent: () => 1,
+        );
+      }
+    }
+    final eligibleAiTeams = aiTeams
+        .where(
+          (team) =>
+              (seasonTradesByTeam[team.id] ?? 0) < 2 &&
+              team.roster.standardCount >= RosterRules.minRegularSeasonStandard,
+        )
+        .toList();
+
+    final initiatingOrder = _rotatedOrder(eligibleAiTeams, market);
     final initiatorLimit = budget.maxInitiators.clamp(
       0,
       initiatingOrder.length,
@@ -449,7 +474,7 @@ abstract final class AutonomousTradeCandidateGenerator {
     for (final initiator in selectedInitiators) {
       final initiatorView = views[initiator.id]!;
       final partners = <_Partner>[];
-      for (final possible in aiTeams) {
+      for (final possible in eligibleAiTeams) {
         if (possible.id == initiator.id) continue;
         partnerTeamsScanned++;
         final possibleView = views[possible.id]!;
@@ -603,6 +628,7 @@ abstract final class AutonomousTradeCandidateGenerator {
       budget,
       assessmentByTeam,
       market,
+      screenByCanonicalId,
     );
     final selectedIds = {
       for (final candidate in selected) candidate.canonicalId,
@@ -934,6 +960,41 @@ abstract final class AutonomousTradeCandidateGenerator {
     }
 
     // 1. Player-for-player and minimal-compensation player+pick-for-player
+    final effectiveOutgoingForPick = outgoingOptions.isNotEmpty
+        ? outgoingOptions
+        : (initiator.assessment.strategy == FranchiseTradeStrategy.contending &&
+              incomingOptions.isNotEmpty &&
+              (partner.wantsSecondRound || partner.wantsFirstRound))
+        ? [
+            for (final opt
+                in initiator.players
+                    .where(
+                      (p) =>
+                          !initiator.topTwoStarterIds.contains(p.player.id) &&
+                          !isYoungCore(initiator, p),
+                    )
+                    .toList()
+                  ..sort((a, b) {
+                    final aStart = initiator.starterIds.contains(a.player.id)
+                        ? 1
+                        : 0;
+                    final bStart = initiator.starterIds.contains(b.player.id)
+                        ? 1
+                        : 0;
+                    if (aStart != bStart) return aStart.compareTo(bStart);
+                    final byOvr = a.player.attributes.overallRating.compareTo(
+                      b.player.attributes.overallRating,
+                    );
+                    if (byOvr != 0) return byOvr;
+                    return a.player.id.value.compareTo(b.player.id.value);
+                  }))
+              _PlayerFit(opt, (
+                objective: null,
+                evidence: const <AutonomousTradeCandidateSignal>[],
+              )),
+          ].take(2).toList()
+        : const <_PlayerFit>[];
+
     for (final outFit in outgoingOptions.take(4)) {
       for (final inFit in incomingOptions.take(4)) {
         final outOvr = outFit.option.player.attributes.overallRating;
@@ -960,12 +1021,32 @@ abstract final class AutonomousTradeCandidateGenerator {
             ),
           ),
         );
+      }
+    }
+
+    for (final outFit in effectiveOutgoingForPick.take(4)) {
+      for (final inFit in incomingOptions.take(4)) {
+        final outOvr = outFit.option.player.attributes.overallRating;
+        final inOvr = inFit.option.player.attributes.overallRating;
+        final outTopTwo = initiator.topTwoStarterIds.contains(
+          outFit.option.player.id,
+        );
+        final inTopTwo = partner.topTwoStarterIds.contains(
+          inFit.option.player.id,
+        );
+        if (outTopTwo && inOvr < outOvr - 5) continue;
+        if (inTopTwo && outOvr < inOvr - 5) continue;
 
         // Only append a pick when non-rebuilding initiator acquires a clear upgrade,
         // preferring R2 before R1 and never blindly appending R1.
         final ovrUpgrade = inOvr - outOvr;
         final canAddPick =
-            initiator.assessment.strategy != FranchiseTradeStrategy.rebuilding;
+            initiator.assessment.strategy !=
+                FranchiseTradeStrategy.rebuilding &&
+            (initiator.assessment.strategy !=
+                    FranchiseTradeStrategy.contending ||
+                !isYoungCore(initiator, outFit.option) ||
+                ovrUpgrade >= 3);
         if (canAddPick &&
             ovrUpgrade >= 1 &&
             partner.wantsSecondRound &&
@@ -1011,6 +1092,56 @@ abstract final class AutonomousTradeCandidateGenerator {
               ),
             );
           }
+        }
+      }
+    }
+
+    // 1b. Contender reverse pick-for-player when roster has open slot
+    if (initiator.assessment.strategy == FranchiseTradeStrategy.contending &&
+        initiator.standardRosterCount < RosterRules.maxRegularSeasonStandard &&
+        partner.assessment.strategy == FranchiseTradeStrategy.rebuilding &&
+        partner.standardRosterCount > RosterRules.minRegularSeasonStandard) {
+      for (final inFit in incomingOptions.take(2)) {
+        if (isYoungCore(partner, inFit.option)) continue;
+        final inTopTwo = partner.topTwoStarterIds.contains(
+          inFit.option.player.id,
+        );
+        if (!inTopTwo &&
+            partner.wantsSecondRound &&
+            _pickInterest(partner, 2) != null &&
+            initiatorSecond != null) {
+          rawPlans.add(
+            scorePlan(
+              _PackagePlan(
+                template: AutonomousTradePackageTemplate
+                    .playerForFutureSecondRoundPick,
+                initiatingPlayer: null,
+                counterpartyPlayer: inFit,
+                initiatingPick: initiatorSecond,
+                counterpartyPicks: const [],
+                initiatingInterest: inFit.interest,
+                counterpartyInterest: _pickInterest(partner, 2),
+              ),
+            ),
+          );
+        }
+        if (partner.wantsFirstRound &&
+            _pickInterest(partner, 1) != null &&
+            initiatorFirst != null) {
+          rawPlans.add(
+            scorePlan(
+              _PackagePlan(
+                template: AutonomousTradePackageTemplate
+                    .playerForFutureFirstRoundPick,
+                initiatingPlayer: null,
+                counterpartyPlayer: inFit,
+                initiatingPick: initiatorFirst,
+                counterpartyPicks: const [],
+                initiatingInterest: inFit.interest,
+                counterpartyInterest: _pickInterest(partner, 1),
+              ),
+            ),
+          );
         }
       }
     }
@@ -1560,25 +1691,51 @@ abstract final class AutonomousTradeCandidateGenerator {
     AutonomousTradeCandidateBudget budget,
     Map<TeamId, TradeFranchiseAssessment> assessments,
     AutonomousTradeMarketContext market,
+    Map<String, ({bool bothAccepted, bool bothSafe, int minMargin})>
+    screenByCanonicalId,
   ) {
     final maxShortlist = budget.maxShortlist.clamp(0, _maximumShortlist);
     final selected = <AutonomousTradeCandidate>[];
     final usedInitiators = <TeamId>{};
+    final usedTeams = <TeamId>{};
+    final preferAccepted = maxShortlist > 1;
     void add(AutonomousTradeCandidate candidate) {
       selected.add(candidate);
       usedInitiators.add(candidate.initiatingTeamId);
+      usedTeams
+        ..add(candidate.initiatingTeamId)
+        ..add(candidate.counterpartyTeamId);
     }
+
+    final passes = <(bool requireAccepted, bool requireDisjointTeams)>[
+      if (preferAccepted) (true, true),
+      if (preferAccepted) (true, false),
+      (false, true),
+      (false, false),
+    ];
 
     void takeNeeds(int limit) {
       var taken = 0;
-      for (final candidate in candidates) {
-        if (taken >= limit || selected.length >= maxShortlist) break;
-        if (candidate.source != AutonomousTradeCandidateSource.needsDriven ||
-            usedInitiators.contains(candidate.initiatingTeamId)) {
-          continue;
+      for (final (requireAccepted, requireDisjointTeams) in passes) {
+        for (final candidate in candidates) {
+          if (taken >= limit || selected.length >= maxShortlist) break;
+          if (candidate.source != AutonomousTradeCandidateSource.needsDriven ||
+              usedInitiators.contains(candidate.initiatingTeamId)) {
+            continue;
+          }
+          if (requireAccepted &&
+              !(screenByCanonicalId[candidate.canonicalId]?.bothAccepted ??
+                  false)) {
+            continue;
+          }
+          if (requireDisjointTeams &&
+              (usedTeams.contains(candidate.initiatingTeamId) ||
+                  usedTeams.contains(candidate.counterpartyTeamId))) {
+            continue;
+          }
+          add(candidate);
+          taken++;
         }
-        add(candidate);
-        taken++;
       }
     }
 
@@ -1591,33 +1748,56 @@ abstract final class AutonomousTradeCandidateGenerator {
         ...strategies.skip(offset),
         ...strategies.take(offset),
       ];
-      while (taken < limit && selected.length < maxShortlist) {
-        var addedThisPass = false;
-        for (final strategy in strategyOrder) {
-          if (taken >= limit || selected.length >= maxShortlist) break;
-          final candidate = candidates
-              .where(
-                (item) =>
-                    item.source ==
-                        AutonomousTradeCandidateSource.opportunityDriven &&
-                    assessments[item.initiatingTeamId]!.strategy == strategy &&
-                    !usedInitiators.contains(item.initiatingTeamId),
-              )
-              .firstOrNull;
-          if (candidate == null) continue;
-          add(candidate);
-          taken++;
-          addedThisPass = true;
+      for (final (requireAccepted, requireDisjointTeams) in passes) {
+        while (taken < limit && selected.length < maxShortlist) {
+          var addedThisPass = false;
+          for (final strategy in strategyOrder) {
+            if (taken >= limit || selected.length >= maxShortlist) break;
+            final candidate = candidates
+                .where(
+                  (item) =>
+                      item.source ==
+                          AutonomousTradeCandidateSource.opportunityDriven &&
+                      assessments[item.initiatingTeamId]!.strategy ==
+                          strategy &&
+                      !usedInitiators.contains(item.initiatingTeamId) &&
+                      (!requireAccepted ||
+                          (screenByCanonicalId[item.canonicalId]
+                                  ?.bothAccepted ??
+                              false)) &&
+                      (!requireDisjointTeams ||
+                          (!usedTeams.contains(item.initiatingTeamId) &&
+                              !usedTeams.contains(item.counterpartyTeamId))),
+                )
+                .firstOrNull;
+            if (candidate == null) continue;
+            add(candidate);
+            taken++;
+            addedThisPass = true;
+          }
+          if (!addedThisPass) break;
         }
-        if (!addedThisPass) break;
       }
     }
 
     takeNeeds(budget.maxNeedsShortlist);
     takeOpportunities(budget.maxOpportunityShortlist);
-    for (final candidate in candidates) {
-      if (selected.length >= maxShortlist) break;
-      if (!usedInitiators.contains(candidate.initiatingTeamId)) add(candidate);
+    for (final (requireAccepted, requireDisjointTeams) in passes) {
+      for (final candidate in candidates) {
+        if (selected.length >= maxShortlist) break;
+        if (usedInitiators.contains(candidate.initiatingTeamId)) continue;
+        if (requireAccepted &&
+            !(screenByCanonicalId[candidate.canonicalId]?.bothAccepted ??
+                false)) {
+          continue;
+        }
+        if (requireDisjointTeams &&
+            (usedTeams.contains(candidate.initiatingTeamId) ||
+                usedTeams.contains(candidate.counterpartyTeamId))) {
+          continue;
+        }
+        add(candidate);
+      }
     }
     return selected;
   }

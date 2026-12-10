@@ -1,0 +1,2360 @@
+{
+  "caseId": "T06A-CASE-07",
+  "leagueContext": {
+    "careerSituation": "playoff",
+    "seasonYear": 1,
+    "completedRound": 10,
+    "totalRegularSeasonRounds": 82,
+    "tradeDeadlineRound": 55,
+    "leagueSize": 30,
+    "currencyUnit": "CU",
+    "salaryCapRules": {
+      "salaryCap": 41000,
+      "minimumSalary": 400,
+      "maximumSalary": 8000,
+      "twoWaySalary": 250,
+      "annualContractRaisePct": 5,
+      "minRegularSeasonStandard": 14,
+      "maxRegularSeasonStandard": 15,
+      "maxRegularSeasonTwoWay": 3
+    }
+  },
+  "proposedTransaction": {
+    "initiatingFranchise": {
+      "teamId": "team-11",
+      "name": "Southpeak Apex"
+    },
+    "counterpartyFranchise": {
+      "teamId": "team-6",
+      "name": "Silverlake Kestrels"
+    },
+    "fromInitiatorToCounterparty": {
+      "players": [
+        {
+          "playerId": "player-11-2",
+          "name": "Nikolai Dunmore",
+          "age": 22,
+          "naturalPosition": "SF",
+          "supportedSecondaryPositions": [],
+          "overallRating": 73,
+          "observableAttributes": {
+            "insideScoring": 72,
+            "midrange": 71,
+            "threePoint": 74,
+            "freeThrow": 69,
+            "passing": 67,
+            "ballHandling": 73,
+            "perimeterDefense": 64,
+            "interiorDefense": 75,
+            "rebounding": 65,
+            "athleticism": 86,
+            "stamina": 65,
+            "basketballIQ": 90
+          },
+          "rosterCategory": "standard",
+          "isStarter": false,
+          "plannedRotationMinutes": 20.9,
+          "recentActualMinutes": {
+            "gamesPlayed": 10,
+            "avgMinutes": 21.3,
+            "last5GameMinutes": [
+              18.1,
+              20.2,
+              26.1,
+              19.4,
+              23.3
+            ]
+          },
+          "isOutgoingInProposal": true,
+          "contract": {
+            "currentYearSalary": 4100,
+            "yearsRemaining": 2,
+            "totalRemainingGuaranteed": 8405,
+            "remainingSalariesByYear": {
+              "year_1": 4100,
+              "year_2": 4305
+            },
+            "source": "legacy"
+          }
+        }
+      ],
+      "futureDraftPicks": [
+        {
+          "draftYear": 2,
+          "round": 2,
+          "originalOwnerTeamId": "team-11",
+          "originalOwnerName": "Southpeak Apex",
+          "currentOwnerTeamId": "team-11",
+          "originalOwnerStandingsRank": 1,
+          "projectedQualityBand": "late (projected playoff/contender range)"
+        }
+      ]
+    },
+    "fromCounterpartyToInitiator": {
+      "players": [
+        {
+          "playerId": "free-agent-18",
+          "name": "Jalen Eastwick",
+          "age": 34,
+          "naturalPosition": "SF",
+          "supportedSecondaryPositions": [],
+          "overallRating": 74,
+          "observableAttributes": {
+            "insideScoring": 62,
+            "midrange": 75,
+            "threePoint": 86,
+            "freeThrow": 60,
+            "passing": 77,
+            "ballHandling": 68,
+            "perimeterDefense": 67,
+            "interiorDefense": 70,
+            "rebounding": 79,
+            "athleticism": 92,
+            "stamina": 79,
+            "basketballIQ": 73
+          },
+          "rosterCategory": "standard",
+          "isStarter": true,
+          "plannedRotationMinutes": 31.3,
+          "recentActualMinutes": {
+            "gamesPlayed": 10,
+            "avgMinutes": 33.6,
+            "last5GameMinutes": [
+              34.9,
+              34.3,
+              36.5,
+              32.0,
+              35.0
+            ]
+          },
+          "isOutgoingInProposal": true,
+          "contract": {
+            "currentYearSalary": 3010,
+            "yearsRemaining": 1,
+            "totalRemainingGuaranteed": 3010,
+            "remainingSalariesByYear": {
+              "year_1": 3010
+            },
+            "source": "freeAgent"
+          }
+        }
+      ],
+      "futureDraftPicks": []
+    }
+  },
+  "franchises": {
+    "initiator": {
+      "teamId": "team-11",
+      "name": "Southpeak Apex",
+      "abbreviation": "SPA",
+      "managementStrategy": "contending",
+      "standings": {
+        "leagueRank": 1,
+        "wins": 10,
+        "losses": 0,
+        "gamesPlayed": 10,
+        "winPct": 1.0,
+        "pointDifferential": 387
+      },
+      "financials": {
+        "salaryCap": 41000,
+        "currentYearPayroll": 40840,
+        "capRoom": 160,
+        "capGrandfathered": false,
+        "grandfatheredPayroll": 0,
+        "cash": 19000,
+        "debt": 0,
+        "totalGuaranteedRemaining": 68633,
+        "committedPayrollByYear": {
+          "year_1": 40840,
+          "year_2": 24927,
+          "year_3": 2866
+        }
+      },
+      "rotation": {
+        "coachingEnabled": false,
+        "startingLineup": {
+          "PG": {
+            "playerId": "player-11-5",
+            "name": "Pavel Castellan",
+            "naturalPosition": "PG",
+            "overallRating": 70,
+            "plannedMinutes": 31.3
+          },
+          "SG": {
+            "playerId": "player-11-3",
+            "name": "Cassius Yarrow",
+            "naturalPosition": "SG",
+            "overallRating": 75,
+            "plannedMinutes": 31.3
+          },
+          "SF": {
+            "playerId": "free-agent-60",
+            "name": "Alonso Pellegrini",
+            "naturalPosition": "SF",
+            "overallRating": 74,
+            "plannedMinutes": 31.3
+          },
+          "PF": {
+            "playerId": "player-11-1",
+            "name": "Nadir Jansen",
+            "naturalPosition": "PF",
+            "overallRating": 76,
+            "plannedMinutes": 31.3
+          },
+          "C": {
+            "playerId": "player-11-4",
+            "name": "Gideon Ortega",
+            "naturalPosition": "C",
+            "overallRating": 69,
+            "plannedMinutes": 31.3
+          }
+        },
+        "plannedRotationMinutes": [
+          {
+            "playerId": "player-11-1",
+            "name": "Nadir Jansen",
+            "position": "PF",
+            "overallRating": 76,
+            "plannedMinutes": 31.3
+          },
+          {
+            "playerId": "player-11-3",
+            "name": "Cassius Yarrow",
+            "position": "SG",
+            "overallRating": 75,
+            "plannedMinutes": 31.3
+          },
+          {
+            "playerId": "player-11-4",
+            "name": "Gideon Ortega",
+            "position": "C",
+            "overallRating": 69,
+            "plannedMinutes": 31.3
+          },
+          {
+            "playerId": "player-11-5",
+            "name": "Pavel Castellan",
+            "position": "PG",
+            "overallRating": 70,
+            "plannedMinutes": 31.3
+          },
+          {
+            "playerId": "free-agent-60",
+            "name": "Alonso Pellegrini",
+            "position": "SF",
+            "overallRating": 74,
+            "plannedMinutes": 31.3
+          },
+          {
+            "playerId": "player-11-2",
+            "name": "Nikolai Dunmore",
+            "position": "SF",
+            "overallRating": 73,
+            "plannedMinutes": 20.9
+          },
+          {
+            "playerId": "player-11-6",
+            "name": "Gideon Jansen",
+            "position": "PG",
+            "overallRating": 63,
+            "plannedMinutes": 20.9
+          },
+          {
+            "playerId": "player-11-10",
+            "name": "Emeka Nakamura",
+            "position": "SF",
+            "overallRating": 60,
+            "plannedMinutes": 20.9
+          },
+          {
+            "playerId": "free-agent-37",
+            "name": "Adrian Calloway",
+            "position": "PF",
+            "overallRating": 70,
+            "plannedMinutes": 20.9
+          }
+        ]
+      },
+      "positionalDepth": {
+        "PG": {
+          "standardCount": 3,
+          "starter": {
+            "name": "Pavel Castellan",
+            "naturalPosition": "PG",
+            "overallRating": 70
+          },
+          "backups": [
+            {
+              "playerId": "player-11-6",
+              "name": "Gideon Jansen",
+              "age": 27,
+              "overallRating": 63,
+              "salary": 2600
+            },
+            {
+              "playerId": "player-11-8",
+              "name": "Silas Ravensworth",
+              "age": 26,
+              "overallRating": 60,
+              "salary": 2000
+            }
+          ]
+        },
+        "SG": {
+          "standardCount": 3,
+          "starter": {
+            "name": "Cassius Yarrow",
+            "naturalPosition": "SG",
+            "overallRating": 75
+          },
+          "backups": [
+            {
+              "playerId": "player-11-9",
+              "name": "Felix Zeller",
+              "age": 26,
+              "overallRating": 58,
+              "salary": 2000
+            },
+            {
+              "playerId": "player-11-11",
+              "name": "Luca Zeller",
+              "age": 26,
+              "overallRating": 58,
+              "salary": 2000
+            }
+          ]
+        },
+        "SF": {
+          "standardCount": 3,
+          "starter": {
+            "name": "Alonso Pellegrini",
+            "naturalPosition": "SF",
+            "overallRating": 74
+          },
+          "backups": [
+            {
+              "playerId": "player-11-2",
+              "name": "Nikolai Dunmore",
+              "age": 22,
+              "overallRating": 73,
+              "salary": 4100
+            },
+            {
+              "playerId": "player-11-10",
+              "name": "Emeka Nakamura",
+              "age": 27,
+              "overallRating": 60,
+              "salary": 2000
+            }
+          ]
+        },
+        "PF": {
+          "standardCount": 3,
+          "starter": {
+            "name": "Nadir Jansen",
+            "naturalPosition": "PF",
+            "overallRating": 76
+          },
+          "backups": [
+            {
+              "playerId": "free-agent-37",
+              "name": "Adrian Calloway",
+              "age": 27,
+              "overallRating": 70,
+              "salary": 2600
+            },
+            {
+              "playerId": "player-11-12",
+              "name": "Dario Quintero",
+              "age": 36,
+              "overallRating": 56,
+              "salary": 1500
+            }
+          ]
+        },
+        "C": {
+          "standardCount": 2,
+          "starter": {
+            "name": "Gideon Ortega",
+            "naturalPosition": "C",
+            "overallRating": 69
+          },
+          "backups": [
+            {
+              "playerId": "player-11-7",
+              "name": "Yusuf Grimsby",
+              "age": 35,
+              "overallRating": 57,
+              "salary": 1500
+            }
+          ]
+        }
+      },
+      "positionalWeaknesses": [],
+      "outgoingPlayerReplacements": {
+        "Nikolai Dunmore": {
+          "outgoingPlayer": {
+            "playerId": "player-11-2",
+            "naturalPosition": "SF",
+            "overallRating": 73
+          },
+          "internalNaturalPositionReplacements": [
+            {
+              "playerId": "free-agent-60",
+              "name": "Alonso Pellegrini",
+              "age": 30,
+              "overallRating": 74,
+              "plannedMinutes": 31.3
+            },
+            {
+              "playerId": "player-11-10",
+              "name": "Emeka Nakamura",
+              "age": 27,
+              "overallRating": 60,
+              "plannedMinutes": 20.9
+            }
+          ],
+          "incomingTradePlayers": [
+            {
+              "playerId": "free-agent-18",
+              "name": "Jalen Eastwick",
+              "naturalPosition": "SF",
+              "age": 34,
+              "overallRating": 74
+            }
+          ]
+        }
+      },
+      "roster": {
+        "standardCount": 14,
+        "twoWayCount": 0,
+        "standardPlayers": [
+          {
+            "playerId": "player-11-1",
+            "name": "Nadir Jansen",
+            "age": 38,
+            "naturalPosition": "PF",
+            "supportedSecondaryPositions": [],
+            "overallRating": 76,
+            "observableAttributes": {
+              "insideScoring": 69,
+              "midrange": 70,
+              "threePoint": 70,
+              "freeThrow": 70,
+              "passing": 70,
+              "ballHandling": 58,
+              "perimeterDefense": 79,
+              "interiorDefense": 83,
+              "rebounding": 71,
+              "athleticism": 94,
+              "stamina": 84,
+              "basketballIQ": 91
+            },
+            "rosterCategory": "standard",
+            "isStarter": true,
+            "plannedRotationMinutes": 31.3,
+            "recentActualMinutes": {
+              "gamesPlayed": 10,
+              "avgMinutes": 32.2,
+              "last5GameMinutes": [
+                31.8,
+                33.8,
+                35.7,
+                31.4,
+                29.0
+              ]
+            },
+            "isOutgoingInProposal": false,
+            "contract": {
+              "currentYearSalary": 5000,
+              "yearsRemaining": 1,
+              "totalRemainingGuaranteed": 5000,
+              "remainingSalariesByYear": {
+                "year_1": 5000
+              },
+              "source": "legacy"
+            }
+          },
+          {
+            "playerId": "player-11-3",
+            "name": "Cassius Yarrow",
+            "age": 30,
+            "naturalPosition": "SG",
+            "supportedSecondaryPositions": [],
+            "overallRating": 75,
+            "observableAttributes": {
+              "insideScoring": 67,
+              "midrange": 78,
+              "threePoint": 78,
+              "freeThrow": 99,
+              "passing": 72,
+              "ballHandling": 95,
+              "perimeterDefense": 74,
+              "interiorDefense": 56,
+              "rebounding": 66,
+              "athleticism": 64,
+              "stamina": 62,
+              "basketballIQ": 85
+            },
+            "rosterCategory": "standard",
+            "isStarter": true,
+            "plannedRotationMinutes": 31.3,
+            "recentActualMinutes": {
+              "gamesPlayed": 10,
+              "avgMinutes": 29.0,
+              "last5GameMinutes": [
+                32.2,
+                32.5,
+                25.6,
+                32.3,
+                27.3
+              ]
+            },
+            "isOutgoingInProposal": false,
+            "contract": {
+              "currentYearSalary": 5000,
+              "yearsRemaining": 1,
+              "totalRemainingGuaranteed": 5000,
+              "remainingSalariesByYear": {
+                "year_1": 5000
+              },
+              "source": "legacy"
+            }
+          },
+          {
+            "playerId": "free-agent-60",
+            "name": "Alonso Pellegrini",
+            "age": 30,
+            "naturalPosition": "SF",
+            "supportedSecondaryPositions": [],
+            "overallRating": 74,
+            "observableAttributes": {
+              "insideScoring": 63,
+              "midrange": 79,
+              "threePoint": 62,
+              "freeThrow": 72,
+              "passing": 70,
+              "ballHandling": 79,
+              "perimeterDefense": 73,
+              "interiorDefense": 84,
+              "rebounding": 65,
+              "athleticism": 78,
+              "stamina": 87,
+              "basketballIQ": 72
+            },
+            "rosterCategory": "standard",
+            "isStarter": true,
+            "plannedRotationMinutes": 31.3,
+            "recentActualMinutes": {
+              "gamesPlayed": 10,
+              "avgMinutes": 32.7,
+              "last5GameMinutes": [
+                30.4,
+                31.4,
+                35.2,
+                32.5,
+                29.5
+              ]
+            },
+            "isOutgoingInProposal": false,
+            "contract": {
+              "currentYearSalary": 3140,
+              "yearsRemaining": 2,
+              "totalRemainingGuaranteed": 6437,
+              "remainingSalariesByYear": {
+                "year_1": 3140,
+                "year_2": 3297
+              },
+              "source": "freeAgent"
+            }
+          },
+          {
+            "playerId": "player-11-2",
+            "name": "Nikolai Dunmore",
+            "age": 22,
+            "naturalPosition": "SF",
+            "supportedSecondaryPositions": [],
+            "overallRating": 73,
+            "observableAttributes": {
+              "insideScoring": 72,
+              "midrange": 71,
+              "threePoint": 74,
+              "freeThrow": 69,
+              "passing": 67,
+              "ballHandling": 73,
+              "perimeterDefense": 64,
+              "interiorDefense": 75,
+              "rebounding": 65,
+              "athleticism": 86,
+              "stamina": 65,
+              "basketballIQ": 90
+            },
+            "rosterCategory": "standard",
+            "isStarter": false,
+            "plannedRotationMinutes": 20.9,
+            "recentActualMinutes": {
+              "gamesPlayed": 10,
+              "avgMinutes": 21.3,
+              "last5GameMinutes": [
+                18.1,
+                20.2,
+                26.1,
+                19.4,
+                23.3
+              ]
+            },
+            "isOutgoingInProposal": true,
+            "contract": {
+              "currentYearSalary": 4100,
+              "yearsRemaining": 2,
+              "totalRemainingGuaranteed": 8405,
+              "remainingSalariesByYear": {
+                "year_1": 4100,
+                "year_2": 4305
+              },
+              "source": "legacy"
+            }
+          },
+          {
+            "playerId": "free-agent-37",
+            "name": "Adrian Calloway",
+            "age": 27,
+            "naturalPosition": "PF",
+            "supportedSecondaryPositions": [],
+            "overallRating": 70,
+            "observableAttributes": {
+              "insideScoring": 77,
+              "midrange": 70,
+              "threePoint": 69,
+              "freeThrow": 59,
+              "passing": 82,
+              "ballHandling": 69,
+              "perimeterDefense": 60,
+              "interiorDefense": 61,
+              "rebounding": 80,
+              "athleticism": 74,
+              "stamina": 80,
+              "basketballIQ": 57
+            },
+            "rosterCategory": "standard",
+            "isStarter": false,
+            "plannedRotationMinutes": 20.9,
+            "recentActualMinutes": {
+              "gamesPlayed": 10,
+              "avgMinutes": 21.0,
+              "last5GameMinutes": [
+                20.1,
+                18.3,
+                18.4,
+                22.3,
+                24.7
+              ]
+            },
+            "isOutgoingInProposal": false,
+            "contract": {
+              "currentYearSalary": 2600,
+              "yearsRemaining": 3,
+              "totalRemainingGuaranteed": 8196,
+              "remainingSalariesByYear": {
+                "year_1": 2600,
+                "year_2": 2730,
+                "year_3": 2866
+              },
+              "source": "freeAgent"
+            }
+          },
+          {
+            "playerId": "player-11-5",
+            "name": "Pavel Castellan",
+            "age": 34,
+            "naturalPosition": "PG",
+            "supportedSecondaryPositions": [],
+            "overallRating": 70,
+            "observableAttributes": {
+              "insideScoring": 65,
+              "midrange": 81,
+              "threePoint": 78,
+              "freeThrow": 71,
+              "passing": 85,
+              "ballHandling": 87,
+              "perimeterDefense": 67,
+              "interiorDefense": 53,
+              "rebounding": 42,
+              "athleticism": 86,
+              "stamina": 56,
+              "basketballIQ": 64
+            },
+            "rosterCategory": "standard",
+            "isStarter": true,
+            "plannedRotationMinutes": 31.3,
+            "recentActualMinutes": {
+              "gamesPlayed": 10,
+              "avgMinutes": 31.8,
+              "last5GameMinutes": [
+                31.6,
+                34.1,
+                32.2,
+                29.1,
+                35.6
+              ]
+            },
+            "isOutgoingInProposal": false,
+            "contract": {
+              "currentYearSalary": 4100,
+              "yearsRemaining": 1,
+              "totalRemainingGuaranteed": 4100,
+              "remainingSalariesByYear": {
+                "year_1": 4100
+              },
+              "source": "legacy"
+            }
+          },
+          {
+            "playerId": "player-11-4",
+            "name": "Gideon Ortega",
+            "age": 28,
+            "naturalPosition": "C",
+            "supportedSecondaryPositions": [],
+            "overallRating": 69,
+            "observableAttributes": {
+              "insideScoring": 83,
+              "midrange": 61,
+              "threePoint": 66,
+              "freeThrow": 45,
+              "passing": 50,
+              "ballHandling": 49,
+              "perimeterDefense": 51,
+              "interiorDefense": 93,
+              "rebounding": 83,
+              "athleticism": 76,
+              "stamina": 89,
+              "basketballIQ": 86
+            },
+            "rosterCategory": "standard",
+            "isStarter": true,
+            "plannedRotationMinutes": 31.3,
+            "recentActualMinutes": {
+              "gamesPlayed": 10,
+              "avgMinutes": 31.2,
+              "last5GameMinutes": [
+                33.7,
+                29.3,
+                30.8,
+                31.3,
+                27.9
+              ]
+            },
+            "isOutgoingInProposal": false,
+            "contract": {
+              "currentYearSalary": 3300,
+              "yearsRemaining": 2,
+              "totalRemainingGuaranteed": 6765,
+              "remainingSalariesByYear": {
+                "year_1": 3300,
+                "year_2": 3465
+              },
+              "source": "legacy"
+            }
+          },
+          {
+            "playerId": "player-11-6",
+            "name": "Gideon Jansen",
+            "age": 27,
+            "naturalPosition": "PG",
+            "supportedSecondaryPositions": [],
+            "overallRating": 63,
+            "observableAttributes": {
+              "insideScoring": 53,
+              "midrange": 52,
+              "threePoint": 55,
+              "freeThrow": 58,
+              "passing": 87,
+              "ballHandling": 68,
+              "perimeterDefense": 82,
+              "interiorDefense": 47,
+              "rebounding": 53,
+              "athleticism": 55,
+              "stamina": 68,
+              "basketballIQ": 76
+            },
+            "rosterCategory": "standard",
+            "isStarter": false,
+            "plannedRotationMinutes": 20.9,
+            "recentActualMinutes": {
+              "gamesPlayed": 10,
+              "avgMinutes": 20.6,
+              "last5GameMinutes": [
+                17.7,
+                21.3,
+                20.4,
+                19.8,
+                20.9
+              ]
+            },
+            "isOutgoingInProposal": false,
+            "contract": {
+              "currentYearSalary": 2600,
+              "yearsRemaining": 2,
+              "totalRemainingGuaranteed": 5330,
+              "remainingSalariesByYear": {
+                "year_1": 2600,
+                "year_2": 2730
+              },
+              "source": "legacy"
+            }
+          },
+          {
+            "playerId": "player-11-10",
+            "name": "Emeka Nakamura",
+            "age": 27,
+            "naturalPosition": "SF",
+            "supportedSecondaryPositions": [],
+            "overallRating": 60,
+            "observableAttributes": {
+              "insideScoring": 66,
+              "midrange": 66,
+              "threePoint": 62,
+              "freeThrow": 46,
+              "passing": 58,
+              "ballHandling": 71,
+              "perimeterDefense": 50,
+              "interiorDefense": 54,
+              "rebounding": 54,
+              "athleticism": 70,
+              "stamina": 66,
+              "basketballIQ": 56
+            },
+            "rosterCategory": "standard",
+            "isStarter": false,
+            "plannedRotationMinutes": 20.9,
+            "recentActualMinutes": {
+              "gamesPlayed": 10,
+              "avgMinutes": 20.1,
+              "last5GameMinutes": [
+                24.4,
+                19.2,
+                15.5,
+                22.0,
+                21.9
+              ]
+            },
+            "isOutgoingInProposal": false,
+            "contract": {
+              "currentYearSalary": 2000,
+              "yearsRemaining": 2,
+              "totalRemainingGuaranteed": 4100,
+              "remainingSalariesByYear": {
+                "year_1": 2000,
+                "year_2": 2100
+              },
+              "source": "legacy"
+            }
+          },
+          {
+            "playerId": "player-11-8",
+            "name": "Silas Ravensworth",
+            "age": 26,
+            "naturalPosition": "PG",
+            "supportedSecondaryPositions": [],
+            "overallRating": 60,
+            "observableAttributes": {
+              "insideScoring": 61,
+              "midrange": 80,
+              "threePoint": 67,
+              "freeThrow": 48,
+              "passing": 72,
+              "ballHandling": 82,
+              "perimeterDefense": 55,
+              "interiorDefense": 33,
+              "rebounding": 19,
+              "athleticism": 71,
+              "stamina": 62,
+              "basketballIQ": 65
+            },
+            "rosterCategory": "standard",
+            "isStarter": false,
+            "plannedRotationMinutes": 0.0,
+            "recentActualMinutes": {
+              "gamesPlayed": 10,
+              "avgMinutes": 0.0,
+              "last5GameMinutes": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "isOutgoingInProposal": false,
+            "contract": {
+              "currentYearSalary": 2000,
+              "yearsRemaining": 2,
+              "totalRemainingGuaranteed": 4100,
+              "remainingSalariesByYear": {
+                "year_1": 2000,
+                "year_2": 2100
+              },
+              "source": "legacy"
+            }
+          },
+          {
+            "playerId": "player-11-11",
+            "name": "Luca Zeller",
+            "age": 26,
+            "naturalPosition": "SG",
+            "supportedSecondaryPositions": [],
+            "overallRating": 58,
+            "observableAttributes": {
+              "insideScoring": 43,
+              "midrange": 51,
+              "threePoint": 76,
+              "freeThrow": 56,
+              "passing": 55,
+              "ballHandling": 70,
+              "perimeterDefense": 77,
+              "interiorDefense": 37,
+              "rebounding": 44,
+              "athleticism": 59,
+              "stamina": 67,
+              "basketballIQ": 60
+            },
+            "rosterCategory": "standard",
+            "isStarter": false,
+            "plannedRotationMinutes": 0.0,
+            "recentActualMinutes": {
+              "gamesPlayed": 10,
+              "avgMinutes": 0.0,
+              "last5GameMinutes": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "isOutgoingInProposal": false,
+            "contract": {
+              "currentYearSalary": 2000,
+              "yearsRemaining": 2,
+              "totalRemainingGuaranteed": 4100,
+              "remainingSalariesByYear": {
+                "year_1": 2000,
+                "year_2": 2100
+              },
+              "source": "legacy"
+            }
+          },
+          {
+            "playerId": "player-11-9",
+            "name": "Felix Zeller",
+            "age": 26,
+            "naturalPosition": "SG",
+            "supportedSecondaryPositions": [],
+            "overallRating": 58,
+            "observableAttributes": {
+              "insideScoring": 56,
+              "midrange": 59,
+              "threePoint": 64,
+              "freeThrow": 65,
+              "passing": 68,
+              "ballHandling": 53,
+              "perimeterDefense": 68,
+              "interiorDefense": 50,
+              "rebounding": 42,
+              "athleticism": 62,
+              "stamina": 55,
+              "basketballIQ": 55
+            },
+            "rosterCategory": "standard",
+            "isStarter": false,
+            "plannedRotationMinutes": 0.0,
+            "recentActualMinutes": {
+              "gamesPlayed": 10,
+              "avgMinutes": 0.0,
+              "last5GameMinutes": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "isOutgoingInProposal": false,
+            "contract": {
+              "currentYearSalary": 2000,
+              "yearsRemaining": 2,
+              "totalRemainingGuaranteed": 4100,
+              "remainingSalariesByYear": {
+                "year_1": 2000,
+                "year_2": 2100
+              },
+              "source": "legacy"
+            }
+          },
+          {
+            "playerId": "player-11-7",
+            "name": "Yusuf Grimsby",
+            "age": 35,
+            "naturalPosition": "C",
+            "supportedSecondaryPositions": [],
+            "overallRating": 57,
+            "observableAttributes": {
+              "insideScoring": 85,
+              "midrange": 45,
+              "threePoint": 46,
+              "freeThrow": 42,
+              "passing": 48,
+              "ballHandling": 48,
+              "perimeterDefense": 29,
+              "interiorDefense": 74,
+              "rebounding": 83,
+              "athleticism": 58,
+              "stamina": 50,
+              "basketballIQ": 72
+            },
+            "rosterCategory": "standard",
+            "isStarter": false,
+            "plannedRotationMinutes": 0.0,
+            "recentActualMinutes": {
+              "gamesPlayed": 10,
+              "avgMinutes": 0.0,
+              "last5GameMinutes": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "isOutgoingInProposal": false,
+            "contract": {
+              "currentYearSalary": 1500,
+              "yearsRemaining": 1,
+              "totalRemainingGuaranteed": 1500,
+              "remainingSalariesByYear": {
+                "year_1": 1500
+              },
+              "source": "legacy"
+            }
+          },
+          {
+            "playerId": "player-11-12",
+            "name": "Dario Quintero",
+            "age": 36,
+            "naturalPosition": "PF",
+            "supportedSecondaryPositions": [],
+            "overallRating": 56,
+            "observableAttributes": {
+              "insideScoring": 61,
+              "midrange": 55,
+              "threePoint": 64,
+              "freeThrow": 38,
+              "passing": 56,
+              "ballHandling": 60,
+              "perimeterDefense": 34,
+              "interiorDefense": 71,
+              "rebounding": 47,
+              "athleticism": 53,
+              "stamina": 67,
+              "basketballIQ": 61
+            },
+            "rosterCategory": "standard",
+            "isStarter": false,
+            "plannedRotationMinutes": 0.0,
+            "recentActualMinutes": {
+              "gamesPlayed": 10,
+              "avgMinutes": 0.0,
+              "last5GameMinutes": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "isOutgoingInProposal": false,
+            "contract": {
+              "currentYearSalary": 1500,
+              "yearsRemaining": 1,
+              "totalRemainingGuaranteed": 1500,
+              "remainingSalariesByYear": {
+                "year_1": 1500
+              },
+              "source": "legacy"
+            }
+          }
+        ],
+        "twoWayPlayers": []
+      },
+      "remainingDraftCapital": {
+        "totalFuturePicks": 8,
+        "round1Picks": 4,
+        "round2Picks": 4,
+        "picks": [
+          {
+            "draftYear": 2,
+            "round": 1,
+            "originalOwnerTeamId": "team-11",
+            "originalOwnerName": "Southpeak Apex",
+            "currentOwnerTeamId": "team-11",
+            "originalOwnerStandingsRank": 1,
+            "projectedQualityBand": "late (projected playoff/contender range)"
+          },
+          {
+            "draftYear": 2,
+            "round": 2,
+            "originalOwnerTeamId": "team-11",
+            "originalOwnerName": "Southpeak Apex",
+            "currentOwnerTeamId": "team-11",
+            "originalOwnerStandingsRank": 1,
+            "projectedQualityBand": "late (projected playoff/contender range)"
+          },
+          {
+            "draftYear": 3,
+            "round": 1,
+            "originalOwnerTeamId": "team-11",
+            "originalOwnerName": "Southpeak Apex",
+            "currentOwnerTeamId": "team-11",
+            "originalOwnerStandingsRank": 1,
+            "projectedQualityBand": "late (projected playoff/contender range)"
+          },
+          {
+            "draftYear": 3,
+            "round": 2,
+            "originalOwnerTeamId": "team-11",
+            "originalOwnerName": "Southpeak Apex",
+            "currentOwnerTeamId": "team-11",
+            "originalOwnerStandingsRank": 1,
+            "projectedQualityBand": "late (projected playoff/contender range)"
+          },
+          {
+            "draftYear": 4,
+            "round": 1,
+            "originalOwnerTeamId": "team-11",
+            "originalOwnerName": "Southpeak Apex",
+            "currentOwnerTeamId": "team-11",
+            "originalOwnerStandingsRank": 1,
+            "projectedQualityBand": "late (projected playoff/contender range)"
+          },
+          {
+            "draftYear": 4,
+            "round": 2,
+            "originalOwnerTeamId": "team-11",
+            "originalOwnerName": "Southpeak Apex",
+            "currentOwnerTeamId": "team-11",
+            "originalOwnerStandingsRank": 1,
+            "projectedQualityBand": "late (projected playoff/contender range)"
+          },
+          {
+            "draftYear": 5,
+            "round": 1,
+            "originalOwnerTeamId": "team-11",
+            "originalOwnerName": "Southpeak Apex",
+            "currentOwnerTeamId": "team-11",
+            "originalOwnerStandingsRank": 1,
+            "projectedQualityBand": "late (projected playoff/contender range)"
+          },
+          {
+            "draftYear": 5,
+            "round": 2,
+            "originalOwnerTeamId": "team-11",
+            "originalOwnerName": "Southpeak Apex",
+            "currentOwnerTeamId": "team-11",
+            "originalOwnerStandingsRank": 1,
+            "projectedQualityBand": "late (projected playoff/contender range)"
+          }
+        ]
+      }
+    },
+    "counterparty": {
+      "teamId": "team-6",
+      "name": "Silverlake Kestrels",
+      "abbreviation": "SLK",
+      "managementStrategy": "rebuilding",
+      "standings": {
+        "leagueRank": 22,
+        "wins": 3,
+        "losses": 7,
+        "gamesPlayed": 10,
+        "winPct": 0.3,
+        "pointDifferential": -132
+      },
+      "financials": {
+        "salaryCap": 41000,
+        "currentYearPayroll": 17660,
+        "capRoom": 23340,
+        "capGrandfathered": false,
+        "grandfatheredPayroll": 0,
+        "cash": 13000,
+        "debt": 0,
+        "totalGuaranteedRemaining": 31795,
+        "committedPayrollByYear": {
+          "year_1": 18160,
+          "year_2": 12312,
+          "year_3": 1323
+        }
+      },
+      "rotation": {
+        "coachingEnabled": false,
+        "startingLineup": {
+          "PG": {
+            "playerId": "player-6-1",
+            "name": "Silas Sandoval",
+            "naturalPosition": "PG",
+            "overallRating": 56,
+            "plannedMinutes": 31.3
+          },
+          "SG": {
+            "playerId": "player-6-3",
+            "name": "Andrei Halloran",
+            "naturalPosition": "SG",
+            "overallRating": 56,
+            "plannedMinutes": 31.3
+          },
+          "SF": {
+            "playerId": "free-agent-18",
+            "name": "Jalen Eastwick",
+            "naturalPosition": "SF",
+            "overallRating": 74,
+            "plannedMinutes": 31.3
+          },
+          "PF": {
+            "playerId": "prospect-y1-5",
+            "name": "Andrei Kovacs",
+            "naturalPosition": "PF",
+            "overallRating": 57,
+            "plannedMinutes": 31.3
+          },
+          "C": {
+            "playerId": "player-6-2",
+            "name": "Nikolai Barlow",
+            "naturalPosition": "C",
+            "overallRating": 57,
+            "plannedMinutes": 31.3
+          }
+        },
+        "plannedRotationMinutes": [
+          {
+            "playerId": "player-6-1",
+            "name": "Silas Sandoval",
+            "position": "PG",
+            "overallRating": 56,
+            "plannedMinutes": 31.3
+          },
+          {
+            "playerId": "player-6-2",
+            "name": "Nikolai Barlow",
+            "position": "C",
+            "overallRating": 57,
+            "plannedMinutes": 31.3
+          },
+          {
+            "playerId": "player-6-3",
+            "name": "Andrei Halloran",
+            "position": "SG",
+            "overallRating": 56,
+            "plannedMinutes": 31.3
+          },
+          {
+            "playerId": "prospect-y1-5",
+            "name": "Andrei Kovacs",
+            "position": "PF",
+            "overallRating": 57,
+            "plannedMinutes": 31.3
+          },
+          {
+            "playerId": "free-agent-18",
+            "name": "Jalen Eastwick",
+            "position": "SF",
+            "overallRating": 74,
+            "plannedMinutes": 31.3
+          },
+          {
+            "playerId": "player-6-4",
+            "name": "Adrian Sinclair",
+            "position": "PF",
+            "overallRating": 56,
+            "plannedMinutes": 20.9
+          },
+          {
+            "playerId": "player-6-5",
+            "name": "Oren Valdez",
+            "position": "SF",
+            "overallRating": 54,
+            "plannedMinutes": 20.9
+          },
+          {
+            "playerId": "player-6-9",
+            "name": "Jonas Ferrante",
+            "position": "PF",
+            "overallRating": 52,
+            "plannedMinutes": 20.9
+          },
+          {
+            "playerId": "player-6-10",
+            "name": "Bastian Kestrel",
+            "position": "PG",
+            "overallRating": 53,
+            "plannedMinutes": 20.9
+          }
+        ]
+      },
+      "positionalDepth": {
+        "PG": {
+          "standardCount": 3,
+          "starter": {
+            "name": "Silas Sandoval",
+            "naturalPosition": "PG",
+            "overallRating": 56
+          },
+          "backups": [
+            {
+              "playerId": "player-6-10",
+              "name": "Bastian Kestrel",
+              "age": 31,
+              "overallRating": 53,
+              "salary": 1100
+            },
+            {
+              "playerId": "player-6-8",
+              "name": "Rafael Kovacs",
+              "age": 32,
+              "overallRating": 48,
+              "salary": 800
+            }
+          ]
+        },
+        "SG": {
+          "standardCount": 3,
+          "starter": {
+            "name": "Andrei Halloran",
+            "naturalPosition": "SG",
+            "overallRating": 56
+          },
+          "backups": [
+            {
+              "playerId": "player-6-6",
+              "name": "Dante Sinclair",
+              "age": 27,
+              "overallRating": 49,
+              "salary": 800
+            },
+            {
+              "playerId": "player-6-12",
+              "name": "Bastian Bellamy",
+              "age": 25,
+              "overallRating": 45,
+              "salary": 550
+            }
+          ]
+        },
+        "SF": {
+          "standardCount": 3,
+          "starter": {
+            "name": "Jalen Eastwick",
+            "naturalPosition": "SF",
+            "overallRating": 74
+          },
+          "backups": [
+            {
+              "playerId": "player-6-5",
+              "name": "Oren Valdez",
+              "age": 31,
+              "overallRating": 54,
+              "salary": 1500
+            },
+            {
+              "playerId": "player-6-11",
+              "name": "Rafael Ferrante",
+              "age": 27,
+              "overallRating": 48,
+              "salary": 800
+            }
+          ]
+        },
+        "PF": {
+          "standardCount": 3,
+          "starter": {
+            "name": "Andrei Kovacs",
+            "naturalPosition": "PF",
+            "overallRating": 57
+          },
+          "backups": [
+            {
+              "playerId": "player-6-4",
+              "name": "Adrian Sinclair",
+              "age": 29,
+              "overallRating": 56,
+              "salary": 1500
+            },
+            {
+              "playerId": "player-6-9",
+              "name": "Jonas Ferrante",
+              "age": 29,
+              "overallRating": 52,
+              "salary": 1100
+            }
+          ]
+        },
+        "C": {
+          "standardCount": 2,
+          "starter": {
+            "name": "Nikolai Barlow",
+            "naturalPosition": "C",
+            "overallRating": 57
+          },
+          "backups": [
+            {
+              "playerId": "player-6-7",
+              "name": "Jalen Merriweather",
+              "age": 20,
+              "overallRating": 47,
+              "salary": 800
+            }
+          ]
+        }
+      },
+      "positionalWeaknesses": [],
+      "outgoingPlayerReplacements": {
+        "Jalen Eastwick": {
+          "outgoingPlayer": {
+            "playerId": "free-agent-18",
+            "naturalPosition": "SF",
+            "overallRating": 74
+          },
+          "internalNaturalPositionReplacements": [
+            {
+              "playerId": "player-6-5",
+              "name": "Oren Valdez",
+              "age": 31,
+              "overallRating": 54,
+              "plannedMinutes": 20.9
+            },
+            {
+              "playerId": "player-6-11",
+              "name": "Rafael Ferrante",
+              "age": 27,
+              "overallRating": 48,
+              "plannedMinutes": 0.0
+            }
+          ],
+          "incomingTradePlayers": [
+            {
+              "playerId": "player-11-2",
+              "name": "Nikolai Dunmore",
+              "naturalPosition": "SF",
+              "age": 22,
+              "overallRating": 73
+            }
+          ]
+        }
+      },
+      "roster": {
+        "standardCount": 14,
+        "twoWayCount": 2,
+        "standardPlayers": [
+          {
+            "playerId": "free-agent-18",
+            "name": "Jalen Eastwick",
+            "age": 34,
+            "naturalPosition": "SF",
+            "supportedSecondaryPositions": [],
+            "overallRating": 74,
+            "observableAttributes": {
+              "insideScoring": 62,
+              "midrange": 75,
+              "threePoint": 86,
+              "freeThrow": 60,
+              "passing": 77,
+              "ballHandling": 68,
+              "perimeterDefense": 67,
+              "interiorDefense": 70,
+              "rebounding": 79,
+              "athleticism": 92,
+              "stamina": 79,
+              "basketballIQ": 73
+            },
+            "rosterCategory": "standard",
+            "isStarter": true,
+            "plannedRotationMinutes": 31.3,
+            "recentActualMinutes": {
+              "gamesPlayed": 10,
+              "avgMinutes": 33.6,
+              "last5GameMinutes": [
+                34.9,
+                34.3,
+                36.5,
+                32.0,
+                35.0
+              ]
+            },
+            "isOutgoingInProposal": true,
+            "contract": {
+              "currentYearSalary": 3010,
+              "yearsRemaining": 1,
+              "totalRemainingGuaranteed": 3010,
+              "remainingSalariesByYear": {
+                "year_1": 3010
+              },
+              "source": "freeAgent"
+            }
+          },
+          {
+            "playerId": "player-6-2",
+            "name": "Nikolai Barlow",
+            "age": 23,
+            "naturalPosition": "C",
+            "supportedSecondaryPositions": [],
+            "overallRating": 57,
+            "observableAttributes": {
+              "insideScoring": 78,
+              "midrange": 46,
+              "threePoint": 42,
+              "freeThrow": 48,
+              "passing": 50,
+              "ballHandling": 48,
+              "perimeterDefense": 57,
+              "interiorDefense": 71,
+              "rebounding": 73,
+              "athleticism": 69,
+              "stamina": 64,
+              "basketballIQ": 38
+            },
+            "rosterCategory": "standard",
+            "isStarter": true,
+            "plannedRotationMinutes": 31.3,
+            "recentActualMinutes": {
+              "gamesPlayed": 10,
+              "avgMinutes": 29.9,
+              "last5GameMinutes": [
+                25.5,
+                30.5,
+                29.1,
+                32.3,
+                33.5
+              ]
+            },
+            "isOutgoingInProposal": false,
+            "contract": {
+              "currentYearSalary": 1500,
+              "yearsRemaining": 2,
+              "totalRemainingGuaranteed": 3075,
+              "remainingSalariesByYear": {
+                "year_1": 1500,
+                "year_2": 1575
+              },
+              "source": "legacy"
+            }
+          },
+          {
+            "playerId": "prospect-y1-5",
+            "name": "Andrei Kovacs",
+            "age": 21,
+            "naturalPosition": "PF",
+            "supportedSecondaryPositions": [],
+            "overallRating": 57,
+            "observableAttributes": {
+              "insideScoring": 66,
+              "midrange": 57,
+              "threePoint": 48,
+              "freeThrow": 53,
+              "passing": 52,
+              "ballHandling": 47,
+              "perimeterDefense": 48,
+              "interiorDefense": 69,
+              "rebounding": 69,
+              "athleticism": 60,
+              "stamina": 54,
+              "basketballIQ": 58
+            },
+            "rosterCategory": "standard",
+            "isStarter": true,
+            "plannedRotationMinutes": 31.3,
+            "recentActualMinutes": {
+              "gamesPlayed": 10,
+              "avgMinutes": 30.8,
+              "last5GameMinutes": [
+                35.1,
+                26.6,
+                30.2,
+                29.1,
+                35.5
+              ]
+            },
+            "isOutgoingInProposal": false,
+            "contract": {
+              "currentYearSalary": 1200,
+              "yearsRemaining": 3,
+              "totalRemainingGuaranteed": 3783,
+              "remainingSalariesByYear": {
+                "year_1": 1200,
+                "year_2": 1260,
+                "year_3": 1323
+              },
+              "source": "rookie"
+            }
+          },
+          {
+            "playerId": "player-6-1",
+            "name": "Silas Sandoval",
+            "age": 24,
+            "naturalPosition": "PG",
+            "supportedSecondaryPositions": [],
+            "overallRating": 56,
+            "observableAttributes": {
+              "insideScoring": 39,
+              "midrange": 56,
+              "threePoint": 54,
+              "freeThrow": 61,
+              "passing": 73,
+              "ballHandling": 55,
+              "perimeterDefense": 54,
+              "interiorDefense": 41,
+              "rebounding": 32,
+              "athleticism": 78,
+              "stamina": 69,
+              "basketballIQ": 63
+            },
+            "rosterCategory": "standard",
+            "isStarter": true,
+            "plannedRotationMinutes": 31.3,
+            "recentActualMinutes": {
+              "gamesPlayed": 10,
+              "avgMinutes": 30.5,
+              "last5GameMinutes": [
+                31.4,
+                31.3,
+                16.8,
+                31.4,
+                27.1
+              ]
+            },
+            "isOutgoingInProposal": false,
+            "contract": {
+              "currentYearSalary": 1500,
+              "yearsRemaining": 2,
+              "totalRemainingGuaranteed": 3075,
+              "remainingSalariesByYear": {
+                "year_1": 1500,
+                "year_2": 1575
+              },
+              "source": "legacy"
+            }
+          },
+          {
+            "playerId": "player-6-3",
+            "name": "Andrei Halloran",
+            "age": 26,
+            "naturalPosition": "SG",
+            "supportedSecondaryPositions": [],
+            "overallRating": 56,
+            "observableAttributes": {
+              "insideScoring": 65,
+              "midrange": 48,
+              "threePoint": 78,
+              "freeThrow": 44,
+              "passing": 42,
+              "ballHandling": 57,
+              "perimeterDefense": 62,
+              "interiorDefense": 44,
+              "rebounding": 57,
+              "athleticism": 63,
+              "stamina": 53,
+              "basketballIQ": 59
+            },
+            "rosterCategory": "standard",
+            "isStarter": true,
+            "plannedRotationMinutes": 31.3,
+            "recentActualMinutes": {
+              "gamesPlayed": 10,
+              "avgMinutes": 30.5,
+              "last5GameMinutes": [
+                30.0,
+                28.7,
+                30.3,
+                31.3,
+                31.6
+              ]
+            },
+            "isOutgoingInProposal": false,
+            "contract": {
+              "currentYearSalary": 1500,
+              "yearsRemaining": 2,
+              "totalRemainingGuaranteed": 3075,
+              "remainingSalariesByYear": {
+                "year_1": 1500,
+                "year_2": 1575
+              },
+              "source": "legacy"
+            }
+          },
+          {
+            "playerId": "player-6-4",
+            "name": "Adrian Sinclair",
+            "age": 29,
+            "naturalPosition": "PF",
+            "supportedSecondaryPositions": [],
+            "overallRating": 56,
+            "observableAttributes": {
+              "insideScoring": 72,
+              "midrange": 59,
+              "threePoint": 53,
+              "freeThrow": 45,
+              "passing": 63,
+              "ballHandling": 42,
+              "perimeterDefense": 48,
+              "interiorDefense": 55,
+              "rebounding": 65,
+              "athleticism": 57,
+              "stamina": 59,
+              "basketballIQ": 49
+            },
+            "rosterCategory": "standard",
+            "isStarter": false,
+            "plannedRotationMinutes": 20.9,
+            "recentActualMinutes": {
+              "gamesPlayed": 10,
+              "avgMinutes": 22.1,
+              "last5GameMinutes": [
+                21.4,
+                24.2,
+                23.6,
+                19.8,
+                19.4
+              ]
+            },
+            "isOutgoingInProposal": false,
+            "contract": {
+              "currentYearSalary": 1500,
+              "yearsRemaining": 2,
+              "totalRemainingGuaranteed": 3075,
+              "remainingSalariesByYear": {
+                "year_1": 1500,
+                "year_2": 1575
+              },
+              "source": "legacy"
+            }
+          },
+          {
+            "playerId": "player-6-5",
+            "name": "Oren Valdez",
+            "age": 31,
+            "naturalPosition": "SF",
+            "supportedSecondaryPositions": [],
+            "overallRating": 54,
+            "observableAttributes": {
+              "insideScoring": 49,
+              "midrange": 67,
+              "threePoint": 62,
+              "freeThrow": 49,
+              "passing": 42,
+              "ballHandling": 68,
+              "perimeterDefense": 49,
+              "interiorDefense": 59,
+              "rebounding": 55,
+              "athleticism": 62,
+              "stamina": 45,
+              "basketballIQ": 38
+            },
+            "rosterCategory": "standard",
+            "isStarter": false,
+            "plannedRotationMinutes": 20.9,
+            "recentActualMinutes": {
+              "gamesPlayed": 10,
+              "avgMinutes": 22.1,
+              "last5GameMinutes": [
+                17.7,
+                23.9,
+                23.5,
+                19.8,
+                23.6
+              ]
+            },
+            "isOutgoingInProposal": false,
+            "contract": {
+              "currentYearSalary": 1500,
+              "yearsRemaining": 1,
+              "totalRemainingGuaranteed": 1500,
+              "remainingSalariesByYear": {
+                "year_1": 1500
+              },
+              "source": "legacy"
+            }
+          },
+          {
+            "playerId": "player-6-10",
+            "name": "Bastian Kestrel",
+            "age": 31,
+            "naturalPosition": "PG",
+            "supportedSecondaryPositions": [],
+            "overallRating": 53,
+            "observableAttributes": {
+              "insideScoring": 51,
+              "midrange": 54,
+              "threePoint": 44,
+              "freeThrow": 59,
+              "passing": 65,
+              "ballHandling": 71,
+              "perimeterDefense": 72,
+              "interiorDefense": 39,
+              "rebounding": 33,
+              "athleticism": 53,
+              "stamina": 51,
+              "basketballIQ": 47
+            },
+            "rosterCategory": "standard",
+            "isStarter": false,
+            "plannedRotationMinutes": 20.9,
+            "recentActualMinutes": {
+              "gamesPlayed": 10,
+              "avgMinutes": 20.4,
+              "last5GameMinutes": [
+                23.9,
+                22.1,
+                24.2,
+                22.3,
+                16.6
+              ]
+            },
+            "isOutgoingInProposal": false,
+            "contract": {
+              "currentYearSalary": 1100,
+              "yearsRemaining": 1,
+              "totalRemainingGuaranteed": 1100,
+              "remainingSalariesByYear": {
+                "year_1": 1100
+              },
+              "source": "legacy"
+            }
+          },
+          {
+            "playerId": "player-6-9",
+            "name": "Jonas Ferrante",
+            "age": 29,
+            "naturalPosition": "PF",
+            "supportedSecondaryPositions": [],
+            "overallRating": 52,
+            "observableAttributes": {
+              "insideScoring": 66,
+              "midrange": 60,
+              "threePoint": 51,
+              "freeThrow": 34,
+              "passing": 56,
+              "ballHandling": 25,
+              "perimeterDefense": 41,
+              "interiorDefense": 50,
+              "rebounding": 65,
+              "athleticism": 60,
+              "stamina": 57,
+              "basketballIQ": 58
+            },
+            "rosterCategory": "standard",
+            "isStarter": false,
+            "plannedRotationMinutes": 20.9,
+            "recentActualMinutes": {
+              "gamesPlayed": 10,
+              "avgMinutes": 20.1,
+              "last5GameMinutes": [
+                19.9,
+                18.5,
+                25.9,
+                22.0,
+                17.6
+              ]
+            },
+            "isOutgoingInProposal": false,
+            "contract": {
+              "currentYearSalary": 1100,
+              "yearsRemaining": 2,
+              "totalRemainingGuaranteed": 2255,
+              "remainingSalariesByYear": {
+                "year_1": 1100,
+                "year_2": 1155
+              },
+              "source": "legacy"
+            }
+          },
+          {
+            "playerId": "player-6-6",
+            "name": "Dante Sinclair",
+            "age": 27,
+            "naturalPosition": "SG",
+            "supportedSecondaryPositions": [],
+            "overallRating": 49,
+            "observableAttributes": {
+              "insideScoring": 46,
+              "midrange": 64,
+              "threePoint": 62,
+              "freeThrow": 51,
+              "passing": 54,
+              "ballHandling": 48,
+              "perimeterDefense": 66,
+              "interiorDefense": 33,
+              "rebounding": 29,
+              "athleticism": 55,
+              "stamina": 39,
+              "basketballIQ": 44
+            },
+            "rosterCategory": "standard",
+            "isStarter": false,
+            "plannedRotationMinutes": 0.0,
+            "recentActualMinutes": {
+              "gamesPlayed": 10,
+              "avgMinutes": 0.0,
+              "last5GameMinutes": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "isOutgoingInProposal": false,
+            "contract": {
+              "currentYearSalary": 800,
+              "yearsRemaining": 2,
+              "totalRemainingGuaranteed": 1640,
+              "remainingSalariesByYear": {
+                "year_1": 800,
+                "year_2": 840
+              },
+              "source": "legacy"
+            }
+          },
+          {
+            "playerId": "player-6-11",
+            "name": "Rafael Ferrante",
+            "age": 27,
+            "naturalPosition": "SF",
+            "supportedSecondaryPositions": [],
+            "overallRating": 48,
+            "observableAttributes": {
+              "insideScoring": 60,
+              "midrange": 34,
+              "threePoint": 66,
+              "freeThrow": 47,
+              "passing": 51,
+              "ballHandling": 50,
+              "perimeterDefense": 60,
+              "interiorDefense": 31,
+              "rebounding": 35,
+              "athleticism": 63,
+              "stamina": 52,
+              "basketballIQ": 31
+            },
+            "rosterCategory": "standard",
+            "isStarter": false,
+            "plannedRotationMinutes": 0.0,
+            "recentActualMinutes": {
+              "gamesPlayed": 10,
+              "avgMinutes": 0.0,
+              "last5GameMinutes": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "isOutgoingInProposal": false,
+            "contract": {
+              "currentYearSalary": 800,
+              "yearsRemaining": 2,
+              "totalRemainingGuaranteed": 1640,
+              "remainingSalariesByYear": {
+                "year_1": 800,
+                "year_2": 840
+              },
+              "source": "legacy"
+            }
+          },
+          {
+            "playerId": "player-6-8",
+            "name": "Rafael Kovacs",
+            "age": 32,
+            "naturalPosition": "PG",
+            "supportedSecondaryPositions": [],
+            "overallRating": 48,
+            "observableAttributes": {
+              "insideScoring": 40,
+              "midrange": 26,
+              "threePoint": 57,
+              "freeThrow": 54,
+              "passing": 51,
+              "ballHandling": 64,
+              "perimeterDefense": 65,
+              "interiorDefense": 34,
+              "rebounding": 29,
+              "athleticism": 57,
+              "stamina": 27,
+              "basketballIQ": 69
+            },
+            "rosterCategory": "standard",
+            "isStarter": false,
+            "plannedRotationMinutes": 0.0,
+            "recentActualMinutes": {
+              "gamesPlayed": 10,
+              "avgMinutes": 0.0,
+              "last5GameMinutes": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "isOutgoingInProposal": false,
+            "contract": {
+              "currentYearSalary": 800,
+              "yearsRemaining": 1,
+              "totalRemainingGuaranteed": 800,
+              "remainingSalariesByYear": {
+                "year_1": 800
+              },
+              "source": "legacy"
+            }
+          },
+          {
+            "playerId": "player-6-7",
+            "name": "Jalen Merriweather",
+            "age": 20,
+            "naturalPosition": "C",
+            "supportedSecondaryPositions": [],
+            "overallRating": 47,
+            "observableAttributes": {
+              "insideScoring": 61,
+              "midrange": 45,
+              "threePoint": 26,
+              "freeThrow": 33,
+              "passing": 46,
+              "ballHandling": 27,
+              "perimeterDefense": 33,
+              "interiorDefense": 62,
+              "rebounding": 74,
+              "athleticism": 42,
+              "stamina": 59,
+              "basketballIQ": 61
+            },
+            "rosterCategory": "standard",
+            "isStarter": false,
+            "plannedRotationMinutes": 0.0,
+            "recentActualMinutes": {
+              "gamesPlayed": 10,
+              "avgMinutes": 0.0,
+              "last5GameMinutes": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "isOutgoingInProposal": false,
+            "contract": {
+              "currentYearSalary": 800,
+              "yearsRemaining": 2,
+              "totalRemainingGuaranteed": 1640,
+              "remainingSalariesByYear": {
+                "year_1": 800,
+                "year_2": 840
+              },
+              "source": "legacy"
+            }
+          },
+          {
+            "playerId": "player-6-12",
+            "name": "Bastian Bellamy",
+            "age": 25,
+            "naturalPosition": "SG",
+            "supportedSecondaryPositions": [],
+            "overallRating": 45,
+            "observableAttributes": {
+              "insideScoring": 40,
+              "midrange": 63,
+              "threePoint": 41,
+              "freeThrow": 40,
+              "passing": 53,
+              "ballHandling": 46,
+              "perimeterDefense": 41,
+              "interiorDefense": 39,
+              "rebounding": 34,
+              "athleticism": 59,
+              "stamina": 27,
+              "basketballIQ": 52
+            },
+            "rosterCategory": "standard",
+            "isStarter": false,
+            "plannedRotationMinutes": 0.0,
+            "recentActualMinutes": {
+              "gamesPlayed": 10,
+              "avgMinutes": 0.0,
+              "last5GameMinutes": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "isOutgoingInProposal": false,
+            "contract": {
+              "currentYearSalary": 550,
+              "yearsRemaining": 2,
+              "totalRemainingGuaranteed": 1127,
+              "remainingSalariesByYear": {
+                "year_1": 550,
+                "year_2": 577
+              },
+              "source": "legacy"
+            }
+          }
+        ],
+        "twoWayPlayers": [
+          {
+            "playerId": "free-agent-39",
+            "name": "Caleb Rasmussen",
+            "age": null,
+            "naturalPosition": "C",
+            "supportedSecondaryPositions": [],
+            "overallRating": 62,
+            "observableAttributes": {
+              "insideScoring": 83,
+              "midrange": 77,
+              "threePoint": 55,
+              "freeThrow": 52,
+              "passing": 46,
+              "ballHandling": 49,
+              "perimeterDefense": 50,
+              "interiorDefense": 82,
+              "rebounding": 78,
+              "athleticism": 50,
+              "stamina": 60,
+              "basketballIQ": 63
+            },
+            "rosterCategory": "twoWay",
+            "isStarter": false,
+            "plannedRotationMinutes": 0.0,
+            "recentActualMinutes": {
+              "gamesPlayed": 0,
+              "avgMinutes": 0.0,
+              "last5GameMinutes": []
+            },
+            "isOutgoingInProposal": false,
+            "contract": {
+              "currentYearSalary": 250,
+              "yearsRemaining": 2,
+              "totalRemainingGuaranteed": 500,
+              "remainingSalariesByYear": {
+                "year_1": 250,
+                "year_2": 250
+              },
+              "source": "freeAgent"
+            }
+          },
+          {
+            "playerId": "prospect-y1-52",
+            "name": "Ilya Ferrante",
+            "age": null,
+            "naturalPosition": "PF",
+            "supportedSecondaryPositions": [],
+            "overallRating": 56,
+            "observableAttributes": {
+              "insideScoring": 62,
+              "midrange": 59,
+              "threePoint": 47,
+              "freeThrow": 50,
+              "passing": 52,
+              "ballHandling": 45,
+              "perimeterDefense": 50,
+              "interiorDefense": 63,
+              "rebounding": 66,
+              "athleticism": 59,
+              "stamina": 58,
+              "basketballIQ": 55
+            },
+            "rosterCategory": "twoWay",
+            "isStarter": false,
+            "plannedRotationMinutes": 0.0,
+            "recentActualMinutes": {
+              "gamesPlayed": 0,
+              "avgMinutes": 0.0,
+              "last5GameMinutes": []
+            },
+            "isOutgoingInProposal": false,
+            "contract": {
+              "currentYearSalary": 250,
+              "yearsRemaining": 2,
+              "totalRemainingGuaranteed": 500,
+              "remainingSalariesByYear": {
+                "year_1": 250,
+                "year_2": 250
+              },
+              "source": "rookie"
+            }
+          }
+        ]
+      },
+      "remainingDraftCapital": {
+        "totalFuturePicks": 8,
+        "round1Picks": 4,
+        "round2Picks": 4,
+        "picks": [
+          {
+            "draftYear": 2,
+            "round": 1,
+            "originalOwnerTeamId": "team-6",
+            "originalOwnerName": "Silverlake Kestrels",
+            "currentOwnerTeamId": "team-6",
+            "originalOwnerStandingsRank": 22,
+            "projectedQualityBand": "early (projected lottery / rebuilding range)"
+          },
+          {
+            "draftYear": 2,
+            "round": 2,
+            "originalOwnerTeamId": "team-6",
+            "originalOwnerName": "Silverlake Kestrels",
+            "currentOwnerTeamId": "team-6",
+            "originalOwnerStandingsRank": 22,
+            "projectedQualityBand": "early (projected lottery / rebuilding range)"
+          },
+          {
+            "draftYear": 3,
+            "round": 1,
+            "originalOwnerTeamId": "team-6",
+            "originalOwnerName": "Silverlake Kestrels",
+            "currentOwnerTeamId": "team-6",
+            "originalOwnerStandingsRank": 22,
+            "projectedQualityBand": "early (projected lottery / rebuilding range)"
+          },
+          {
+            "draftYear": 3,
+            "round": 2,
+            "originalOwnerTeamId": "team-6",
+            "originalOwnerName": "Silverlake Kestrels",
+            "currentOwnerTeamId": "team-6",
+            "originalOwnerStandingsRank": 22,
+            "projectedQualityBand": "early (projected lottery / rebuilding range)"
+          },
+          {
+            "draftYear": 4,
+            "round": 1,
+            "originalOwnerTeamId": "team-6",
+            "originalOwnerName": "Silverlake Kestrels",
+            "currentOwnerTeamId": "team-6",
+            "originalOwnerStandingsRank": 22,
+            "projectedQualityBand": "early (projected lottery / rebuilding range)"
+          },
+          {
+            "draftYear": 4,
+            "round": 2,
+            "originalOwnerTeamId": "team-6",
+            "originalOwnerName": "Silverlake Kestrels",
+            "currentOwnerTeamId": "team-6",
+            "originalOwnerStandingsRank": 22,
+            "projectedQualityBand": "early (projected lottery / rebuilding range)"
+          },
+          {
+            "draftYear": 5,
+            "round": 1,
+            "originalOwnerTeamId": "team-6",
+            "originalOwnerName": "Silverlake Kestrels",
+            "currentOwnerTeamId": "team-6",
+            "originalOwnerStandingsRank": 22,
+            "projectedQualityBand": "early (projected lottery / rebuilding range)"
+          },
+          {
+            "draftYear": 5,
+            "round": 2,
+            "originalOwnerTeamId": "team-6",
+            "originalOwnerName": "Silverlake Kestrels",
+            "currentOwnerTeamId": "team-6",
+            "originalOwnerStandingsRank": 22,
+            "projectedQualityBand": "early (projected lottery / rebuilding range)"
+          }
+        ]
+      }
+    }
+  },
+  "hypotheticalPostTradeProjection": {
+    "disclaimer": "Hypothetical pre-authorization projection computed solely from the proposed asset swap; not an executed transaction or engine decision.",
+    "initiator": {
+      "postTradeStandardCount": 14,
+      "postTradePayroll": 39750,
+      "payrollDelta": -1090,
+      "postTradeCapRoom": 1250,
+      "guaranteedCommitmentDelta": -5395,
+      "projectedStarters": [
+        {
+          "playerId": "player-11-5",
+          "name": "Pavel Castellan",
+          "naturalPosition": "PG",
+          "overallRating": 70
+        },
+        {
+          "playerId": "player-11-3",
+          "name": "Cassius Yarrow",
+          "naturalPosition": "SG",
+          "overallRating": 75
+        },
+        {
+          "playerId": "free-agent-60",
+          "name": "Alonso Pellegrini",
+          "naturalPosition": "SF",
+          "overallRating": 74
+        },
+        {
+          "playerId": "player-11-1",
+          "name": "Nadir Jansen",
+          "naturalPosition": "PF",
+          "overallRating": 76
+        },
+        {
+          "playerId": "player-11-4",
+          "name": "Gideon Ortega",
+          "naturalPosition": "C",
+          "overallRating": 69
+        }
+      ]
+    },
+    "counterparty": {
+      "postTradeStandardCount": 14,
+      "postTradePayroll": 18750,
+      "payrollDelta": 1090,
+      "postTradeCapRoom": 22250,
+      "guaranteedCommitmentDelta": 5395,
+      "projectedStarters": [
+        {
+          "playerId": "player-6-1",
+          "name": "Silas Sandoval",
+          "naturalPosition": "PG",
+          "overallRating": 56
+        },
+        {
+          "playerId": "player-6-3",
+          "name": "Andrei Halloran",
+          "naturalPosition": "SG",
+          "overallRating": 56
+        },
+        {
+          "playerId": "player-11-2",
+          "name": "Nikolai Dunmore",
+          "naturalPosition": "SF",
+          "overallRating": 73
+        },
+        {
+          "playerId": "prospect-y1-5",
+          "name": "Andrei Kovacs",
+          "naturalPosition": "PF",
+          "overallRating": 57
+        },
+        {
+          "playerId": "player-6-2",
+          "name": "Nikolai Barlow",
+          "naturalPosition": "C",
+          "overallRating": 57
+        }
+      ]
+    }
+  }
+}
