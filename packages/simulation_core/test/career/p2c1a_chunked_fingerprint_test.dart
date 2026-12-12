@@ -1,6 +1,4 @@
 import 'dart:convert';
-      v17Map.remove('incomingTradeOffers');
-      v17Map.remove('incomingTradeOfferCheckpoints');
 
 import 'package:crypto/crypto.dart';
 import 'package:simulation_core/simulation_core.dart';
@@ -348,6 +346,8 @@ void main() {
       // Build a v17 save from the same played career (stripping inputEvidence & snapshots)
       final v17Map = jsonDecode(v20Json) as Map<String, dynamic>;
       v17Map['schemaVersion'] = 17;
+      v17Map.remove('incomingTradeOffers');
+      v17Map.remove('incomingTradeOfferCheckpoints');
       v17Map.remove('seasonHistory');
       v17Map.remove('retiredPlayers');
       v17Map.remove('seasonSettlements');

@@ -1,8 +1,4 @@
 import 'dart:convert';
-          ..remove('incomingTradeOffers')
-          ..remove('incomingTradeOfferCheckpoints')
-          ..remove('incomingTradeOffers')
-          ..remove('incomingTradeOfferCheckpoints')
 
 import 'package:simulation_core/simulation_core.dart';
 import 'package:test/test.dart';
@@ -323,6 +319,8 @@ void main() {
         // Simulate v1
         final v1Map = Map<String, dynamic>.from(jsonV3)
           ..['schemaVersion'] = 1
+          ..remove('incomingTradeOffers')
+          ..remove('incomingTradeOfferCheckpoints')
           ..remove('draftOrder')
           ..remove('draftClass')
           ..remove('rosterMemberships')
@@ -346,6 +344,8 @@ void main() {
         // Simulate v2
         final v2Map = Map<String, dynamic>.from(jsonV3)
           ..['schemaVersion'] = 2
+          ..remove('incomingTradeOffers')
+          ..remove('incomingTradeOfferCheckpoints')
           ..remove('rosterMemberships')
           ..remove('seasonHistory')
           ..remove('retiredPlayers')

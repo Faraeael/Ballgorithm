@@ -1,10 +1,4 @@
 import 'dart:convert';
-  map.remove('incomingTradeOffers');
-  map.remove('incomingTradeOfferCheckpoints');
-              ..remove('incomingTradeOffers')
-              ..remove('incomingTradeOfferCheckpoints')
-      v17Map.remove('incomingTradeOffers');
-      v17Map.remove('incomingTradeOfferCheckpoints');
 
 import 'package:crypto/crypto.dart';
 import 'package:simulation_core/simulation_core.dart';
@@ -356,6 +350,8 @@ SeasonHistoryRecord _syntheticHistoryRecord({
 String _asV20Json(GmCareer career) {
   final map = jsonDecode(GmCareerCodec.encode(career)) as Map<String, dynamic>;
   map['schemaVersion'] = 20;
+  map.remove('incomingTradeOffers');
+  map.remove('incomingTradeOfferCheckpoints');
   map.remove('seasonHistory');
   map.remove('retiredPlayers');
   map.remove('seasonSettlements');
@@ -443,9 +439,8 @@ void main() {
         );
 
         // Pre-v21 save containing non-null seasonHistory (even empty list) is rejected.
-        final badV20 =
-            jsonDecode(_asV20Json(opening)) as Map<String, dynamic>
-              ..['seasonHistory'] = [];
+        final badV20 = jsonDecode(_asV20Json(opening)) as Map<String, dynamic>
+          ..['seasonHistory'] = [];
         expect(
           () => GmCareerCodec.decode(jsonEncode(badV20)),
           throwsFormatException,
@@ -454,6 +449,8 @@ void main() {
         final missingV21 =
             jsonDecode(GmCareerCodec.encode(opening)) as Map<String, dynamic>
               ..['schemaVersion'] = 21
+              ..remove('incomingTradeOffers')
+              ..remove('incomingTradeOfferCheckpoints')
               ..remove('seasonHistory')
               ..remove('retiredPlayers')
               ..remove('seasonSettlements')
@@ -654,6 +651,8 @@ void main() {
       final v21Json = GmCareerCodec.encode(played);
       final v17Map = jsonDecode(v21Json) as Map<String, dynamic>;
       v17Map['schemaVersion'] = 17;
+      v17Map.remove('incomingTradeOffers');
+      v17Map.remove('incomingTradeOfferCheckpoints');
       v17Map.remove('seasonHistory');
       v17Map.remove('retiredPlayers');
       v17Map.remove('seasonSettlements');

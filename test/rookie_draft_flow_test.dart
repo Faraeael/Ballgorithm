@@ -1,7 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-          ..remove('incomingTradeOffers')
-          ..remove('incomingTradeOfferCheckpoints')
 
 import 'package:basketball_manager/app.dart';
 import 'package:basketball_manager/features/career/career_shell_scaffold.dart';
@@ -262,6 +260,8 @@ void main() {
           ..remove('tradeHistory')
           ..remove('futureDraftPicks')
           ..remove('autonomousTradeMarketCheckpoints')
+          ..remove('incomingTradeOffers')
+          ..remove('incomingTradeOfferCheckpoints')
           ..remove('emergencySettlement');
 
         await careerStorage.write(jsonEncode(rawV1Map));

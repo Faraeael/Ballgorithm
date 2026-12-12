@@ -1,12 +1,4 @@
 import 'dart:convert';
-            ..remove('incomingTradeOffers')
-            ..remove('incomingTradeOfferCheckpoints')
-            ..remove('incomingTradeOffers')
-            ..remove('incomingTradeOfferCheckpoints')
-            ..remove('incomingTradeOffers')
-            ..remove('incomingTradeOfferCheckpoints')
-            ..remove('incomingTradeOffers')
-            ..remove('incomingTradeOfferCheckpoints')
 
 import 'package:simulation_core/simulation_core.dart';
 import 'package:test/test.dart';
@@ -56,6 +48,8 @@ void main() {
               jsonDecode(GmCareerCodec.encode(career)) as Map<String, dynamic>,
             )
             ..['schemaVersion'] = 14
+            ..remove('incomingTradeOffers')
+            ..remove('incomingTradeOfferCheckpoints')
             ..remove('regularSeasonState')
             ..remove('seasonHistory')
             ..remove('retiredPlayers')
@@ -94,6 +88,8 @@ void main() {
               jsonDecode(GmCareerCodec.encode(career)) as Map<String, dynamic>,
             )
             ..['schemaVersion'] = 17
+            ..remove('incomingTradeOffers')
+            ..remove('incomingTradeOfferCheckpoints')
             ..remove('seasonHistory')
             ..remove('retiredPlayers')
             ..remove('seasonSettlements')
@@ -124,6 +120,8 @@ void main() {
               jsonDecode(GmCareerCodec.encode(career)) as Map<String, dynamic>,
             )
             ..['schemaVersion'] = 18
+            ..remove('incomingTradeOffers')
+            ..remove('incomingTradeOfferCheckpoints')
             ..remove('playInState')
             ..remove('playoffState')
             ..remove('seasonHistory')
@@ -155,6 +153,8 @@ void main() {
               jsonDecode(GmCareerCodec.encode(career)) as Map<String, dynamic>,
             )
             ..['schemaVersion'] = 19
+            ..remove('incomingTradeOffers')
+            ..remove('incomingTradeOfferCheckpoints')
             ..remove('playoffState')
             ..remove('seasonHistory')
             ..remove('retiredPlayers')

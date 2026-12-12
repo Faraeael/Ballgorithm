@@ -1,6 +1,4 @@
 import 'dart:convert';
-            ..remove('incomingTradeOffers')
-            ..remove('incomingTradeOfferCheckpoints')
 
 import 'package:simulation_core/simulation_core.dart';
 import 'package:test/test.dart';
@@ -54,6 +52,8 @@ void main() {
       final legacy =
           jsonDecode(GmCareerCodec.encode(mixed)) as Map<String, dynamic>
             ..['schemaVersion'] = 3
+            ..remove('incomingTradeOffers')
+            ..remove('incomingTradeOfferCheckpoints')
             ..remove('draftExecutionState')
             ..remove('seasonHistory')
             ..remove('retiredPlayers')

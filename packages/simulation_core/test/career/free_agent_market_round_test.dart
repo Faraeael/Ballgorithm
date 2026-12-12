@@ -1,10 +1,4 @@
 import 'dart:convert';
-            ..remove('incomingTradeOffers')
-            ..remove('incomingTradeOfferCheckpoints')
-          ..remove('incomingTradeOffers')
-          ..remove('incomingTradeOfferCheckpoints')
-        ..remove('incomingTradeOffers')
-        ..remove('incomingTradeOfferCheckpoints')
 
 import 'package:simulation_core/simulation_core.dart';
 import 'package:test/test.dart';
@@ -731,6 +725,8 @@ void main() {
           jsonDecode(GmCareerCodec.encode(signed.career))
                 as Map<String, dynamic>
             ..['schemaVersion'] = 10
+            ..remove('incomingTradeOffers')
+            ..remove('incomingTradeOfferCheckpoints')
             ..remove('freeAgentMarket')
             ..remove('seasonHistory')
             ..remove('retiredPlayers')
@@ -758,6 +754,8 @@ void main() {
       for (var version = 1; version <= 10; version++) {
         final older = Map<String, dynamic>.from(base)
           ..['schemaVersion'] = version
+          ..remove('incomingTradeOffers')
+          ..remove('incomingTradeOfferCheckpoints')
           ..remove('freeAgentMarket')
           ..remove('seasonHistory')
           ..remove('retiredPlayers')
@@ -780,6 +778,8 @@ void main() {
       }
       final legacyV11 = jsonDecode(jsonEncode(base)) as Map<String, dynamic>
         ..['schemaVersion'] = 11
+        ..remove('incomingTradeOffers')
+        ..remove('incomingTradeOfferCheckpoints')
         ..remove('seasonHistory')
         ..remove('retiredPlayers')
         ..remove('seasonSettlements')

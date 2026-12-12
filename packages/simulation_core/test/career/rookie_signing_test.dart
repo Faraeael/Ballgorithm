@@ -1,10 +1,4 @@
 import 'dart:convert';
-        ..remove('incomingTradeOffers')
-        ..remove('incomingTradeOfferCheckpoints')
-        ..remove('incomingTradeOffers')
-        ..remove('incomingTradeOfferCheckpoints')
-        ..remove('incomingTradeOffers')
-        ..remove('incomingTradeOfferCheckpoints')
 
 import 'package:simulation_core/simulation_core.dart';
 import 'package:test/test.dart';
@@ -526,6 +520,8 @@ void main() {
 
       final v4 = Map<String, dynamic>.from(completed)
         ..['schemaVersion'] = 4
+        ..remove('incomingTradeOffers')
+        ..remove('incomingTradeOfferCheckpoints')
         ..remove('rookieSigningLedger')
         ..remove('seasonHistory')
         ..remove('retiredPlayers')
@@ -556,6 +552,8 @@ void main() {
 
       final v3 = Map<String, dynamic>.from(completed)
         ..['schemaVersion'] = 3
+        ..remove('incomingTradeOffers')
+        ..remove('incomingTradeOfferCheckpoints')
         ..remove('rookieSigningLedger')
         ..remove('draftExecutionState')
         ..remove('seasonHistory')
@@ -577,6 +575,8 @@ void main() {
 
       final v2 = Map<String, dynamic>.from(completed)
         ..['schemaVersion'] = 2
+        ..remove('incomingTradeOffers')
+        ..remove('incomingTradeOfferCheckpoints')
         ..remove('rookieSigningLedger')
         ..remove('draftExecutionState')
         ..remove('rosterMemberships')

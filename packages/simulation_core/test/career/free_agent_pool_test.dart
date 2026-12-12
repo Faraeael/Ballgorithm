@@ -1,8 +1,4 @@
 import 'dart:convert';
-        ..remove('incomingTradeOffers')
-        ..remove('incomingTradeOfferCheckpoints')
-        ..remove('incomingTradeOffers')
-        ..remove('incomingTradeOfferCheckpoints')
 
 import 'package:simulation_core/simulation_core.dart';
 import 'package:test/test.dart';
@@ -163,6 +159,8 @@ void main() {
           jsonDecode(GmCareerCodec.encode(career)) as Map<String, dynamic>;
       final v6 = Map<String, dynamic>.from(encoded)
         ..['schemaVersion'] = 6
+        ..remove('incomingTradeOffers')
+        ..remove('incomingTradeOfferCheckpoints')
         ..remove('freeAgentPool')
         ..remove('seasonHistory')
         ..remove('retiredPlayers')
@@ -210,6 +208,8 @@ void main() {
           jsonDecode(GmCareerCodec.encode(career)) as Map<String, dynamic>;
       final v1 = Map<String, dynamic>.from(encoded)
         ..['schemaVersion'] = 1
+        ..remove('incomingTradeOffers')
+        ..remove('incomingTradeOfferCheckpoints')
         ..remove('freeAgentPool')
         ..remove('aiRookieSigning')
         ..remove('rookieSigningLedger')

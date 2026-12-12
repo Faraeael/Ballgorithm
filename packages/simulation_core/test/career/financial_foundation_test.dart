@@ -1,6 +1,4 @@
 import 'dart:convert';
-          ..remove('incomingTradeOffers')
-          ..remove('incomingTradeOfferCheckpoints')
 
 import 'package:simulation_core/simulation_core.dart';
 import 'package:test/test.dart';
@@ -290,6 +288,8 @@ void main() {
       for (var version = 1; version <= 7; version++) {
         final older = Map<String, dynamic>.from(base)
           ..['schemaVersion'] = version
+          ..remove('incomingTradeOffers')
+          ..remove('incomingTradeOfferCheckpoints')
           ..remove('finances')
           ..remove('seasonHistory')
           ..remove('retiredPlayers')

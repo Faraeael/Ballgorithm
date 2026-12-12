@@ -1,6 +1,4 @@
 import 'dart:convert';
-          ..remove('incomingTradeOffers')
-          ..remove('incomingTradeOfferCheckpoints')
 
 import 'package:simulation_core/simulation_core.dart';
 import 'package:test/test.dart';
@@ -394,6 +392,8 @@ void main() {
         // Synthesize a valid v1 JSON by stripping draftOrder and draftClass and setting schemaVersion to 1
         final v1Map = Map<String, dynamic>.from(v2Map)
           ..['schemaVersion'] = 1
+          ..remove('incomingTradeOffers')
+          ..remove('incomingTradeOfferCheckpoints')
           ..remove('draftOrder')
           ..remove('draftClass')
           ..remove('seasonHistory')
