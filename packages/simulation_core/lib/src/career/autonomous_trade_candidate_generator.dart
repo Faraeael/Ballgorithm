@@ -6,13 +6,14 @@ import '../models/position.dart';
 import '../models/roster_rules.dart';
 import '../models/team.dart';
 import 'autonomous_trade_market.dart';
+import 'incoming_trade_offer.dart';
 import 'career_phase.dart';
 import 'gm_career.dart';
 import 'trade_api.dart';
 import 'trade_franchise_assessment.dart';
-import 'trade_record.dart';
 import 'trade_service.dart';
 import 'trade_window.dart';
+import 'trade_record.dart';
 import 'trade_valuation.dart';
 
 enum AutonomousTradeCandidateSource { needsDriven, opportunityDriven }
@@ -427,16 +428,20 @@ abstract final class AutonomousTradeCandidateGenerator {
 
     final seasonTradesByTeam = <TeamId, int>{};
     for (final record in career.tradeHistory) {
-      if (record.seasonYear == career.currentYear &&
-          record.origin == TradeRecordOrigin.autonomous) {
+      if (record.seasonYear != career.currentYear) continue;
+      final primary = record.aiPrimaryParticipant;
+      final secondary = record.aiSecondaryParticipant;
+      if (primary != null) {
         seasonTradesByTeam.update(
-          record.firstTeam,
-          (v) => v + 1,
+          primary,
+          (value) => value + 1,
           ifAbsent: () => 1,
         );
+      }
+      if (secondary != null) {
         seasonTradesByTeam.update(
-          record.secondTeam,
-          (v) => v + 1,
+          secondary,
+          (value) => value + 1,
           ifAbsent: () => 1,
         );
       }
@@ -869,8 +874,12 @@ abstract final class AutonomousTradeCandidateGenerator {
     _TeamView initiator,
     _TeamView partner,
     int maxVariants,
-    TradeEvaluationContext evalContext,
-  ) {
+    TradeEvaluationContext evalContext, {
+    int? maxVariantsConsidered,
+    bool proposerOnlyScreening = false,
+    void Function(_PackagePlan plan)? onPlanScreened,
+  }) {
+    var variantsConsidered = 0;
     final outgoingOptions = _matchingPlayersFor(
       partner,
       initiator,
@@ -896,6 +905,16 @@ abstract final class AutonomousTradeCandidateGenerator {
     }
 
     _PackagePlan scorePlan(_PackagePlan base) {
+      if (maxVariantsConsidered != null &&
+          variantsConsidered >= maxVariantsConsidered) {
+        return base._withScreen(
+          bothAccepted: false,
+          bothSafe: false,
+          minMargin: -999,
+          screened: false,
+        );
+      }
+      variantsConsidered++;
       final outPlayers = <Player>[
         if (base.initiatingPlayer != null) base.initiatingPlayer!.option.player,
       ];
@@ -933,30 +952,37 @@ abstract final class AutonomousTradeCandidateGenerator {
         rankSnapshot: rankSnapshot,
         context: evalContext,
       );
-      final cpScreen = TradeValuationService.screenPackageSide(
-        career: career,
-        teamBefore: partner.team,
-        proposal: proposal,
-        outgoingPlayers: inPlayers,
-        incomingPlayers: outPlayers,
-        rankSnapshot: rankSnapshot,
-        context: evalContext,
-      );
-      final bothSafe =
+      final cpScreen = proposerOnlyScreening
+          ? null
+          : TradeValuationService.screenPackageSide(
+              career: career,
+              teamBefore: partner.team,
+              proposal: proposal,
+              outgoingPlayers: inPlayers,
+              incomingPlayers: outPlayers,
+              rankSnapshot: rankSnapshot,
+              context: evalContext,
+            );
+      final initSafe =
           initScreen.reason != TradeEvaluationReason.missingNaturalPosition &&
           initScreen.reason != TradeEvaluationReason.eliteReplacement &&
-          initScreen.reason != TradeEvaluationReason.guaranteeBurden &&
-          cpScreen.reason != TradeEvaluationReason.missingNaturalPosition &&
-          cpScreen.reason != TradeEvaluationReason.eliteReplacement &&
-          cpScreen.reason != TradeEvaluationReason.guaranteeBurden;
-      final bothAccepted =
-          initScreen.passedSafeguards && cpScreen.passedSafeguards;
-      final minMargin = math.min(initScreen.margin, cpScreen.margin);
-      return base._withScreen(
-        bothAccepted: bothAccepted,
-        bothSafe: bothSafe,
-        minMargin: minMargin,
+          initScreen.reason != TradeEvaluationReason.guaranteeBurden;
+      final cpSafe =
+          cpScreen == null ||
+          (cpScreen.reason != TradeEvaluationReason.missingNaturalPosition &&
+              cpScreen.reason != TradeEvaluationReason.eliteReplacement &&
+              cpScreen.reason != TradeEvaluationReason.guaranteeBurden);
+      final screened = base._withScreen(
+        bothAccepted: proposerOnlyScreening
+            ? initScreen.passedSafeguards
+            : initScreen.passedSafeguards && cpScreen!.passedSafeguards,
+        bothSafe: proposerOnlyScreening ? initSafe : initSafe && cpSafe,
+        minMargin: proposerOnlyScreening
+            ? initScreen.margin
+            : math.min(initScreen.margin, cpScreen!.margin),
       );
+      onPlanScreened?.call(screened);
+      return screened;
     }
 
     // 1. Player-for-player and minimal-compensation player+pick-for-player
@@ -1226,19 +1252,20 @@ abstract final class AutonomousTradeCandidateGenerator {
       if (byMargin != 0) return byMargin;
       return a.template.index.compareTo(b.template.index);
     });
+    final rankedPlans = rawPlans.where((plan) => plan.screened).toList();
     if (maxVariants >= 2 &&
         initiator.assessment.strategy == FranchiseTradeStrategy.rebuilding &&
         initiator.standardRosterCount > RosterRules.minRegularSeasonStandard) {
-      final first = rawPlans.firstOrNull;
+      final first = rankedPlans.firstOrNull;
       final pickReturn =
-          rawPlans
+          rankedPlans
               .where(
                 (p) =>
                     p.template ==
                     AutonomousTradePackageTemplate.playerForMultipleFuturePicks,
               )
               .firstOrNull ??
-          rawPlans
+          rankedPlans
               .where(
                 (p) =>
                     p.template ==
@@ -1246,7 +1273,7 @@ abstract final class AutonomousTradeCandidateGenerator {
                         .playerForFutureFirstRoundPick,
               )
               .firstOrNull ??
-          rawPlans
+          rankedPlans
               .where(
                 (p) =>
                     p.template ==
@@ -1260,7 +1287,7 @@ abstract final class AutonomousTradeCandidateGenerator {
         return [first, pickReturn];
       }
     }
-    return rawPlans.take(maxVariants).toList();
+    return rankedPlans.take(maxVariants).toList();
   }
 
   static _CandidateBuild _buildCandidate({
@@ -1269,11 +1296,13 @@ abstract final class AutonomousTradeCandidateGenerator {
     required _TeamView initiator,
     required _TeamView partner,
     required _PackagePlan plan,
+    bool allowHumanParticipant = false,
   }) {
     _CandidateBuild reject(AutonomousTradePackageScreenRejection reason) =>
         (candidate: null, rejection: reason);
-    if (initiator.teamId == career.userFranchiseId ||
-        partner.teamId == career.userFranchiseId) {
+    if (!allowHumanParticipant &&
+        (initiator.teamId == career.userFranchiseId ||
+            partner.teamId == career.userFranchiseId)) {
       return reject(
         AutonomousTradePackageScreenRejection.humanFranchiseParticipant,
       );
@@ -1987,6 +2016,7 @@ final class _PackagePlan {
     this.bothAccepted = false,
     this.bothSafe = false,
     this.minMargin = -999,
+    this.screened = true,
   });
 
   final AutonomousTradePackageTemplate template;
@@ -2000,11 +2030,13 @@ final class _PackagePlan {
   final bool bothAccepted;
   final bool bothSafe;
   final int minMargin;
+  final bool screened;
 
   _PackagePlan _withScreen({
     required bool bothAccepted,
     required bool bothSafe,
     required int minMargin,
+    bool screened = true,
   }) => _PackagePlan(
     template: template,
     initiatingPlayer: initiatingPlayer,
@@ -2017,9 +2049,404 @@ final class _PackagePlan {
     bothAccepted: bothAccepted,
     bothSafe: bothSafe,
     minMargin: minMargin,
+    screened: screened,
   );
 }
 
 Map<String, int> _enumCounts<T extends Enum>(Map<T, int> counts) => {
   for (final entry in counts.entries) entry.key.name: entry.value,
 };
+
+final class IncomingTradeCandidateBudget {
+  const IncomingTradeCandidateBudget({
+    this.maxProposersAssessed = 29,
+    this.maxVariantsPerProposer = 16,
+    this.maxRetainedPerProposer = 2,
+    this.maxCandidateAttempts = 58,
+    this.maxShortlist = 6,
+  });
+
+  final int maxProposersAssessed;
+  final int maxVariantsPerProposer;
+  final int maxRetainedPerProposer;
+  final int maxCandidateAttempts;
+  final int maxShortlist;
+
+  void validate() {
+    if (maxProposersAssessed < 0 ||
+        maxProposersAssessed > 29 ||
+        maxVariantsPerProposer < 0 ||
+        maxVariantsPerProposer > 16 ||
+        maxRetainedPerProposer < 0 ||
+        maxRetainedPerProposer > 2 ||
+        maxCandidateAttempts < 0 ||
+        maxCandidateAttempts > 58 ||
+        maxShortlist < 0 ||
+        maxShortlist > 6) {
+      throw ArgumentError('Incoming offer budgets exceed approved T02 limits');
+    }
+  }
+}
+
+final class IncomingTradeCandidate {
+  const IncomingTradeCandidate({
+    required this.candidate,
+    required this.proposerAcceptedScreen,
+    required this.proposerSafeScreen,
+    required this.screeningMargin,
+  });
+
+  final AutonomousTradeCandidate candidate;
+  final bool proposerAcceptedScreen;
+  final bool proposerSafeScreen;
+  final int screeningMargin;
+}
+
+final class IncomingTradeCandidateDiagnostics {
+  IncomingTradeCandidateDiagnostics({
+    required this.proposersAssessed,
+    required this.eligibleProposers,
+    required this.variantsConsidered,
+    required Map<TeamId, int> variantsConsideredByProposer,
+    required this.candidateAttempts,
+    required this.candidatesGenerated,
+    required this.duplicatePackagesRemoved,
+    required this.shortlistSize,
+    required this.budgetExhausted,
+    required Map<AutonomousTradePackageTemplate, int> templateCounts,
+    required Map<FranchiseTradeStrategy, int> strategyCandidateCounts,
+    required Map<AutonomousTradeAssetScreenRejection, int>
+    assetScreenRejections,
+  }) : variantsConsideredByProposer = Map.unmodifiable(
+         variantsConsideredByProposer,
+       ),
+       templateCounts = Map.unmodifiable(templateCounts),
+       strategyCandidateCounts = Map.unmodifiable(strategyCandidateCounts),
+       assetScreenRejections = Map.unmodifiable(assetScreenRejections);
+
+  final int proposersAssessed;
+  final int eligibleProposers;
+  final int variantsConsidered;
+  final Map<TeamId, int> variantsConsideredByProposer;
+  final int candidateAttempts;
+  final int candidatesGenerated;
+  final int duplicatePackagesRemoved;
+  final int shortlistSize;
+  final bool budgetExhausted;
+  final Map<AutonomousTradePackageTemplate, int> templateCounts;
+  final Map<FranchiseTradeStrategy, int> strategyCandidateCounts;
+  final Map<AutonomousTradeAssetScreenRejection, int> assetScreenRejections;
+}
+
+final class IncomingTradeCandidateGenerationResult {
+  IncomingTradeCandidateGenerationResult({
+    required Iterable<IncomingTradeCandidate> candidates,
+    required Iterable<IncomingTradeCandidate> shortlist,
+    required this.diagnostics,
+    this.ineligibleReason,
+  }) : candidates = List.unmodifiable(candidates),
+       shortlist = List.unmodifiable(shortlist);
+
+  final List<IncomingTradeCandidate> candidates;
+  final List<IncomingTradeCandidate> shortlist;
+  final IncomingTradeCandidateDiagnostics diagnostics;
+  final String? ineligibleReason;
+}
+
+/// Builds bounded AI-to-human proposals without changing trade-history state.
+abstract final class IncomingTradeCandidateGenerator {
+  static IncomingTradeCandidateGenerationResult generate({
+    required GmCareer career,
+    required AutonomousTradeMarketContext market,
+    required Iterable<TradeFranchiseAssessment> assessments,
+    required TradeFranchiseAssessment recipientAssessment,
+    required IncomingTradeCandidateBudget budget,
+    TradeEvaluationContext? context,
+  }) {
+    budget.validate();
+    final evalContext = context ?? TradeEvaluationContext.forCareer(career);
+    evalContext.assertValidFor(career);
+    market.validate();
+
+    IncomingTradeCandidateGenerationResult empty(String reason) =>
+        IncomingTradeCandidateGenerationResult(
+          candidates: const [],
+          shortlist: const [],
+          diagnostics: IncomingTradeCandidateDiagnostics(
+            proposersAssessed: 0,
+            eligibleProposers: 0,
+            variantsConsidered: 0,
+            variantsConsideredByProposer: const {},
+            candidateAttempts: 0,
+            candidatesGenerated: 0,
+            duplicatePackagesRemoved: 0,
+            shortlistSize: 0,
+            budgetExhausted: false,
+            templateCounts: const {},
+            strategyCandidateCounts: const {},
+            assetScreenRejections: const {},
+          ),
+          ineligibleReason: reason,
+        );
+
+    final completedRound = career.regularSeasonState?.completedRounds;
+    if (career.phase != CareerPhase.regularSeason ||
+        career.currentYear != market.seasonYear ||
+        completedRound != market.completedRound ||
+        !AutonomousTradeMarketContext.approvedCheckpoints.contains(
+          market.completedRound,
+        ) ||
+        !CareerTradeWindowPolicy.evaluate(career).isOpen) {
+      return empty('ineligibleCheckpoint');
+    }
+    if (career.incomingTradeOfferCheckpoints.any(
+      (checkpoint) => checkpoint.key == market.key,
+    )) {
+      return empty('checkpointAlreadyProcessed');
+    }
+    if (!career.autonomousTradeMarketCheckpoints.any(
+      (checkpoint) =>
+          checkpoint.key == market.key &&
+          checkpoint.disposition == AutonomousTradeMarketDisposition.completed,
+    )) {
+      return empty('autonomousMarketNotCompleted');
+    }
+    if (recipientAssessment.teamId != career.userFranchiseId) {
+      throw ArgumentError(
+        'Recipient assessment must belong to human franchise',
+      );
+    }
+
+    final aiTeams =
+        career.league.teams
+            .where((team) => team.id != career.userFranchiseId)
+            .toList()
+          ..sort((a, b) => a.id.value.compareTo(b.id.value));
+    if (aiTeams.length != 29) {
+      throw StateError('Incoming offer generation requires 30-team careers');
+    }
+    final assessmentByTeam = <TeamId, TradeFranchiseAssessment>{};
+    for (final assessment in assessments) {
+      if (assessment.teamId == career.userFranchiseId ||
+          assessmentByTeam.containsKey(assessment.teamId)) {
+        throw ArgumentError('AI assessments must contain unique franchises');
+      }
+      assessmentByTeam[assessment.teamId] = assessment;
+    }
+    if (assessmentByTeam.length != 29 ||
+        aiTeams.any((team) => !assessmentByTeam.containsKey(team.id))) {
+      throw ArgumentError('AI assessments must cover all 29 proposing teams');
+    }
+    if (career.incomingTradeOffers.where((offer) => offer.isPending).length >=
+        IncomingTradeOffer.maximumPendingOffers) {
+      return empty('pendingCapacityFull');
+    }
+
+    final seasonTradesByTeam = <TeamId, int>{};
+    final checkpointTeamsUsed = <TeamId>{};
+    for (final record in career.tradeHistory) {
+      if (record.seasonYear != career.currentYear) continue;
+      final primary = record.aiPrimaryParticipant;
+      final secondary = record.aiSecondaryParticipant;
+      if (primary != null) {
+        seasonTradesByTeam.update(
+          primary,
+          (count) => count + 1,
+          ifAbsent: () => 1,
+        );
+        if (record.aiParticipationCountsForMarket(primary, market)) {
+          checkpointTeamsUsed.add(primary);
+        }
+      }
+      if (secondary != null) {
+        seasonTradesByTeam.update(
+          secondary,
+          (count) => count + 1,
+          ifAbsent: () => 1,
+        );
+        if (record.aiParticipationCountsForMarket(secondary, market)) {
+          checkpointTeamsUsed.add(secondary);
+        }
+      }
+    }
+
+    final assetScreenRejections = <AutonomousTradeAssetScreenRejection, int>{};
+    void rejectAsset(AutonomousTradeAssetScreenRejection reason) {
+      assetScreenRejections.update(
+        reason,
+        (count) => count + 1,
+        ifAbsent: () => 1,
+      );
+    }
+
+    final teamById = {for (final team in career.league.teams) team.id: team};
+    final recipientView = AutonomousTradeCandidateGenerator._buildTeamView(
+      career,
+      teamById[career.userFranchiseId]!,
+      recipientAssessment,
+      rejectAsset,
+      evalContext,
+    );
+    final proposerOrder = AutonomousTradeCandidateGenerator._rotatedOrder(
+      aiTeams,
+      market,
+    ).take(budget.maxProposersAssessed).toList();
+    final proposerRank = {
+      for (var i = 0; i < proposerOrder.length; i++) proposerOrder[i].id: i,
+    };
+    final candidatesById = <String, IncomingTradeCandidate>{};
+    final templateCounts = <AutonomousTradePackageTemplate, int>{};
+    final strategyCandidateCounts = <FranchiseTradeStrategy, int>{};
+    var eligibleProposers = 0;
+    var variantsConsidered = 0;
+    final variantsByProposer = <TeamId, int>{};
+    var candidateAttempts = 0;
+    var duplicatePackagesRemoved = 0;
+    var budgetExhausted = false;
+
+    for (final proposer in proposerOrder) {
+      final assessment = assessmentByTeam[proposer.id]!;
+      if (proposer.roster.standardCount <
+              RosterRules.minRegularSeasonStandard ||
+          (seasonTradesByTeam[proposer.id] ?? 0) >=
+              TradeRecord.maxAiInitiatedTransactionsPerFranchisePerSeason ||
+          checkpointTeamsUsed.contains(proposer.id)) {
+        continue;
+      }
+      eligibleProposers++;
+      final proposerView = AutonomousTradeCandidateGenerator._buildTeamView(
+        career,
+        proposer,
+        assessment,
+        rejectAsset,
+        evalContext,
+      );
+      final screenedPlans = <_PackagePlan>[];
+      final plans = AutonomousTradeCandidateGenerator._packagePlans(
+        career,
+        evalContext.rankSnapshot,
+        proposerView,
+        recipientView,
+        budget.maxRetainedPerProposer,
+        evalContext,
+        maxVariantsConsidered: budget.maxVariantsPerProposer,
+        proposerOnlyScreening: true,
+        onPlanScreened: (plan) {
+          variantsByProposer.update(
+            proposer.id,
+            (count) => count + 1,
+            ifAbsent: () => 1,
+          );
+          variantsConsidered++;
+          templateCounts.update(
+            plan.template,
+            (count) => count + 1,
+            ifAbsent: () => 1,
+          );
+          screenedPlans.add(plan);
+        },
+      );
+      for (final plan in plans) {
+        if (candidateAttempts >= budget.maxCandidateAttempts) {
+          budgetExhausted = true;
+          break;
+        }
+        candidateAttempts++;
+        final built = AutonomousTradeCandidateGenerator._buildCandidate(
+          career: career,
+          market: market,
+          initiator: proposerView,
+          partner: recipientView,
+          plan: plan,
+          allowHumanParticipant: true,
+        );
+        final candidate = built.candidate;
+        if (candidate == null) continue;
+        final prior = candidatesById[candidate.canonicalId];
+        if (prior != null) {
+          duplicatePackagesRemoved++;
+          continue;
+        }
+        final screenPlan = screenedPlans.firstWhere(
+          (screened) => identical(screened, plan),
+        );
+        candidatesById[candidate.canonicalId] = IncomingTradeCandidate(
+          candidate: candidate,
+          proposerAcceptedScreen: screenPlan.bothAccepted,
+          proposerSafeScreen: screenPlan.bothSafe,
+          screeningMargin: screenPlan.minMargin,
+        );
+        strategyCandidateCounts.update(
+          assessment.strategy,
+          (count) => count + 1,
+          ifAbsent: () => 1,
+        );
+      }
+      if (budgetExhausted) break;
+    }
+
+    final candidates = candidatesById.values.toList()
+      ..sort((a, b) {
+        final ac = a.candidate;
+        final bc = b.candidate;
+        final bySource = ac.source.index.compareTo(bc.source.index);
+        if (bySource != 0) return bySource;
+        final byObjective =
+            AutonomousTradeCandidateGenerator._objectiveRank(
+              ac.managementObjective,
+            ).compareTo(
+              AutonomousTradeCandidateGenerator._objectiveRank(
+                bc.managementObjective,
+              ),
+            );
+        if (byObjective != 0) return byObjective;
+        final byEvidence = bc.screeningEvidence.length.compareTo(
+          ac.screeningEvidence.length,
+        );
+        if (byEvidence != 0) return byEvidence;
+        if (a.proposerAcceptedScreen != b.proposerAcceptedScreen) {
+          return a.proposerAcceptedScreen ? -1 : 1;
+        }
+        if (a.proposerSafeScreen != b.proposerSafeScreen) {
+          return a.proposerSafeScreen ? -1 : 1;
+        }
+        final byMargin = b.screeningMargin.compareTo(a.screeningMargin);
+        if (byMargin != 0) return byMargin;
+        final byProposer = proposerRank[ac.initiatingTeamId]!.compareTo(
+          proposerRank[bc.initiatingTeamId]!,
+        );
+        if (byProposer != 0) return byProposer;
+        final byTemplate = ac.template.index.compareTo(bc.template.index);
+        return byTemplate != 0
+            ? byTemplate
+            : ac.canonicalId.compareTo(bc.canonicalId);
+      });
+    final shortlist = <IncomingTradeCandidate>[];
+    final shortlistedProposers = <TeamId>{};
+    for (final candidate in candidates) {
+      if (shortlist.length >= budget.maxShortlist) break;
+      if (!shortlistedProposers.add(candidate.candidate.initiatingTeamId)) {
+        continue;
+      }
+      shortlist.add(candidate);
+    }
+    return IncomingTradeCandidateGenerationResult(
+      candidates: candidates,
+      shortlist: shortlist,
+      diagnostics: IncomingTradeCandidateDiagnostics(
+        variantsConsideredByProposer: variantsByProposer,
+        proposersAssessed: proposerOrder.length,
+        eligibleProposers: eligibleProposers,
+        variantsConsidered: variantsConsidered,
+        candidateAttempts: candidateAttempts,
+        candidatesGenerated: candidates.length,
+        duplicatePackagesRemoved: duplicatePackagesRemoved,
+        shortlistSize: shortlist.length,
+        budgetExhausted: budgetExhausted,
+        templateCounts: templateCounts,
+        strategyCandidateCounts: strategyCandidateCounts,
+        assetScreenRejections: assetScreenRejections,
+      ),
+    );
+  }
+}

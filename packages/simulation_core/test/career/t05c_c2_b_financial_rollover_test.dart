@@ -308,6 +308,8 @@ void main() {
             jsonDecode(GmCareerCodec.encode(completedChamp))
                 as Map<String, dynamic>;
         v23Map['schemaVersion'] = 22;
+        v23Map.remove('incomingTradeOffers');
+        v23Map.remove('incomingTradeOfferCheckpoints');
         v23Map.remove('carriedUnsignedProspects');
         v23Map.remove('marketHistory');
         v23Map.remove('userRotation');
@@ -327,11 +329,13 @@ void main() {
         expect(migrated.finances.debtByTeam, isEmpty);
         final migratedState =
             jsonDecode(GmCareerCodec.encode(migrated)) as Map<String, dynamic>
-              ..remove('autonomousTradeMarketCheckpoints');
+              ..remove('autonomousTradeMarketCheckpoints')
+              ..remove('incomingTradeOfferCheckpoints');
         final nativeState =
             jsonDecode(GmCareerCodec.encode(completedChamp))
                   as Map<String, dynamic>
-              ..remove('autonomousTradeMarketCheckpoints');
+              ..remove('autonomousTradeMarketCheckpoints')
+              ..remove('incomingTradeOfferCheckpoints');
         expect(migratedState, equals(nativeState));
         expect(
           migrated.autonomousTradeMarketCheckpoints
@@ -789,6 +793,8 @@ void main() {
             jsonDecode(GmCareerCodec.encode(completedChamp))
                 as Map<String, dynamic>;
         final finMap = badV23['finances'] as Map<String, dynamic>;
+        badV23.remove('incomingTradeOffers');
+        badV23.remove('incomingTradeOfferCheckpoints');
         finMap['schemaVersion'] = 1;
         finMap.remove('guaranteedLiabilities');
         finMap.remove('debtByTeam');

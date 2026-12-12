@@ -10,6 +10,7 @@ import 'free_agents_screen.dart';
 import 'league_readiness_screen.dart';
 import 'league_transactions_screen.dart';
 import 'offseason_clearance_screen.dart';
+import 'trade_inbox_screen.dart';
 import 'rookie_signing_screen.dart';
 import 'widgets/hardwood_components.dart';
 
@@ -76,6 +77,30 @@ class CareerMarketTab extends StatelessWidget {
               builder: (_) => CareerTradeScreen(controller: controller),
             ),
           ),
+        ),
+        SizedBox(height: t.space200),
+        ListenableBuilder(
+          listenable: controller,
+          builder: (context, _) {
+            final current = controller.career ?? career;
+            return _marketModuleCard(
+              context,
+              t,
+              title: 'Incoming Trade Offers',
+              subtitle:
+                  '${current.incomingTradeOffers.where((offer) => offer.isPending).length} pending offers • review AI proposals for your franchise.',
+              buttonKey: const ValueKey('market-open-trade-inbox'),
+              buttonLabel: 'Open Trade Inbox',
+              onPressed: () {
+                controller.dismissIncomingTradeOfferNotifications();
+                Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => TradeInboxScreen(controller: controller),
+                  ),
+                );
+              },
+            );
+          },
         ),
         SizedBox(height: t.space200),
 

@@ -7,6 +7,8 @@ import '../models/free_agent_acquisition.dart';
 import '../models/ids.dart';
 import 'career_phase.dart';
 import 'gm_career.dart';
+import 'incoming_trade_offer.dart';
+import 'trade_record.dart';
 import 'trade_service.dart';
 import 'trade_valuation.dart';
 import 'trade_window.dart';
@@ -124,6 +126,7 @@ final class TradeOfferQuote {
     this._authenticProductionQuote, {
     this.legalRejectionTeamId,
     this.legalRejectionDetail,
+    this.counterofferOfferId,
   });
 
   /// Test-only factory used to construct modified or unverified quotes so tests
@@ -145,6 +148,7 @@ final class TradeOfferQuote {
     required GmCareer career,
     required PlayerTradeProposal proposal,
     bool authenticProductionQuote = false,
+    String? counterofferOfferId,
   }) => TradeOfferQuote._(
     status,
     legalReason,
@@ -162,6 +166,7 @@ final class TradeOfferQuote {
     authenticProductionQuote,
     legalRejectionTeamId: legalRejectionTeamId,
     legalRejectionDetail: legalRejectionDetail,
+    counterofferOfferId: counterofferOfferId,
   );
 
   final TradeOfferStatus status;
@@ -180,6 +185,7 @@ final class TradeOfferQuote {
   final GmCareer _career;
   final PlayerTradeProposal _proposal;
   final bool _authenticProductionQuote;
+  final String? counterofferOfferId;
 }
 
 final class TradeQuoteRejected implements Exception {
@@ -541,7 +547,14 @@ abstract final class TradeOfferService {
     PlayerTradeProposal proposal, {
     bool commandInProgress = false,
     bool recoveryRequired = false,
+    String? counterofferOfferId,
   }) {
+    if (counterofferOfferId != null) {
+      IncomingTradeOfferService.validateForCounteroffer(
+        career,
+        counterofferOfferId,
+      );
+    }
     final proposalId = canonicalProposalDigest(proposal);
     final fingerprint = stateFingerprint(
       career,
@@ -585,6 +598,7 @@ abstract final class TradeOfferService {
         career,
         proposal,
         true,
+        counterofferOfferId: counterofferOfferId,
       );
     } on PlayerTradeRejected catch (error) {
       return TradeOfferQuote._(
@@ -603,6 +617,7 @@ abstract final class TradeOfferService {
         proposal,
         true,
         legalRejectionTeamId: error.teamId,
+        counterofferOfferId: counterofferOfferId,
         legalRejectionDetail: error.detail,
       );
     }
@@ -686,10 +701,123 @@ abstract final class TradeOfferService {
     });
   }
 
+  /// Executes a modified human package and supersedes its source offer in the
+  /// same immutable career result. The source ID is not quote authorization.
+  static GmCareer executeAcceptedCounteroffer(
+    GmCareer current,
+    PlayerTradeProposal proposal,
+    TradeOfferQuote quote,
+    String offerId, {
+    bool commandInProgress = false,
+    bool recoveryRequired = false,
+  }) {
+    if (quote.counterofferOfferId != offerId) {
+      throw const TradeQuoteRejected(
+        TradeOfferStatus.illegal,
+        quoteRejectionReason: TradeQuoteRejectionReason.proposalMismatch,
+      );
+    }
+    IncomingTradeOfferService.validateForCounteroffer(current, offerId);
+    final executed = _executeAccepted(
+      current,
+      proposal,
+      quote,
+      expectedCounterofferOfferId: offerId,
+      commandInProgress: commandInProgress,
+      recoveryRequired: recoveryRequired,
+    );
+    return _supersedeCounteroffer(current, executed, offerId);
+  }
+  static GmCareer _supersedeCounteroffer(
+    GmCareer career,
+    GmCareer executedCareer,
+    String offerId,
+  ) {
+    IncomingTradeOfferService.validateForCounteroffer(career, offerId);
+    final offer = career.incomingTradeOffers
+        .where((candidate) => candidate.id == offerId)
+        .firstOrNull;
+    if (offer == null || !offer.isPending) {
+      throw StateError('Counteroffer source is no longer pending');
+    }
+    if (executedCareer.id != career.id ||
+        executedCareer.tradeHistory.length != career.tradeHistory.length + 1) {
+      throw StateError('Counteroffer result is not one fresh trade');
+    }
+    final receipt = executedCareer.tradeHistory.last;
+    final sameTeams =
+        receipt.firstTeam == offer.proposingTeamId &&
+            receipt.secondTeam == offer.recipientTeamId ||
+        receipt.secondTeam == offer.proposingTeamId &&
+            receipt.firstTeam == offer.recipientTeamId;
+    if (receipt.origin != TradeRecordOrigin.human ||
+        receipt.initiatingTeamId != career.userFranchiseId ||
+        !sameTeams) {
+      throw const PlayerTradeRejected(
+        PlayerTradeRejection.incomingOfferRequiresAcceptance,
+      );
+    }
+    final round = career.regularSeasonState?.completedRounds;
+    if (round == null) {
+      throw StateError('Counteroffer requires an active regular season');
+    }
+    final superseded = offer.resolve(
+      status: IncomingTradeOfferStatus.superseded,
+      seasonYear: career.currentYear,
+      completedRound: round,
+      reason: IncomingTradeOfferResolutionReason.counterofferExecuted,
+      transactionReceiptId: receipt.id,
+    );
+    final executedOffers = {
+      for (final current in executedCareer.incomingTradeOffers)
+        current.id: current,
+    };
+    return career.copyWith(
+      league: executedCareer.league,
+      finances: executedCareer.finances,
+      tradeHistory: executedCareer.tradeHistory,
+      draftOrder: executedCareer.draftOrder,
+      draftExecutionState: executedCareer.draftExecutionState,
+      careerDraftRights: executedCareer.careerDraftRights,
+      futureDraftPicks: executedCareer.futureDraftPicks,
+      incomingTradeOffers: [
+        for (final current in career.incomingTradeOffers)
+          if (current.id == offer.id)
+            superseded
+          else
+            executedOffers[current.id] ?? current,
+      ],
+    );
+  }
+
   static GmCareer executeAccepted(
     GmCareer current,
     PlayerTradeProposal proposal,
     TradeOfferQuote quote, {
+    bool commandInProgress = false,
+    bool recoveryRequired = false,
+  }) {
+    if (quote.counterofferOfferId != null) {
+      throw const TradeQuoteRejected(
+        TradeOfferStatus.illegal,
+        quoteRejectionReason: TradeQuoteRejectionReason.proposalMismatch,
+      );
+    }
+    return _executeAccepted(
+      current,
+      proposal,
+      quote,
+      expectedCounterofferOfferId: null,
+      commandInProgress: commandInProgress,
+      recoveryRequired: recoveryRequired,
+    );
+  }
+
+  static GmCareer _executeAccepted(
+    GmCareer current,
+    PlayerTradeProposal proposal,
+    TradeOfferQuote quote, {
+    required String? expectedCounterofferOfferId,
     bool commandInProgress = false,
     bool recoveryRequired = false,
   }) {
@@ -716,6 +844,9 @@ abstract final class TradeOfferService {
     }
     if (!quote._authenticProductionQuote) {
       reject(quote.status, TradeQuoteRejectionReason.forgedOrUnverifiedQuote);
+    }
+    if (quote.counterofferOfferId != expectedCounterofferOfferId) {
+      reject(quote.status, TradeQuoteRejectionReason.proposalMismatch);
     }
     final quotedValuation = quote.valuation;
     if (quote.status != TradeOfferStatus.legalAccepted ||

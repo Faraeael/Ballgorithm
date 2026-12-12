@@ -40,6 +40,7 @@ import 'season_history_record.dart';
 import 'season_market_history_record.dart';
 import 'season_settlement_record.dart';
 import 'autonomous_trade_market.dart';
+import 'incoming_trade_offer.dart';
 import 'gm_career.dart';
 import 'trade_record.dart';
 import 'emergency_roster_service.dart';
@@ -48,7 +49,7 @@ import 'emergency_roster_service.dart';
 final class GmCareerCodec {
   const GmCareerCodec._();
 
-  static const int currentSchemaVersion = 32;
+  static const int currentSchemaVersion = 33;
 
   /// Serializes a validated [GmCareer] into a canonical JSON string.
   static String encode(GmCareer career) {
@@ -115,6 +116,13 @@ final class GmCareerCodec {
       ],
       'autonomousTradeMarketCheckpoints': [
         for (final checkpoint in career.autonomousTradeMarketCheckpoints)
+          checkpoint.toJson(),
+      ],
+      'incomingTradeOffers': [
+        for (final offer in career.incomingTradeOffers) offer.toJson(),
+      ],
+      'incomingTradeOfferCheckpoints': [
+        for (final checkpoint in career.incomingTradeOfferCheckpoints)
           checkpoint.toJson(),
       ],
       'futureDraftPicks': career.futureDraftPicks.toJsonList(),
@@ -907,6 +915,46 @@ final class GmCareerCodec {
                 : regularSeasonState?.completedRounds,
           );
     }
+    final List<IncomingTradeOffer> incomingTradeOffers;
+    final List<IncomingTradeOfferCheckpoint> incomingTradeOfferCheckpoints;
+    if (schemaVersion >= 33) {
+      final rawOffers = raw['incomingTradeOffers'];
+      final rawCheckpoints = raw['incomingTradeOfferCheckpoints'];
+      if (rawOffers is! List || rawCheckpoints is! List) {
+        throw const FormatException(
+          'Missing or invalid incoming offer history in career JSON v33',
+        );
+      }
+      incomingTradeOffers = [
+        for (final entry in rawOffers)
+          if (entry is Map<String, dynamic>)
+            IncomingTradeOffer.fromJson(entry)
+          else
+            throw const FormatException('Malformed incoming trade offer'),
+      ];
+      incomingTradeOfferCheckpoints = [
+        for (final entry in rawCheckpoints)
+          if (entry is Map<String, dynamic>)
+            IncomingTradeOfferCheckpoint.fromJson(entry)
+          else
+            throw const FormatException('Malformed incoming offer checkpoint'),
+      ];
+    } else {
+      if (raw.containsKey('incomingTradeOffers') ||
+          raw.containsKey('incomingTradeOfferCheckpoints')) {
+        throw const FormatException(
+          'Incoming offer history is not supported before career schema v33',
+        );
+      }
+      incomingTradeOffers = const [];
+      incomingTradeOfferCheckpoints =
+          IncomingTradeOfferCheckpoint.migrationSkips(
+            seasonYear: currentYear,
+            completedRounds: phase == CareerPhase.openingOffseason
+                ? null
+                : regularSeasonState?.completedRounds,
+          );
+    }
 
     final career = GmCareer(
       id: id,
@@ -944,6 +992,8 @@ final class GmCareerCodec {
       tradeHistory: tradeHistory,
       futureDraftPicks: futureDraftPicks,
       autonomousTradeMarketCheckpoints: autonomousTradeMarketCheckpoints,
+      incomingTradeOffers: incomingTradeOffers,
+      incomingTradeOfferCheckpoints: incomingTradeOfferCheckpoints,
       emergencySettlement: emergencySettlement,
     );
     if (schemaVersion == 17) _validateNativeCareer(career);

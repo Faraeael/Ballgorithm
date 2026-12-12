@@ -1,3 +1,4 @@
+import 'dart:convert';
 import '../generation/draft_generator.dart';
 import '../generation/free_agent_generator.dart';
 import '../finance/career_finances.dart';
@@ -45,6 +46,7 @@ import 'regular_season_game_adapter.dart';
 
 import 'regular_season_game_input_evidence.dart';
 import 'trade_record.dart';
+import 'incoming_trade_offer.dart';
 import 'emergency_roster_service.dart';
 
 typedef _RegularSeasonResultValidationContext = ({
@@ -103,6 +105,8 @@ final class GmCareer {
     List<SeasonMarketHistoryRecord> marketHistory = const [],
     List<TradeRecord> tradeHistory = const [],
     FutureDraftPickInventory? futureDraftPicks,
+    List<IncomingTradeOffer> incomingTradeOffers = const [],
+    List<IncomingTradeOfferCheckpoint> incomingTradeOfferCheckpoints = const [],
     List<AutonomousTradeMarketCheckpoint> autonomousTradeMarketCheckpoints =
         const [],
     this.userRotation = CareerRotationSettings.auto,
@@ -174,6 +178,10 @@ final class GmCareer {
              draftExecutionState: draftExecutionState,
              league: league,
            ),
+       incomingTradeOffers = List.unmodifiable(incomingTradeOffers),
+       incomingTradeOfferCheckpoints = List.unmodifiable(
+         incomingTradeOfferCheckpoints,
+       ),
        autonomousTradeMarketCheckpoints = List.unmodifiable(
          autonomousTradeMarketCheckpoints,
        ),
@@ -233,7 +241,7 @@ final class GmCareer {
     );
   }
 
-  static const int currentSchemaVersion = 32;
+  static const int currentSchemaVersion = 33;
 
   final String id;
   final int schemaVersion;
@@ -307,6 +315,12 @@ final class GmCareer {
 
   /// Append-only autonomous market outcomes, including empty-market completion.
   final List<AutonomousTradeMarketCheckpoint> autonomousTradeMarketCheckpoints;
+
+  /// Separate incoming-offer history; terminal records are pruned only by season.
+  final List<IncomingTradeOffer> incomingTradeOffers;
+
+  /// Independent completion and migration-skip markers for offer generation.
+  final List<IncomingTradeOfferCheckpoint> incomingTradeOfferCheckpoints;
   late final Map<String, TeamId> _tradeOrigins;
 
   TeamId _signingTeam(PlayerContract contract) =>
@@ -359,6 +373,11 @@ final class GmCareer {
         TradeRecordOrigin.human =>
           includesHuman && record.initiatingTeamId == userFranchiseId,
         TradeRecordOrigin.autonomous => !includesHuman,
+        TradeRecordOrigin.aiOfferedHumanAccepted =>
+          includesHuman &&
+              record.firstTeam == record.initiatingTeamId &&
+              record.secondTeam == userFranchiseId &&
+              record.authorizingHumanTeamId == userFranchiseId,
       };
       final marketContext = record.marketContext;
       if (marketContext != null &&
@@ -370,6 +389,18 @@ final class GmCareer {
           )) {
         throw FormatException(
           'Autonomous receipt ${record.id} conflicts with migration skip',
+        );
+      }
+      final incomingOfferContext = record.incomingOfferMarketContext;
+      if (incomingOfferContext != null &&
+          incomingTradeOfferCheckpoints.any(
+            (checkpoint) =>
+                checkpoint.key == incomingOfferContext.key &&
+                checkpoint.disposition ==
+                    IncomingTradeOfferCheckpointDisposition.skippedByMigration,
+          )) {
+        throw FormatException(
+          'Incoming-offer receipt ${record.id} conflicts with migration skip',
         );
       }
       final year = record.seasonYear;
@@ -941,6 +972,7 @@ final class GmCareer {
     _validateCareerDraftRights(teamIds, playerIds);
     _validateMarketHistory();
     _validateAutonomousTradeMarketCheckpoints();
+    _validateIncomingTradeOfferHistory(teamIds);
     _validateUserRotation();
     staff.validate(finances: finances, league: league);
   }
@@ -1158,6 +1190,164 @@ final class GmCareer {
       }
       previousYear = context.seasonYear;
       previousOrdinal = ordinal;
+    }
+  }
+
+  void _validateIncomingTradeOfferHistory(Set<String> teamIds) {
+    var previousYear = 0;
+    var previousOrdinal = -1;
+    final checkpointsByKey = <String, IncomingTradeOfferCheckpoint>{};
+    for (final checkpoint in incomingTradeOfferCheckpoints) {
+      checkpoint.validate();
+      final context = checkpoint.context;
+      final ordinal = context.checkpointOrdinal;
+      if (context.seasonYear > currentYear ||
+          context.seasonYear < previousYear ||
+          (context.seasonYear == previousYear && ordinal <= previousOrdinal) ||
+          checkpointsByKey.containsKey(checkpoint.key) ||
+          (context.seasonYear == currentYear &&
+              (phase == CareerPhase.openingOffseason ||
+                  context.completedRound >
+                      (regularSeasonState?.completedRounds ?? -1)))) {
+        throw const FormatException(
+          'Incoming offer checkpoints must be unique, chronological, and completed',
+        );
+      }
+      checkpointsByKey[checkpoint.key] = checkpoint;
+      previousYear = context.seasonYear;
+      previousOrdinal = ordinal;
+    }
+
+    var pendingCount = 0;
+    String? previousOfferOrder;
+    final seenOfferIds = <String>{};
+    final offersById = <String, IncomingTradeOffer>{};
+    final offersPerMarket = <String, int>{};
+    final proposersPerMarket = <String, Set<String>>{};
+    final linkedReceipts = <String>{};
+    final receiptsById = {
+      for (final receipt in tradeHistory) receipt.id: receipt,
+    };
+    for (final offer in incomingTradeOffers) {
+      offer.validate();
+      final context = offer.originatingMarket;
+      final checkpoint = checkpointsByKey[context.key];
+      final offerOrder =
+          '${context.seasonYear.toString().padLeft(8, '0')}:'
+          '${context.checkpointOrdinal.toString().padLeft(2, '0')}:'
+          '${offer.proposingTeamId.value}';
+      if (offer.careerId != id ||
+          offer.seasonYear > currentYear ||
+          (offer.resolvedSeasonYear ?? 0) > currentYear ||
+          offer.proposingTeamId == userFranchiseId ||
+          !teamIds.contains(offer.proposingTeamId.value) ||
+          offer.recipientTeamId != userFranchiseId ||
+          offer.firstTeam != offer.proposingTeamId ||
+          offer.secondTeam != userFranchiseId ||
+          checkpoint?.disposition !=
+              IncomingTradeOfferCheckpointDisposition.processed ||
+          !seenOfferIds.add(offer.id) ||
+          previousOfferOrder != null &&
+              offerOrder.compareTo(previousOfferOrder) <= 0) {
+        throw FormatException('Invalid incoming offer ${offer.id}');
+      }
+      for (final asset in offer.assets) {
+        final originalOwner = asset.originalOwner;
+        if (!teamIds.contains(asset.from.value) ||
+            !teamIds.contains(asset.to.value) ||
+            (originalOwner != null && !teamIds.contains(originalOwner.value))) {
+          throw FormatException(
+            'Incoming offer ${offer.id} references an unknown franchise',
+          );
+        }
+      }
+      final marketCount = (offersPerMarket[context.key] ?? 0) + 1;
+      final marketProposers = proposersPerMarket.putIfAbsent(
+        context.key,
+        () => <String>{},
+      );
+      if (marketCount > IncomingTradeOffer.maximumNewOffersPerCheckpoint ||
+          !marketProposers.add(offer.proposingTeamId.value)) {
+        throw FormatException(
+          'Incoming offer checkpoint ${context.key} exceeds its offer budget',
+        );
+      }
+      offersPerMarket[context.key] = marketCount;
+      if (offer.isPending) pendingCount++;
+      offersById[offer.id] = offer;
+      previousOfferOrder = offerOrder;
+
+      final receiptId = offer.transactionReceiptId;
+      if (receiptId == null) continue;
+      if (!linkedReceipts.add(receiptId)) {
+        throw FormatException('Duplicate incoming-offer receipt $receiptId');
+      }
+      final receipt = receiptsById[receiptId];
+      if (receipt == null) {
+        throw FormatException(
+          'Incoming offer ${offer.id} references missing receipt $receiptId',
+        );
+      }
+      if (offer.status == IncomingTradeOfferStatus.accepted) {
+        if (receipt.origin != TradeRecordOrigin.aiOfferedHumanAccepted ||
+            receipt.incomingOfferId != offer.id ||
+            receipt.initiatingTeamId != offer.proposingTeamId ||
+            receipt.authorizingHumanTeamId != userFranchiseId ||
+            receipt.incomingOfferMarketContext != context ||
+            receipt.firstTeam != offer.firstTeam ||
+            receipt.secondTeam != offer.secondTeam ||
+            receipt.assets.length != offer.assets.length) {
+          throw FormatException(
+            'Accepted incoming offer ${offer.id} does not match its receipt',
+          );
+        }
+        for (var i = 0; i < offer.assets.length; i++) {
+          if (jsonEncode(receipt.assets[i].toJson()) !=
+              jsonEncode(offer.assets[i].toJson())) {
+            throw FormatException(
+              'Accepted incoming offer ${offer.id} asset mismatch',
+            );
+          }
+        }
+      } else if (offer.status == IncomingTradeOfferStatus.superseded &&
+          (receipt.origin != TradeRecordOrigin.human ||
+              receipt.initiatingTeamId != userFranchiseId ||
+              !((receipt.firstTeam == userFranchiseId &&
+                      receipt.secondTeam == offer.proposingTeamId) ||
+                  (receipt.secondTeam == userFranchiseId &&
+                      receipt.firstTeam == offer.proposingTeamId)))) {
+        throw FormatException(
+          'Superseded incoming offer ${offer.id} does not match its receipt',
+        );
+      }
+    }
+    if (pendingCount > IncomingTradeOffer.maximumPendingOffers) {
+      throw const FormatException('Too many pending incoming trade offers');
+    }
+    final seenIncomingReceiptIds = <String>{};
+    for (final record in tradeHistory) {
+      if (record.origin != TradeRecordOrigin.aiOfferedHumanAccepted) continue;
+      final offerId = record.incomingOfferId!;
+      if (!seenIncomingReceiptIds.add(offerId)) {
+        throw FormatException(
+          'Duplicate execution for incoming offer $offerId',
+        );
+      }
+      final offer = offersById[offerId];
+      if (offer != null &&
+          (offer.status != IncomingTradeOfferStatus.accepted ||
+              offer.transactionReceiptId != record.id)) {
+        throw FormatException(
+          'Incoming offer receipt ${record.id} has no matching accepted offer',
+        );
+      }
+      final context = record.incomingOfferMarketContext!;
+      if (checkpointsByKey[context.key]?.disposition !=
+          IncomingTradeOfferCheckpointDisposition.processed) {
+        throw FormatException(
+          'Incoming offer receipt ${record.id} has no completed checkpoint',
+        );
+      }
     }
   }
 
@@ -2675,6 +2865,8 @@ final class GmCareer {
     List<SeasonMarketHistoryRecord>? marketHistory,
     List<TradeRecord>? tradeHistory,
     FutureDraftPickInventory? futureDraftPicks,
+    List<IncomingTradeOffer>? incomingTradeOffers,
+    List<IncomingTradeOfferCheckpoint>? incomingTradeOfferCheckpoints,
     List<AutonomousTradeMarketCheckpoint>? autonomousTradeMarketCheckpoints,
     CareerRotationSettings? userRotation,
     StaffState? staff,
@@ -2701,6 +2893,58 @@ final class GmCareer {
             previous.disposition != next.disposition) {
           throw const FormatException(
             'Autonomous market history is append-only',
+          );
+        }
+      }
+    }
+    final targetYear = currentYear ?? this.currentYear;
+    if (incomingTradeOffers != null) {
+      final updatedById = {
+        for (final offer in incomingTradeOffers) offer.id: offer,
+      };
+      for (final previous in this.incomingTradeOffers) {
+        final next = updatedById[previous.id];
+        if (next == null) {
+          if (!previous.isResolved ||
+              (previous.resolvedSeasonYear ?? previous.seasonYear) >=
+                  targetYear - 1) {
+            throw const FormatException(
+              'Only resolved offers older than the previous season may be pruned',
+            );
+          }
+        } else if (!previous.hasSameTermsAs(next) ||
+            (!previous.isPending && !previous.hasSameResolutionAs(next)) ||
+            (previous.isPending &&
+                next.isPending &&
+                !previous.hasSameResolutionAs(next))) {
+          throw FormatException(
+            'Incoming offer ${previous.id} has an invalid lifecycle change',
+          );
+        }
+      }
+      for (final offer in incomingTradeOffers) {
+        if (!this.incomingTradeOffers.any((old) => old.id == offer.id) &&
+            !offer.isPending) {
+          throw FormatException(
+            'New incoming offer ${offer.id} must be pending',
+          );
+        }
+      }
+    }
+    if (incomingTradeOfferCheckpoints != null) {
+      final updated = incomingTradeOfferCheckpoints;
+      if (updated.length < this.incomingTradeOfferCheckpoints.length) {
+        throw const FormatException(
+          'Incoming offer checkpoint history is append-only',
+        );
+      }
+      for (var i = 0; i < this.incomingTradeOfferCheckpoints.length; i++) {
+        final previous = this.incomingTradeOfferCheckpoints[i];
+        final next = updated[i];
+        if (previous.key != next.key ||
+            previous.disposition != next.disposition) {
+          throw const FormatException(
+            'Incoming offer checkpoint history is append-only',
           );
         }
       }
@@ -2751,6 +2995,9 @@ final class GmCareer {
       autonomousTradeMarketCheckpoints:
           autonomousTradeMarketCheckpoints ??
           this.autonomousTradeMarketCheckpoints,
+      incomingTradeOffers: incomingTradeOffers ?? this.incomingTradeOffers,
+      incomingTradeOfferCheckpoints:
+          incomingTradeOfferCheckpoints ?? this.incomingTradeOfferCheckpoints,
       userRotation: userRotation ?? this.userRotation,
       staff: staff ?? this.staff,
     );

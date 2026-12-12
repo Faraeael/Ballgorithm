@@ -11,6 +11,7 @@ import 'league_transactions_screen.dart';
 import 'offseason_clearance_screen.dart';
 import 'play_in_tournament_screen.dart';
 import 'playoff_tournament_screen.dart';
+import 'trade_inbox_screen.dart';
 import 'regular_season_results_screen.dart';
 import 'regular_season_round_screen.dart';
 import 'regular_season_schedule_screen.dart';
@@ -65,6 +66,17 @@ class CareerHomeScreen extends StatelessWidget {
           SizedBox(height: t.space300),
         ],
 
+        ListenableBuilder(
+          listenable: controller,
+          builder: (context, _) => _buildIncomingOffersCard(
+            context,
+            t,
+            controller,
+            controller.career ?? career,
+          ),
+        ),
+        SizedBox(height: t.space300),
+
         // 1. Primary Next-Action Hero Card
         _buildNextActionHero(context, t, career),
         SizedBox(height: t.space300),
@@ -106,6 +118,75 @@ class CareerHomeScreen extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildIncomingOffersCard(
+    BuildContext context,
+    HardwoodCommandTokens t,
+    GmCareerController controller,
+    GmCareer career,
+  ) {
+    final pendingCount = career.incomingTradeOffers
+        .where((offer) => offer.isPending)
+        .length;
+    final newOfferIds = controller.newIncomingTradeOfferIds
+        .where(
+          (id) => career.incomingTradeOffers.any(
+            (offer) => offer.id == id && offer.isPending,
+          ),
+        )
+        .toList();
+    return Container(
+      key: const ValueKey('home-trade-inbox-card'),
+      padding: EdgeInsets.all(t.space300),
+      decoration: BoxDecoration(
+        color: t.bgSurface,
+        borderRadius: BorderRadius.circular(t.radiusMd),
+        border: Border.all(color: t.borderSubtle),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.mark_email_unread_outlined, color: t.accentPrimary),
+          SizedBox(width: t.space200),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'TRADE INBOX',
+                  style: TextStyle(
+                    color: t.textPrimary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  newOfferIds.isEmpty
+                      ? '$pendingCount pending offer${pendingCount == 1 ? '' : 's'}'
+                      : '${newOfferIds.length} new offer${newOfferIds.length == 1 ? '' : 's'} • $pendingCount pending',
+                  style: TextStyle(color: t.textSecondary, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(
+            width: 112,
+            child: HardwoodSecondaryButton(
+              key: const ValueKey('home-open-trade-inbox'),
+              label: 'Open',
+              icon: Icons.inbox_outlined,
+              onPressed: () {
+                controller.dismissIncomingTradeOfferNotifications();
+                Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => TradeInboxScreen(controller: controller),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 

@@ -323,7 +323,22 @@ void main() {
         // H. No fake conference or division rankings
         expect(find.textContaining('East Standings'), findsNothing);
         expect(find.textContaining('West Standings'), findsNothing);
+        await tester.scrollUntilVisible(
+          find.text('LEAGUE STANDINGS (TOP 4 OF 30)'),
+          200,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const ValueKey('career-home-scroll')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
         expect(find.text('LEAGUE STANDINGS (TOP 4 OF 30)'), findsOneWidget);
+        await tester.drag(
+          find.byKey(const ValueKey('career-home-scroll')),
+          const Offset(0, 600),
+        );
+        await tester.pumpAndSettle();
 
         // I. Authoritative roster & cap counters match domain
         final team = regularSeasonCareer.userTeam;

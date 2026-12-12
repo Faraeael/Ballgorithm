@@ -273,6 +273,469 @@ abstract final class AutonomousTradeService {
   }
 }
 
+final class IncomingTradeOfferResolutionResult {
+  const IncomingTradeOfferResolutionResult({
+    required this.career,
+    required this.offerId,
+    required this.status,
+    this.transactionReceiptId,
+  });
+
+  final GmCareer career;
+  final String offerId;
+  final IncomingTradeOfferStatus status;
+  final String? transactionReceiptId;
+
+  bool get transactionExecuted => status == IncomingTradeOfferStatus.accepted;
+}
+
+enum IncomingTradeOfferEvaluationRejection {
+  wrongParticipants,
+  staleCheckpoint,
+  transactionLimit,
+  structuralValidation,
+  proposerValuation,
+}
+
+/// Read-only authoritative validation of one AI-to-human offer candidate.
+final class IncomingTradeOfferEvaluation {
+  IncomingTradeOfferEvaluation({
+    required this.candidateId,
+    required this.market,
+    required this.structuralValidationPassed,
+    required this.valuationInvocationCount,
+    required Iterable<TradeAssetTransfer> assets,
+    this.structuralRejection,
+    this.proposerEvaluation,
+    this.rejection,
+  }) : assets = List.unmodifiable(assets);
+
+  final String candidateId;
+  final AutonomousTradeMarketContext market;
+  final bool structuralValidationPassed;
+  final String? structuralRejection;
+  final TradeValuationV2Result? proposerEvaluation;
+  bool get accepted => proposerEvaluation?.valuation.accepted ?? false;
+  final IncomingTradeOfferEvaluationRejection? rejection;
+  final int valuationInvocationCount;
+  final List<TradeAssetTransfer> assets;
+
+  bool get isWilling => accepted;
+}
+
+abstract final class IncomingTradeOfferService {
+  /// Builds only an isolated hypothetical receipt for authoritative valuation.
+  /// The preview career never escapes; live career, assets and history stay intact.
+  static IncomingTradeOfferEvaluation evaluate(
+    GmCareer career,
+    IncomingTradeCandidate candidate, {
+    TradeEvaluationContext? context,
+  }) {
+    final offered = candidate.candidate;
+    final proposal = offered.proposal;
+    final market = offered.market;
+    IncomingTradeOfferEvaluation rejected(
+      IncomingTradeOfferEvaluationRejection reason, {
+      bool structurallyPassed = false,
+      String? structuralRejection,
+      int valuationCalls = 0,
+    }) => IncomingTradeOfferEvaluation(
+      candidateId: offered.canonicalId,
+      market: market,
+      structuralValidationPassed: structurallyPassed,
+      structuralRejection: structuralRejection,
+      proposerEvaluation: null,
+      rejection: reason,
+      valuationInvocationCount: valuationCalls,
+      assets: const [],
+    );
+
+    if (offered.initiatingTeamId == career.userFranchiseId ||
+        offered.counterpartyTeamId != career.userFranchiseId ||
+        proposal.firstTeam != offered.initiatingTeamId ||
+        proposal.secondTeam != career.userFranchiseId) {
+      return rejected(IncomingTradeOfferEvaluationRejection.wrongParticipants);
+    }
+    final evalContext = context ?? TradeEvaluationContext.forCareer(career);
+    evalContext.assertValidFor(career);
+    if (career.phase != CareerPhase.regularSeason ||
+        career.currentYear != market.seasonYear ||
+        career.regularSeasonState?.completedRounds != market.completedRound ||
+        !CareerTradeWindowPolicy.evaluate(career).isOpen ||
+        proposal.careerId != career.id ||
+        proposal.seasonYear != career.currentYear ||
+        proposal.expectedTradeCount != career.tradeHistory.length ||
+        !career.autonomousTradeMarketCheckpoints.any(
+          (checkpoint) =>
+              checkpoint.key == market.key &&
+              checkpoint.disposition ==
+                  AutonomousTradeMarketDisposition.completed,
+        ) ||
+        career.incomingTradeOfferCheckpoints.any(
+          (checkpoint) => checkpoint.key == market.key,
+        )) {
+      return rejected(IncomingTradeOfferEvaluationRejection.staleCheckpoint);
+    }
+    if (_transactionLimitReached(career, offered.initiatingTeamId, market)) {
+      return rejected(IncomingTradeOfferEvaluationRejection.transactionLimit);
+    }
+    final GmCareer preview;
+    try {
+      preview = PlayerTradeService.buildCandidate(career, proposal);
+    } on PlayerTradeRejected catch (error) {
+      return rejected(
+        IncomingTradeOfferEvaluationRejection.structuralValidation,
+        structuralRejection: error.reason.name,
+      );
+    }
+    final evaluation = TradeValuationService.diagnoseV2(
+      career,
+      proposal,
+      preview,
+      evaluatingTeamId: offered.initiatingTeamId,
+      context: evalContext,
+    );
+    return IncomingTradeOfferEvaluation(
+      candidateId: offered.canonicalId,
+      market: market,
+      structuralValidationPassed: true,
+      proposerEvaluation: evaluation,
+      rejection: evaluation.valuation.accepted
+          ? null
+          : IncomingTradeOfferEvaluationRejection.proposerValuation,
+      valuationInvocationCount: 1,
+      assets: preview.tradeHistory.last.assets,
+    );
+  }
+
+  /// Revalidates the pending source offer without resolving or saving it.
+  static void validateForCounteroffer(GmCareer career, String offerId) {
+    final offer = _pendingOffer(career, offerId);
+    if (offer.careerId != career.id ||
+        offer.recipientTeamId != career.userFranchiseId ||
+        offer.proposingTeamId == career.userFranchiseId) {
+      throw StateError('Incoming offer is not addressed to this human GM');
+    }
+    _requireNegotiableWindow(career, offer);
+    if (_transactionLimitReached(
+      career,
+      offer.proposingTeamId,
+      offer.originatingMarket,
+    )) {
+      throw StateError('The proposing franchise has no trade capacity left');
+    }
+    final proposal = _proposalForIncomingOffer(career, offer);
+    final candidate = PlayerTradeService._buildCandidate(
+      career,
+      proposal,
+      authorization: _IncomingOfferAuthorization(offer),
+    );
+    final evaluation = TradeValuationService.diagnoseV2(
+      career,
+      proposal,
+      candidate,
+      evaluatingTeamId: offer.proposingTeamId,
+      context: TradeEvaluationContext.forCareer(career),
+    );
+    if (!evaluation.valuation.accepted) {
+      throw StateError('The proposing franchise no longer accepts this offer');
+    }
+  }
+
+  static void _requireNegotiableWindow(
+    GmCareer career,
+    IncomingTradeOffer offer,
+  ) {
+    final round = career.regularSeasonState?.completedRounds;
+    if (career.phase != CareerPhase.regularSeason ||
+        offer.seasonYear != career.currentYear ||
+        round == null ||
+        round >= offer.expiresAfterCompletedRound ||
+        !CareerTradeWindowPolicy.evaluate(career).isOpen) {
+      throw StateError('Incoming offer has expired or its trade window closed');
+    }
+  }
+
+  /// Revalidates and executes one persisted AI offer against current career state.
+  static IncomingTradeOfferResolutionResult accept(
+    GmCareer career,
+    String offerId,
+  ) {
+    final offer = _pendingOffer(career, offerId);
+    offer.validate();
+    if (offer.careerId != career.id ||
+        offer.recipientTeamId != career.userFranchiseId ||
+        offer.proposingTeamId == career.userFranchiseId) {
+      throw StateError('Incoming offer is not addressed to this human GM');
+    }
+    final currentRound = career.regularSeasonState?.completedRounds;
+    if (offer.seasonYear == career.currentYear &&
+        career.phase == CareerPhase.regularSeason &&
+        currentRound != null &&
+        currentRound >= offer.expiresAfterCompletedRound) {
+      return _resolveWithoutTrade(
+        career,
+        offer,
+        IncomingTradeOfferStatus.expired,
+        IncomingTradeOfferResolutionReason.ageBoundaryReached,
+      );
+    }
+    if (offer.seasonYear != career.currentYear ||
+        career.phase != CareerPhase.regularSeason ||
+        currentRound == null ||
+        !CareerTradeWindowPolicy.evaluate(career).isOpen) {
+      return _resolveWithoutTrade(
+        career,
+        offer,
+        IncomingTradeOfferStatus.expired,
+        IncomingTradeOfferResolutionReason.tradeWindowClosed,
+      );
+    }
+    if (_transactionLimitReached(
+      career,
+      offer.proposingTeamId,
+      offer.originatingMarket,
+    )) {
+      return _resolveWithoutTrade(
+        career,
+        offer,
+        IncomingTradeOfferStatus.invalidated,
+        IncomingTradeOfferResolutionReason.transactionLimitReached,
+      );
+    }
+
+    final PlayerTradeProposal proposal;
+    try {
+      proposal = _proposalForIncomingOffer(career, offer);
+    } on FormatException {
+      return _resolveWithoutTrade(
+        career,
+        offer,
+        IncomingTradeOfferStatus.invalidated,
+        IncomingTradeOfferResolutionReason.structurallyInvalid,
+      );
+    }
+
+    final GmCareer candidate;
+    try {
+      candidate = PlayerTradeService._buildCandidate(
+        career,
+        proposal,
+        authorization: _IncomingOfferAuthorization(offer),
+      );
+    } on PlayerTradeRejected catch (error) {
+      final reason = switch (error.reason) {
+        PlayerTradeRejection.windowClosed =>
+          IncomingTradeOfferResolutionReason.tradeWindowClosed,
+        PlayerTradeRejection.unavailableAsset ||
+        PlayerTradeRejection.staleOwnership ||
+        PlayerTradeRejection.staleContract ||
+        PlayerTradeRejection.alreadyTraded =>
+          IncomingTradeOfferResolutionReason.assetUnavailable,
+        _ => IncomingTradeOfferResolutionReason.structurallyInvalid,
+      };
+      return _resolveWithoutTrade(
+        career,
+        offer,
+        reason == IncomingTradeOfferResolutionReason.tradeWindowClosed
+            ? IncomingTradeOfferStatus.expired
+            : IncomingTradeOfferStatus.invalidated,
+        reason,
+      );
+    }
+
+    final context = TradeEvaluationContext.forCareer(career);
+    final proposerEvaluation = TradeValuationService.diagnoseV2(
+      career,
+      proposal,
+      candidate,
+      evaluatingTeamId: offer.proposingTeamId,
+      context: context,
+    );
+    if (!proposerEvaluation.valuation.accepted) {
+      return _resolveWithoutTrade(
+        career,
+        offer,
+        IncomingTradeOfferStatus.invalidated,
+        IncomingTradeOfferResolutionReason.proposerNoLongerAccepts,
+      );
+    }
+    final receipt = candidate.tradeHistory.last;
+    return IncomingTradeOfferResolutionResult(
+      career: candidate,
+      offerId: offer.id,
+      status: IncomingTradeOfferStatus.accepted,
+      transactionReceiptId: receipt.id,
+    );
+  }
+
+  /// Declines a pending offer without evaluating or changing assets.
+  static IncomingTradeOfferResolutionResult decline(
+    GmCareer career,
+    String offerId,
+  ) {
+    final offer = _pendingOffer(career, offerId);
+    if (offer.careerId != career.id ||
+        offer.recipientTeamId != career.userFranchiseId) {
+      throw StateError('Incoming offer is not addressed to this human GM');
+    }
+    final currentRound = career.regularSeasonState?.completedRounds;
+    if (offer.seasonYear != career.currentYear ||
+        career.phase != CareerPhase.regularSeason ||
+        currentRound == null ||
+        !CareerTradeWindowPolicy.evaluate(career).isOpen) {
+      return _resolveWithoutTrade(
+        career,
+        offer,
+        IncomingTradeOfferStatus.expired,
+        IncomingTradeOfferResolutionReason.tradeWindowClosed,
+      );
+    }
+    if (currentRound >= offer.expiresAfterCompletedRound) {
+      return _resolveWithoutTrade(
+        career,
+        offer,
+        IncomingTradeOfferStatus.expired,
+        IncomingTradeOfferResolutionReason.ageBoundaryReached,
+      );
+    }
+    return _resolveWithoutTrade(
+      career,
+      offer,
+      IncomingTradeOfferStatus.declined,
+      IncomingTradeOfferResolutionReason.humanDeclined,
+    );
+  }
+
+  static IncomingTradeOffer _pendingOffer(GmCareer career, String offerId) {
+    final offer = career.incomingTradeOffers
+        .where((candidate) => candidate.id == offerId)
+        .firstOrNull;
+    if (offer == null) throw StateError('Unknown incoming offer $offerId');
+    if (!offer.isPending) {
+      throw StateError('Incoming offer $offerId is already resolved');
+    }
+    return offer;
+  }
+
+  static bool _transactionLimitReached(
+    GmCareer career,
+    TeamId proposer,
+    AutonomousTradeMarketContext market,
+  ) {
+    var seasonExecutions = 0;
+    var marketExecutions = 0;
+    for (final record in career.tradeHistory) {
+      if (record.seasonYear != career.currentYear ||
+          !record.aiParticipationCountsFor(proposer)) {
+        continue;
+      }
+      seasonExecutions++;
+      if (record.aiParticipationCountsForMarket(proposer, market)) {
+        marketExecutions++;
+      }
+    }
+    return seasonExecutions >=
+            TradeRecord.maxAiInitiatedTransactionsPerFranchisePerSeason ||
+        marketExecutions >= 1;
+  }
+
+  static PlayerTradeProposal _proposalForIncomingOffer(
+    GmCareer career,
+    IncomingTradeOffer offer,
+  ) {
+    final playersFromFirst = <PlayerTradeAsset>[];
+    final playersFromSecond = <PlayerTradeAsset>[];
+    final picksFromFirst = <DraftPickTradeAsset>[];
+    final picksFromSecond = <DraftPickTradeAsset>[];
+    final rightsFromFirst = <DraftRightsTradeAsset>[];
+    final rightsFromSecond = <DraftRightsTradeAsset>[];
+    final futurePicksFromFirst = <FutureDraftPickTradeAsset>[];
+    final futurePicksFromSecond = <FutureDraftPickTradeAsset>[];
+    for (final asset in offer.assets) {
+      final fromFirst =
+          asset.from == offer.firstTeam && asset.to == offer.secondTeam;
+      final fromSecond =
+          asset.from == offer.secondTeam && asset.to == offer.firstTeam;
+      if (!fromFirst && !fromSecond) {
+        throw const FormatException('Incoming offer asset direction changed');
+      }
+      switch (asset.kind) {
+        case TradeAssetKind.player:
+          (fromFirst ? playersFromFirst : playersFromSecond).add((
+            playerId: asset.playerId!,
+            contractId: asset.contractId!,
+          ));
+        case TradeAssetKind.pick:
+          (fromFirst ? picksFromFirst : picksFromSecond).add((
+            draftYear: asset.draftYear!,
+            overallPick: asset.overallPick!,
+            expectedOwner: asset.from,
+          ));
+        case TradeAssetKind.rights:
+          (fromFirst ? rightsFromFirst : rightsFromSecond).add((
+            prospectId: asset.playerId!,
+            draftYear: asset.draftYear!,
+            overallPick: asset.overallPick!,
+            expectedOwner: asset.from,
+          ));
+        case TradeAssetKind.futurePick:
+          (fromFirst ? futurePicksFromFirst : futurePicksFromSecond).add((
+            draftYear: asset.draftYear!,
+            round: asset.round!,
+            originalOwner: asset.originalOwner!,
+            expectedOwner: asset.from,
+          ));
+      }
+    }
+    return PlayerTradeProposal(
+      careerId: career.id,
+      seasonYear: career.currentYear,
+      expectedTradeCount: career.tradeHistory.length,
+      firstTeam: offer.firstTeam,
+      secondTeam: offer.secondTeam,
+      fromFirst: playersFromFirst,
+      fromSecond: playersFromSecond,
+      picksFromFirst: picksFromFirst,
+      picksFromSecond: picksFromSecond,
+      rightsFromFirst: rightsFromFirst,
+      rightsFromSecond: rightsFromSecond,
+      futurePicksFromFirst: futurePicksFromFirst,
+      futurePicksFromSecond: futurePicksFromSecond,
+    );
+  }
+
+  static IncomingTradeOfferResolutionResult _resolveWithoutTrade(
+    GmCareer career,
+    IncomingTradeOffer offer,
+    IncomingTradeOfferStatus status,
+    IncomingTradeOfferResolutionReason reason,
+  ) {
+    final round =
+        career.regularSeasonState?.completedRounds ??
+        (career.currentYear == offer.seasonYear
+            ? offer.createdCompletedRound
+            : 0);
+    final resolved = offer.resolve(
+      status: status,
+      seasonYear: career.currentYear,
+      completedRound: round,
+      reason: reason,
+    );
+    final next = career.copyWith(
+      incomingTradeOffers: [
+        for (final current in career.incomingTradeOffers)
+          if (current.id == offer.id) resolved else current,
+      ],
+    );
+    return IncomingTradeOfferResolutionResult(
+      career: next,
+      offerId: offer.id,
+      status: status,
+    );
+  }
+}
+
 /// Controlled internal test-double helper executing an explicit
 /// [PlayerTradeProposal] through [PlayerTradeService._buildCandidate] without
 /// bypassing structural legality, conservation, or receipt provenance.

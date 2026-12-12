@@ -306,13 +306,13 @@ void main() {
         ),
       );
       await controller.startCareer(setupContender, slot: 'new_v32');
-      expect(controller.career!.schemaVersion, 32);
+      expect(controller.career!.schemaVersion, 33);
       expect(controller.career!.futureDraftPicks.length, 180);
       expect(controller.career!.futureDraftPicks.draftYears, [2, 3, 4]);
 
       final reloadedNew = GmCareerController(storage: storage);
       await reloadedNew.loadCareer(slot: 'new_v32');
-      expect(reloadedNew.career!.schemaVersion, 32);
+      expect(reloadedNew.career!.schemaVersion, 33);
       expect(reloadedNew.career!.futureDraftPicks.length, 180);
 
       // 2. Legacy v30 save migrates cleanly on loadCareer.
@@ -321,11 +321,13 @@ void main() {
                 as Map<String, dynamic>
             ..['schemaVersion'] = 30
             ..remove('futureDraftPicks')
-            ..remove('autonomousTradeMarketCheckpoints');
+            ..remove('autonomousTradeMarketCheckpoints')
+            ..remove('incomingTradeOffers')
+            ..remove('incomingTradeOfferCheckpoints');
       await storage.write(jsonEncode(v30Map), slot: 'legacy_v30');
       final legacyCtrl = GmCareerController(storage: storage);
       await legacyCtrl.loadCareer(slot: 'legacy_v30');
-      expect(legacyCtrl.career!.schemaVersion, 32);
+      expect(legacyCtrl.career!.schemaVersion, 33);
       expect(legacyCtrl.career!.futureDraftPicks.draftYears, [2, 3, 4]);
 
       // 3. Partial draft through pick #59 (with controlled transfer), fail active write at #60, recover, and retry cleanly.
@@ -562,7 +564,7 @@ void main() {
 
       await ctrl.continueToNextSeason(confirmed: true, slot: 'roll_slot');
       expect(ctrl.career!.currentYear, 2);
-      expect(ctrl.career!.schemaVersion, 32);
+      expect(ctrl.career!.schemaVersion, 33);
       expect(ctrl.career!.futureDraftPicks.draftYears, [3, 4, 5]);
       expect(ctrl.career!.futureDraftPicks.length, 180);
       expect(

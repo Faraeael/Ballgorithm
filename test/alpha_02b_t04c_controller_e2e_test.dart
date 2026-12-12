@@ -867,7 +867,7 @@ void main() {
       final finalReloaded = GmCareerCodec.decode(
         GmCareerCodec.encode(y3Opening),
       );
-      expect(finalReloaded.schemaVersion, 32);
+      expect(finalReloaded.schemaVersion, 33);
       expect(finalReloaded.futureDraftPicks.length, 240);
       expect(finalReloaded.futureDraftPicks.draftYears, [4, 5, 6, 7]);
       expect(finalReloaded.seasonHistory, hasLength(2));

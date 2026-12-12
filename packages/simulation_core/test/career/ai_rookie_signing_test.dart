@@ -434,6 +434,8 @@ void main() {
         ..remove('staff')
         ..remove('tradeHistory')
         ..remove('futureDraftPicks')
+        ..remove('incomingTradeOffers')
+        ..remove('incomingTradeOfferCheckpoints')
         ..remove('autonomousTradeMarketCheckpoints')
         ..remove('emergencySettlement');
       final migrated = GmCareerCodec.decode(jsonEncode(v5));

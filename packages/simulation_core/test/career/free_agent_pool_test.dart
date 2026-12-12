@@ -1,4 +1,8 @@
 import 'dart:convert';
+        ..remove('incomingTradeOffers')
+        ..remove('incomingTradeOfferCheckpoints')
+        ..remove('incomingTradeOffers')
+        ..remove('incomingTradeOfferCheckpoints')
 
 import 'package:simulation_core/simulation_core.dart';
 import 'package:test/test.dart';

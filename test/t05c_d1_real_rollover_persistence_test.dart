@@ -466,9 +466,9 @@ void main() {
       );
       expect(reloaded.seasonSettlements.length, 1);
 
-      // Current schema v32 persists receipts, provenance, and checkpoint state.
+      // Current schema v33 persists receipts, provenance, and checkpoint state.
       expect(reloaded.schemaVersion, GmCareer.currentSchemaVersion);
-      expect(GmCareer.currentSchemaVersion, 32);
+      expect(GmCareer.currentSchemaVersion, 33);
       final reencoded = GmCareerCodec.encode(reloaded);
       final redecoded = GmCareerCodec.decode(reencoded);
       expect(redecoded.currentYear, 2);

@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
+          ..remove('incomingTradeOffers')
+          ..remove('incomingTradeOfferCheckpoints')
 
 import 'package:basketball_manager/app.dart';
 import 'package:basketball_manager/features/career/career_shell_scaffold.dart';

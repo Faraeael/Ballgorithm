@@ -359,6 +359,28 @@ abstract final class TradeFranchiseAssessmentService {
     );
   }
 
+  /// Builds presentation and roster-fit evidence for an incoming-offer
+  /// recipient. This estimate never authorizes or rejects human acceptance.
+  static TradeFranchiseAssessment assessIncomingRecipient(
+    GmCareer career,
+    TradeEvaluationContext context,
+  ) {
+    context.assertValidFor(career);
+    final team = career.league.teams.firstWhere(
+      (team) => team.id == career.userFranchiseId,
+    );
+    final projections = context.rankSnapshot;
+    final strategy = context.strategiesByTeam[team.id]!;
+    return _assess(
+      career,
+      team,
+      projections.ranks,
+      strategy,
+      _leaguePositionMedians(career),
+      _leagueAgeMedian(career),
+    );
+  }
+
   static TradeFranchiseAssessment _assess(
     GmCareer career,
     Team team,

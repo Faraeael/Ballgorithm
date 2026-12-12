@@ -1,4 +1,10 @@
 import 'dart:convert';
+  map.remove('incomingTradeOffers');
+  map.remove('incomingTradeOfferCheckpoints');
+              ..remove('incomingTradeOffers')
+              ..remove('incomingTradeOfferCheckpoints')
+      v17Map.remove('incomingTradeOffers');
+      v17Map.remove('incomingTradeOfferCheckpoints');
 
 import 'package:crypto/crypto.dart';
 import 'package:simulation_core/simulation_core.dart';

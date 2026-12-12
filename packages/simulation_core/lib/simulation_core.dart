@@ -156,9 +156,21 @@ export 'src/career/trade_service.dart'
         PlayerTradeProposal,
         PlayerTradeRejected,
         PlayerTradeRejection,
+        IncomingTradeOfferEvaluation,
+        IncomingTradeOfferEvaluationRejection,
+        IncomingTradeOfferResolutionResult,
+        IncomingTradeOfferService,
         TradeStepienStatus;
 export 'src/career/trade_record.dart'
     show TradeAssetKind, TradeAssetTransfer, TradeRecord, TradeRecordOrigin;
+export 'src/career/incoming_trade_offer.dart'
+    show
+        IncomingTradeAssetSnapshot,
+        IncomingTradeOffer,
+        IncomingTradeOfferCheckpoint,
+        IncomingTradeOfferCheckpointDisposition,
+        IncomingTradeOfferResolutionReason,
+        IncomingTradeOfferStatus;
 export 'src/career/autonomous_trade_market.dart'
     show
         AutonomousTradeMarketCheckpoint,
@@ -169,6 +181,8 @@ export 'src/career/autonomous_trade_market_coordinator.dart'
         AutonomousTradeMarketCoordinator,
         AutonomousTradeMarketRunResult,
         AutonomousTradeMarketStage;
+export 'src/career/incoming_trade_offer_coordinator.dart'
+    show IncomingTradeOfferCoordinator, IncomingTradeOfferMarketResult;
 export 'src/career/autonomous_trade_candidate_generator.dart'
     show
         AutonomousTradeAssetScreenRejection,
@@ -184,6 +198,11 @@ export 'src/career/autonomous_trade_candidate_generator.dart'
         AutonomousTradeCandidateTimingObserver,
         AutonomousTradeMarketRejection,
         AutonomousTradePackageScreenRejection,
+        IncomingTradeCandidate,
+        IncomingTradeCandidateBudget,
+        IncomingTradeCandidateDiagnostics,
+        IncomingTradeCandidateGenerationResult,
+        IncomingTradeCandidateGenerator,
         AutonomousTradePackageTemplate;
 export 'src/career/trade_window.dart';
 export 'src/career/trade_valuation.dart'

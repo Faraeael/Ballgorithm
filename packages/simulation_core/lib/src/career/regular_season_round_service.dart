@@ -5,6 +5,7 @@ import '../simulation/game_fingerprint.dart';
 import '../simulation/game_simulator.dart';
 import '../simulation/game_versions.dart';
 import 'autonomous_trade_market_coordinator.dart';
+import 'incoming_trade_offer_coordinator.dart';
 import 'career_phase.dart';
 import 'gm_career.dart';
 import 'regular_season_game_adapter.dart';
@@ -150,8 +151,12 @@ final class RegularSeasonRoundService {
       schemaVersion: GmCareer.currentSchemaVersion,
       regularSeasonState: updatedState,
     );
-    return AutonomousTradeMarketCoordinator.processEligibleCheckpoint(
-      roundCareer,
+    final marketCareer =
+        AutonomousTradeMarketCoordinator.processEligibleCheckpoint(
+          roundCareer,
+        ).career;
+    return IncomingTradeOfferCoordinator.processCompletedRound(
+      marketCareer,
     ).career;
   }
 

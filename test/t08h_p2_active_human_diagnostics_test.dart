@@ -227,6 +227,8 @@ void main() {
                 ..remove('tradeHistory')
                 ..remove('futureDraftPicks')
                 ..remove('autonomousTradeMarketCheckpoints')
+                ..remove('incomingTradeOffers')
+                ..remove('incomingTradeOfferCheckpoints')
                 ..remove('emergencySettlement');
           (migratedV15['regularSeasonState'] as Map<String, dynamic>).remove(
             'schedule',
@@ -320,6 +322,8 @@ void main() {
                 ..remove('tradeHistory')
                 ..remove('futureDraftPicks')
                 ..remove('autonomousTradeMarketCheckpoints')
+                ..remove('incomingTradeOffers')
+                ..remove('incomingTradeOfferCheckpoints')
                 ..remove('emergencySettlement');
           (scheduledV16['regularSeasonState'] as Map<String, dynamic>).remove(
             'gameInputSnapshots',
@@ -512,6 +516,8 @@ void main() {
                 ..remove('tradeHistory')
                 ..remove('futureDraftPicks')
                 ..remove('autonomousTradeMarketCheckpoints')
+                ..remove('incomingTradeOffers')
+                ..remove('incomingTradeOfferCheckpoints')
                 ..remove('emergencySettlement');
           final legacySeason =
               legacyV17['regularSeasonState'] as Map<String, dynamic>;
@@ -858,7 +864,7 @@ void main() {
           );
           await tester.scrollUntilVisible(
             find.byKey(const ValueKey('home-reload-career-button')),
-            220,
+            -220,
             scrollable: find
                 .descendant(
                   of: find.byKey(const ValueKey('career-home-scroll')),
@@ -2587,6 +2593,18 @@ Future<GmCareer?> _reportStartingSituationSeasons(
                   'disposition': 'skippedByMigration',
                 },
             ]
+            ..['incomingTradeOffers'] = const <Object?>[]
+            ..['incomingTradeOfferCheckpoints'] = [
+              for (final round in const [10, 20, 30, 40, 50, 55])
+                {
+                  'context': {
+                    'seasonYear': 1,
+                    'completedRound': round,
+                    'key': 'season-1-round-$round',
+                  },
+                  'disposition': 'skippedByMigration',
+                },
+            ]
             ..['emergencySettlement'] = null;
       expect(migratedV20Save, expectedV20Save);
       reportPlayInProgress('v18-migration-complete');
@@ -2783,6 +2801,8 @@ Future<GmCareer?> _reportStartingSituationSeasons(
             ..remove('tradeHistory')
             ..remove('futureDraftPicks')
             ..remove('autonomousTradeMarketCheckpoints')
+            ..remove('incomingTradeOffers')
+            ..remove('incomingTradeOfferCheckpoints')
             ..remove('emergencySettlement');
       final migratedPartialV19 = GmCareerCodec.decode(
         jsonEncode(partialV19Save),
@@ -2857,6 +2877,8 @@ Future<GmCareer?> _reportStartingSituationSeasons(
             ..remove('tradeHistory')
             ..remove('futureDraftPicks')
             ..remove('autonomousTradeMarketCheckpoints')
+            ..remove('incomingTradeOffers')
+            ..remove('incomingTradeOfferCheckpoints')
             ..remove('emergencySettlement');
       final migratedV19PlayIn = GmCareerCodec.decode(jsonEncode(v19PlayInSave));
       expect(migratedV19PlayIn.schemaVersion, GmCareer.currentSchemaVersion);
@@ -3439,6 +3461,8 @@ String _v18Json(GmCareer career) {
     ..remove('tradeHistory')
     ..remove('futureDraftPicks')
     ..remove('autonomousTradeMarketCheckpoints')
+    ..remove('incomingTradeOffers')
+    ..remove('incomingTradeOfferCheckpoints')
     ..remove('emergencySettlement');
   return jsonEncode(save);
 }
@@ -3458,6 +3482,8 @@ String _v19Json(GmCareer career) {
     ..remove('tradeHistory')
     ..remove('futureDraftPicks')
     ..remove('autonomousTradeMarketCheckpoints')
+    ..remove('incomingTradeOffers')
+    ..remove('incomingTradeOfferCheckpoints')
     ..remove('emergencySettlement');
   return jsonEncode(save);
 }

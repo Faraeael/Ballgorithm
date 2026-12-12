@@ -497,6 +497,8 @@ void main() {
           jsonDecode(GmCareerCodec.encode(career)) as Map<String, dynamic>;
       raw['schemaVersion'] = 31;
       raw.remove('autonomousTradeMarketCheckpoints');
+      raw.remove('incomingTradeOffers');
+      raw.remove('incomingTradeOfferCheckpoints');
       for (final receipt in raw['tradeHistory'] as List) {
         receipt
           ..remove('origin')
@@ -522,7 +524,9 @@ void main() {
       );
       final preV32WithMarker =
           jsonDecode(GmCareerCodec.encode(career)) as Map<String, dynamic>
-            ..['schemaVersion'] = 31;
+            ..['schemaVersion'] = 31
+            ..remove('incomingTradeOffers')
+            ..remove('incomingTradeOfferCheckpoints');
       expect(
         () => GmCareerCodec.decode(jsonEncode(preV32WithMarker)),
         throwsA(isA<FormatException>()),
@@ -553,6 +557,8 @@ void main() {
               as Map<String, dynamic>;
       beforeRaw['schemaVersion'] = 31;
       beforeRaw.remove('autonomousTradeMarketCheckpoints');
+      beforeRaw.remove('incomingTradeOffers');
+      beforeRaw.remove('incomingTradeOfferCheckpoints');
       final beforeMigration = GmCareerCodec.decode(jsonEncode(beforeRaw));
       expect(beforeMigration.autonomousTradeMarketCheckpoints, isEmpty);
     },

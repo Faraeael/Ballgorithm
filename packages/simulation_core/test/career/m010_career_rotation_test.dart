@@ -225,7 +225,7 @@ void main() {
 
   group('M010-T02 CareerRotationSettings persistence', () {
     test('AUTO and manual settings round-trip through the current schema', () {
-      expect(GmCareerCodec.currentSchemaVersion, 32);
+      expect(GmCareerCodec.currentSchemaVersion, 33);
       expect(scheduled.userRotation, CareerRotationSettings.auto);
       final autoJson = jsonDecode(GmCareerCodec.encode(scheduled)) as Map;
       expect(autoJson['schemaVersion'], GmCareerCodec.currentSchemaVersion);
@@ -252,6 +252,8 @@ void main() {
             jsonDecode(GmCareerCodec.encode(scheduled)) as Map<String, dynamic>;
         final v25 = Map<String, dynamic>.of(map)
           ..['schemaVersion'] = 25
+          ..remove('incomingTradeOffers')
+          ..remove('incomingTradeOfferCheckpoints')
           ..remove('userRotation')
           ..remove('staff')
           ..remove('tradeHistory')
@@ -266,6 +268,8 @@ void main() {
         // failure can only come from userRotation).
         final v25WithKey = Map<String, dynamic>.of(map)
           ..['schemaVersion'] = 25
+          ..remove('incomingTradeOffers')
+          ..remove('incomingTradeOfferCheckpoints')
           ..remove('staff')
           ..remove('tradeHistory')
           ..remove('futureDraftPicks')
@@ -277,6 +281,8 @@ void main() {
         );
         final v26Missing = Map<String, dynamic>.of(map)
           ..['schemaVersion'] = 26
+          ..remove('incomingTradeOffers')
+          ..remove('incomingTradeOfferCheckpoints')
           ..remove('userRotation')
           ..remove('staff')
           ..remove('tradeHistory')

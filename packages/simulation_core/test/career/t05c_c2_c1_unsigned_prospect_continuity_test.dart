@@ -345,6 +345,8 @@ void main() {
             jsonDecode(GmCareerCodec.encode(completedChamp))
                 as Map<String, dynamic>;
         v23Map['schemaVersion'] = 23;
+        v23Map.remove('incomingTradeOffers');
+        v23Map.remove('incomingTradeOfferCheckpoints');
         v23Map.remove('carriedUnsignedProspects');
         v23Map.remove('marketHistory');
         v23Map.remove('userRotation');
@@ -359,11 +361,13 @@ void main() {
         final migratedJson =
             jsonDecode(GmCareerCodec.encode(migratedFromV23))
                   as Map<String, dynamic>
-              ..remove('autonomousTradeMarketCheckpoints');
+              ..remove('autonomousTradeMarketCheckpoints')
+              ..remove('incomingTradeOfferCheckpoints');
         final currentJson =
             jsonDecode(GmCareerCodec.encode(completedChamp))
                   as Map<String, dynamic>
-              ..remove('autonomousTradeMarketCheckpoints');
+              ..remove('autonomousTradeMarketCheckpoints')
+              ..remove('incomingTradeOfferCheckpoints');
         expect(migratedJson, equals(currentJson));
         expect(
           migratedFromV23.autonomousTradeMarketCheckpoints

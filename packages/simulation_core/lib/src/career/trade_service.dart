@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'dart:math' as math;
 
 import '../draft/ai_rookie_signing_service.dart';
@@ -29,6 +31,7 @@ import 'trade_api.dart';
 import 'trade_record.dart';
 import 'trade_valuation.dart';
 import 'trade_window.dart';
+import 'incoming_trade_offer.dart';
 
 part 'autonomous_trade_service.dart';
 
@@ -157,6 +160,7 @@ enum PlayerTradeRejection {
   emergencyContractRestricted,
   hardshipAuthorizationBound,
   manualRotationConflict,
+  incomingOfferRequiresAcceptance,
   invalidCareer,
 }
 
@@ -198,6 +202,9 @@ sealed class _TradeAuthorization {
   TradeRecordOrigin get origin;
   TeamId get initiatingTeamId;
   AutonomousTradeMarketContext? get marketContext;
+  IncomingTradeOffer? get incomingOffer => null;
+  List<TradeAssetTransfer>? get expectedAssets => null;
+  TeamId? get authorizingHumanTeamId => null;
 }
 
 final class _HumanTradeAuthorization extends _TradeAuthorization {
@@ -279,6 +286,40 @@ final class _AutonomousTradeAuthorization extends _TradeAuthorization {
         career.regularSeasonState?.completedRounds == market.completedRound &&
         supportedAssets;
   }
+}
+
+final class _IncomingOfferAuthorization extends _TradeAuthorization {
+  const _IncomingOfferAuthorization(this.offer);
+
+  final IncomingTradeOffer offer;
+
+  @override
+  TradeRecordOrigin get origin => TradeRecordOrigin.aiOfferedHumanAccepted;
+  @override
+  TeamId get initiatingTeamId => offer.proposingTeamId;
+  @override
+  AutonomousTradeMarketContext? get marketContext => null;
+  @override
+  IncomingTradeOffer get incomingOffer => offer;
+  @override
+  List<TradeAssetTransfer> get expectedAssets => offer.assets;
+  @override
+  TeamId get authorizingHumanTeamId => offer.recipientTeamId;
+  @override
+  bool allows(
+    GmCareer career,
+    PlayerTradeProposal proposal,
+    TeamId first,
+    TeamId second,
+  ) =>
+      offer.isPending &&
+      offer.careerId == career.id &&
+      offer.recipientTeamId == career.userFranchiseId &&
+      offer.proposingTeamId != career.userFranchiseId &&
+      proposal.firstTeam == offer.firstTeam &&
+      proposal.secondTeam == offer.secondTeam &&
+      first == offer.proposingTeamId &&
+      second == offer.recipientTeamId;
 }
 
 /// Pure candidate construction; public callers must use acceptance validation.
@@ -863,6 +904,27 @@ abstract final class PlayerTradeService {
       origin: authorization.origin,
       initiatingTeamId: authorization.initiatingTeamId,
       marketContext: authorization.marketContext,
+      incomingOfferId: authorization.incomingOffer?.id,
+      incomingOfferMarketContext:
+          authorization.incomingOffer?.originatingMarket,
+      authorizingHumanTeamId: authorization.authorizingHumanTeamId,
+    );
+    final expectedAssets = authorization.expectedAssets;
+    if (expectedAssets != null &&
+        !_sameTradeAssets(receipt.assets, expectedAssets)) {
+      throw const PlayerTradeRejected(PlayerTradeRejection.staleContract);
+    }
+    if (authorization is _HumanTradeAuthorization &&
+        _matchesPendingIncomingOffer(career, receipt)) {
+      throw const PlayerTradeRejected(
+        PlayerTradeRejection.incomingOfferRequiresAcceptance,
+      );
+    }
+
+    final updatedOffers = _incomingOffersAfterReceipt(
+      career,
+      receipt,
+      authorization.incomingOffer,
     );
     try {
       return career.copyWith(
@@ -873,6 +935,7 @@ abstract final class PlayerTradeService {
         draftExecutionState: nextDraftState,
         careerDraftRights: nextCareerRights,
         futureDraftPicks: nextFutureDraftPicks,
+        incomingTradeOffers: updatedOffers,
       );
     } on FormatException catch (error) {
       throw PlayerTradeRejected(
@@ -1076,5 +1139,111 @@ abstract final class PlayerTradeService {
         );
       }
     }
+  }
+
+  static bool _matchesPendingIncomingOffer(
+    GmCareer career,
+    TradeRecord receipt,
+  ) {
+    return career.incomingTradeOffers.any((offer) {
+      if (!offer.isPending) return false;
+      final sameTeams =
+          offer.firstTeam == receipt.firstTeam &&
+              offer.secondTeam == receipt.secondTeam ||
+          offer.firstTeam == receipt.secondTeam &&
+              offer.secondTeam == receipt.firstTeam;
+      return sameTeams &&
+          offer.seasonYear == receipt.seasonYear &&
+          _sameEconomicPackage(offer.assets, receipt.assets);
+    });
+  }
+
+  static bool _sameEconomicPackage(
+    List<TradeAssetTransfer> first,
+    List<TradeAssetTransfer> second,
+  ) {
+    if (first.length != second.length) return false;
+    final firstKeys = {
+      for (final asset in first)
+        (
+          identity: switch (asset.kind) {
+            TradeAssetKind.player => 'player:${asset.playerId!.value}',
+            TradeAssetKind.pick ||
+            TradeAssetKind.futurePick => asset.logicalPickId!,
+            TradeAssetKind.rights =>
+              'rights:${asset.draftYear}:${asset.playerId!.value}',
+          },
+          from: asset.from.value,
+          to: asset.to.value,
+        ),
+    };
+    if (firstKeys.length != first.length) return false;
+    return second.every(
+      (asset) => firstKeys.remove((
+        identity: switch (asset.kind) {
+          TradeAssetKind.player => 'player:${asset.playerId!.value}',
+          TradeAssetKind.pick ||
+          TradeAssetKind.futurePick => asset.logicalPickId!,
+          TradeAssetKind.rights =>
+            'rights:${asset.draftYear}:${asset.playerId!.value}',
+        },
+        from: asset.from.value,
+        to: asset.to.value,
+      )),
+    );
+  }
+
+  static bool _sameTradeAssets(
+    List<TradeAssetTransfer> first,
+    List<TradeAssetTransfer> second,
+  ) {
+    if (first.length != second.length) return false;
+    for (var i = 0; i < first.length; i++) {
+      if (jsonEncode(first[i].toJson()) != jsonEncode(second[i].toJson())) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  static List<IncomingTradeOffer> _incomingOffersAfterReceipt(
+    GmCareer career,
+    TradeRecord receipt,
+    IncomingTradeOffer? acceptedOffer,
+  ) {
+    if (career.incomingTradeOffers.isEmpty) {
+      return career.incomingTradeOffers;
+    }
+    return [
+      for (final offer in career.incomingTradeOffers)
+        if (acceptedOffer?.id == offer.id)
+          offer.resolve(
+            status: IncomingTradeOfferStatus.accepted,
+            seasonYear: career.currentYear,
+            completedRound:
+                career.regularSeasonState?.completedRounds ??
+                offer.createdCompletedRound,
+            transactionReceiptId: receipt.id,
+          )
+        else if (offer.isPending &&
+            offer.assets.any(
+              (asset) => receipt.assets.any(
+                (moved) =>
+                    moved.canonicalKey == asset.canonicalKey ||
+                    moved.logicalPickId != null &&
+                        moved.logicalPickId == asset.logicalPickId,
+              ),
+            ))
+          offer.resolve(
+            status: IncomingTradeOfferStatus.invalidated,
+            seasonYear: career.currentYear,
+            completedRound:
+                career.regularSeasonState?.completedRounds ??
+                offer.createdCompletedRound,
+            reason: IncomingTradeOfferResolutionReason.assetUnavailable,
+          )
+        else
+          offer,
+    ];
   }
 }

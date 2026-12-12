@@ -10,7 +10,12 @@ import 'autonomous_trade_market.dart';
 
 enum TradeAssetKind { player, pick, rights, futurePick }
 
-enum TradeRecordOrigin { legacyUnknown, human, autonomous }
+enum TradeRecordOrigin {
+  legacyUnknown,
+  human,
+  autonomous,
+  aiOfferedHumanAccepted,
+}
 
 /// Canonical history for one moved asset. Current ownership remains elsewhere.
 final class TradeAssetTransfer {
@@ -251,6 +256,9 @@ final class TradeRecord {
     this.origin = TradeRecordOrigin.legacyUnknown,
     this.initiatingTeamId,
     this.marketContext,
+    this.incomingOfferId,
+    this.incomingOfferMarketContext,
+    this.authorizingHumanTeamId,
   }) : assets = List.unmodifiable(
          (assets ??
                  transfers.map(
@@ -271,7 +279,7 @@ final class TradeRecord {
   }
 
   static const int lastRegularSeasonTradeRound = 55;
-
+  static const int maxAiInitiatedTransactionsPerFranchisePerSeason = 2;
   final int seasonYear;
   final int sequence;
   final CareerPhase phase;
@@ -282,6 +290,9 @@ final class TradeRecord {
   final TradeRecordOrigin origin;
   final TeamId? initiatingTeamId;
   final AutonomousTradeMarketContext? marketContext;
+  final String? incomingOfferId;
+  final AutonomousTradeMarketContext? incomingOfferMarketContext;
+  final TeamId? authorizingHumanTeamId;
   List<PlayerTradeTransfer> get transfers => [
     for (final a in assets)
       if (a.kind == TradeAssetKind.player)
@@ -298,6 +309,28 @@ final class TradeRecord {
 
   final TradePayrollImpact firstTeamImpact;
   String get id => 'trade-$seasonYear-$sequence';
+
+  TeamId? get aiPrimaryParticipant => switch (origin) {
+    TradeRecordOrigin.autonomous => firstTeam,
+    TradeRecordOrigin.aiOfferedHumanAccepted => initiatingTeamId,
+    TradeRecordOrigin.legacyUnknown || TradeRecordOrigin.human => null,
+  };
+
+  TeamId? get aiSecondaryParticipant =>
+      origin == TradeRecordOrigin.autonomous ? secondTeam : null;
+
+  bool aiParticipationCountsFor(TeamId teamId) =>
+      aiPrimaryParticipant == teamId || aiSecondaryParticipant == teamId;
+
+  bool aiParticipationCountsForMarket(
+    TeamId teamId,
+    AutonomousTradeMarketContext context,
+  ) =>
+      aiParticipationCountsFor(teamId) &&
+      (origin == TradeRecordOrigin.autonomous
+          ? marketContext == context
+          : incomingOfferMarketContext == context);
+
   static int compareAssets(TradeAssetTransfer a, TradeAssetTransfer b) {
     final byKind = a.kind.index.compareTo(b.kind.index);
     return byKind != 0 ? byKind : a.canonicalKey.compareTo(b.canonicalKey);
@@ -328,18 +361,28 @@ final class TradeRecord {
     }
     switch (origin) {
       case TradeRecordOrigin.legacyUnknown:
-        if (initiatingTeamId != null || marketContext != null) {
+        if (initiatingTeamId != null ||
+            marketContext != null ||
+            incomingOfferId != null ||
+            incomingOfferMarketContext != null ||
+            authorizingHumanTeamId != null) {
           throw FormatException('Invalid legacy provenance in $id');
         }
       case TradeRecordOrigin.human:
         if (initiatingTeamId == null ||
             marketContext != null ||
+            incomingOfferId != null ||
+            incomingOfferMarketContext != null ||
+            authorizingHumanTeamId != null ||
             (initiatingTeamId != firstTeam && initiatingTeamId != secondTeam)) {
           throw FormatException('Invalid human provenance in $id');
         }
       case TradeRecordOrigin.autonomous:
         if (initiatingTeamId == null ||
             marketContext == null ||
+            incomingOfferId != null ||
+            incomingOfferMarketContext != null ||
+            authorizingHumanTeamId != null ||
             (initiatingTeamId != firstTeam && initiatingTeamId != secondTeam) ||
             marketContext!.seasonYear != seasonYear ||
             phase != CareerPhase.regularSeason ||
@@ -347,6 +390,20 @@ final class TradeRecord {
           throw FormatException('Invalid autonomous provenance in $id');
         }
         marketContext!.validate();
+      case TradeRecordOrigin.aiOfferedHumanAccepted:
+        if (initiatingTeamId != firstTeam ||
+            authorizingHumanTeamId != secondTeam ||
+            incomingOfferId == null ||
+            !RegExp(r'^incoming-[0-9a-f]{64}$').hasMatch(incomingOfferId!) ||
+            incomingOfferMarketContext == null ||
+            marketContext != null ||
+            phase != CareerPhase.regularSeason ||
+            completedRounds == null ||
+            seasonYear != incomingOfferMarketContext!.seasonYear ||
+            completedRounds! < incomingOfferMarketContext!.completedRound) {
+          throw FormatException('Invalid incoming-offer provenance in $id');
+        }
+        incomingOfferMarketContext!.validate();
     }
     final sorted = assets.toList()..sort(compareAssets);
     for (var i = 0; i < assets.length; i++) {
@@ -418,11 +475,16 @@ final class TradeRecord {
     'origin': origin.name,
     'initiatingTeamId': initiatingTeamId?.value,
     'marketContext': marketContext?.toJson(),
+    if (incomingOfferId != null) 'incomingOfferId': incomingOfferId,
+    if (incomingOfferMarketContext != null)
+      'incomingOfferMarketContext': incomingOfferMarketContext!.toJson(),
+    if (authorizingHumanTeamId != null)
+      'authorizingHumanTeamId': authorizingHumanTeamId!.value,
   };
 
   factory TradeRecord.fromJson(
     Map<String, dynamic> json, {
-    int schemaVersion = 32,
+    int schemaVersion = 33,
   }) {
     final year = json['seasonYear'];
     final sequence = json['sequence'];
@@ -450,6 +512,9 @@ final class TradeRecord {
     final TradeRecordOrigin origin;
     final TeamId? initiatingTeamId;
     final AutonomousTradeMarketContext? marketContext;
+    String? incomingOfferId;
+    AutonomousTradeMarketContext? incomingOfferMarketContext;
+    TeamId? authorizingHumanTeamId;
     if (schemaVersion >= 32) {
       final rawOrigin = json['origin'];
       final rawInitiator = json['initiatingTeamId'];
@@ -468,6 +533,12 @@ final class TradeRecord {
       if (parsedOrigin == null) {
         throw const FormatException('Unknown trade receipt origin');
       }
+      if (schemaVersion < 33 &&
+          parsedOrigin == TradeRecordOrigin.aiOfferedHumanAccepted) {
+        throw const FormatException(
+          'AI offer receipt provenance requires career schema v33',
+        );
+      }
       origin = parsedOrigin;
       initiatingTeamId = rawInitiator == null
           ? null
@@ -477,10 +548,40 @@ final class TradeRecord {
           : AutonomousTradeMarketContext.fromJson(
               rawMarket as Map<String, dynamic>,
             );
+      const incomingKeys = [
+        'incomingOfferId',
+        'incomingOfferMarketContext',
+        'authorizingHumanTeamId',
+      ];
+      if (schemaVersion >= 33 &&
+          origin == TradeRecordOrigin.aiOfferedHumanAccepted) {
+        final rawIncomingId = json['incomingOfferId'];
+        final rawIncomingMarket = json['incomingOfferMarketContext'];
+        final rawAuthorizer = json['authorizingHumanTeamId'];
+        if (rawIncomingId is! String ||
+            rawIncomingMarket is! Map<String, dynamic> ||
+            rawAuthorizer is! String) {
+          throw const FormatException(
+            'Malformed incoming-offer receipt provenance',
+          );
+        }
+        incomingOfferId = rawIncomingId;
+        incomingOfferMarketContext = AutonomousTradeMarketContext.fromJson(
+          rawIncomingMarket,
+        );
+        authorizingHumanTeamId = TeamId(rawAuthorizer);
+      } else if (incomingKeys.any(json.containsKey)) {
+        throw const FormatException(
+          'Unexpected incoming-offer receipt provenance',
+        );
+      }
     } else {
       if (json.containsKey('origin') ||
           json.containsKey('initiatingTeamId') ||
-          json.containsKey('marketContext')) {
+          json.containsKey('marketContext') ||
+          json.containsKey('incomingOfferId') ||
+          json.containsKey('incomingOfferMarketContext') ||
+          json.containsKey('authorizingHumanTeamId')) {
         throw const FormatException(
           'Trade provenance is not supported before career schema v32',
         );
@@ -531,6 +632,9 @@ final class TradeRecord {
       origin: origin,
       initiatingTeamId: initiatingTeamId,
       marketContext: marketContext,
+      incomingOfferId: incomingOfferId,
+      incomingOfferMarketContext: incomingOfferMarketContext,
+      authorizingHumanTeamId: authorizingHumanTeamId,
     );
     return result;
   }

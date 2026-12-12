@@ -280,6 +280,17 @@ void main() {
 
       final approved = service.execute(human, plan, humanApproved: true);
       expect(approved.emergencySettlement!.humanApproved, isTrue);
+      final v32 = _json(approved)
+        ..['schemaVersion'] = 32
+        ..remove('incomingTradeOffers')
+        ..remove('incomingTradeOfferCheckpoints');
+      final migratedV32 = GmCareerCodec.decode(jsonEncode(v32));
+      expect(
+        migratedV32.emergencySettlement!.toJson(),
+        approved.emergencySettlement!.toJson(),
+      );
+      expect(migratedV32.emergencySettlement!.humanApproved, isTrue);
+
       final raw = _json(approved);
       (raw['emergencySettlement'] as Map<String, dynamic>)['humanApproved'] =
           false;

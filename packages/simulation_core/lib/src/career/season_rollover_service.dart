@@ -6,6 +6,7 @@ import '../models/league.dart';
 import '../models/player_career_profile.dart';
 import '../models/roster.dart';
 import 'career_phase.dart';
+import 'incoming_trade_offer.dart';
 import 'gm_career.dart';
 import 'next_season_population_plan.dart';
 import 'next_season_population_service.dart';
@@ -212,6 +213,24 @@ final class SeasonRolloverService {
     );
 
     final marketHistoryRecord = SeasonMarketHistoryRecord.fromCareer(current);
+    final completedRounds = current.regularSeasonState?.completedRounds ?? 0;
+    final incomingOffers = IncomingTradeOffer.retainCurrentAndPreviousSeason(
+      offers: [
+        for (final offer in current.incomingTradeOffers)
+          if (!offer.isPending)
+            offer
+          else
+            offer.resolve(
+              status: IncomingTradeOfferStatus.expired,
+              seasonYear: completedYear,
+              completedRound: completedRounds < offer.createdCompletedRound
+                  ? offer.createdCompletedRound
+                  : completedRounds,
+              reason: IncomingTradeOfferResolutionReason.tradeWindowClosed,
+            ),
+      ],
+      currentSeason: completedYear + 1,
+    );
 
     final nextCareer = GmCareer(
       id: current.id,
@@ -248,6 +267,8 @@ final class SeasonRolloverService {
       carriedUnsignedProspects: rolloverPlan.proposedCarriedUnsignedProspects,
       marketHistory: [...current.marketHistory, marketHistoryRecord],
       tradeHistory: current.tradeHistory,
+      incomingTradeOffers: incomingOffers,
+      incomingTradeOfferCheckpoints: current.incomingTradeOfferCheckpoints,
       futureDraftPicks: populationPlan.nextFutureDraftPicks,
       // M010: preferences carry over; validity is re-checked at season entry.
       userRotation: current.userRotation,

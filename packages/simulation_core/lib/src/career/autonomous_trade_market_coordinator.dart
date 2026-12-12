@@ -62,7 +62,8 @@ abstract final class AutonomousTradeMarketCoordinator {
   static const int architecturalMaxTransactionsPerMarket = 6;
   static const int provisionalMaxTransactionsPerMarket = 3;
   static const int maxTransactionsPerFranchisePerMarket = 1;
-  static const int maxTransactionsPerFranchisePerSeason = 2;
+  static const int maxTransactionsPerFranchisePerSeason =
+      TradeRecord.maxAiInitiatedTransactionsPerFranchisePerSeason;
   static const int maxShortlistEvaluations = 12;
   static const int maxReevaluationsPerMarket = 12;
 
@@ -250,8 +251,7 @@ abstract final class AutonomousTradeMarketCoordinator {
       var count = 0;
       for (final record in current.tradeHistory) {
         if (record.seasonYear == current.currentYear &&
-            record.origin == TradeRecordOrigin.autonomous &&
-            (record.firstTeam == teamId || record.secondTeam == teamId)) {
+            record.aiParticipationCountsFor(teamId)) {
           count++;
         }
       }

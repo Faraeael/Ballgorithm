@@ -269,11 +269,11 @@ void main() {
         expect(playoffMigrated.futureDraftPicks.length, 240);
         expect(playoffMigrated.futureDraftPicks.draftYears, [2, 3, 4, 5]);
 
-        // Season rollover emits schema v32 with materialized Year 2 draft order.
+        // Season rollover emits schema v33 with materialized Year 2 draft order.
         final rollover = const SeasonRolloverService()
             .prepareArchiveAndRollover(current: playoffs);
         expect(rollover.rolloverResult.nextCareer.currentYear, 2);
-        expect(rollover.rolloverResult.nextCareer.schemaVersion, 32);
+        expect(rollover.rolloverResult.nextCareer.schemaVersion, 33);
       },
     );
 
@@ -288,7 +288,9 @@ void main() {
           ..['tradeHistory'] = <Object?>[]
           ..remove('futureDraftPicks')
           ..remove('emergencySettlement')
-          ..remove('autonomousTradeMarketCheckpoints');
+          ..remove('autonomousTradeMarketCheckpoints')
+          ..remove('incomingTradeOffers')
+          ..remove('incomingTradeOfferCheckpoints');
         final migratedV28 = GmCareerCodec.decode(jsonEncode(v28Map));
         expect(migratedV28.futureDraftPicks.length, 180);
 
@@ -296,7 +298,9 @@ void main() {
           ..['schemaVersion'] = 29
           ..['tradeHistory'] = <Object?>[]
           ..remove('futureDraftPicks')
-          ..remove('autonomousTradeMarketCheckpoints');
+          ..remove('autonomousTradeMarketCheckpoints')
+          ..remove('incomingTradeOffers')
+          ..remove('incomingTradeOfferCheckpoints');
         final migratedV29 = GmCareerCodec.decode(jsonEncode(v29Map));
         expect(migratedV29.futureDraftPicks.length, 180);
         expect(CareerTradeWindowPolicy.evaluate(opening).isOpen, isTrue);
@@ -306,7 +310,7 @@ void main() {
           opening.copyWith(futureDraftPicks: migratedV29.futureDraftPicks),
         );
         final roundTripped = GmCareerCodec.decode(v31Json);
-        expect(roundTripped.schemaVersion, 32);
+        expect(roundTripped.schemaVersion, 33);
         expect(
           roundTripped.futureDraftPicks,
           equals(migratedV29.futureDraftPicks),
@@ -315,7 +319,7 @@ void main() {
 
         // Preservation across unrelated copyWith reconstruction.
         final copied = roundTripped.copyWith(
-          schemaVersion: 32,
+          schemaVersion: 33,
           userRotation: CareerRotationSettings.auto,
         );
         expect(copied.futureDraftPicks, equals(migratedV29.futureDraftPicks));

@@ -86,6 +86,7 @@ class GmCareerController extends ChangeNotifier {
   SeasonTransitionStage? _seasonTransitionStage;
   BatchSimulationProgress? _batchProgress;
   bool _batchCancelRequested = false;
+  final Set<String> _newIncomingTradeOfferIds = {};
   String? _marketProcessingStatus;
   static const _draftService = DraftExecutionService();
   static const _signingService = RookieSigningService();
@@ -120,6 +121,16 @@ class GmCareerController extends ChangeNotifier {
   /// Non-null while an eligible autonomous regular-season trade market is
   /// processing inside the background worker.
   String? get marketProcessingStatus => _marketProcessingStatus;
+  List<String> get newIncomingTradeOfferIds =>
+      List.unmodifiable(_newIncomingTradeOfferIds);
+
+  bool get isTradeCommandInProgress => _tradeCommandInProgress;
+
+  void dismissIncomingTradeOfferNotifications() {
+    if (_newIncomingTradeOfferIds.isEmpty) return;
+    _newIncomingTradeOfferIds.clear();
+    notifyListeners();
+  }
 
   bool get _tradeCommandInProgress =>
       _inFlightCommands > 0 ||
@@ -171,6 +182,7 @@ class GmCareerController extends ChangeNotifier {
   /// Loads the saved career from [storage].
   Future<void> loadCareer({String slot = 'default'}) => _serialize(() async {
     _isLoading = true;
+    _newIncomingTradeOfferIds.clear();
     _errorMessage = null;
     notifyListeners();
 
@@ -468,18 +480,22 @@ class GmCareerController extends ChangeNotifier {
       });
 
   /// Evaluates a trade without changing or saving the active career.
-  TradeOfferQuote evaluateTrade(PlayerTradeProposal proposal) =>
-      TradeOfferService.evaluate(
-        _requireCareer(),
-        proposal,
-        commandInProgress: _tradeCommandInProgress,
-        recoveryRequired: _draftRecoveryRequired,
-      );
+  TradeOfferQuote evaluateTrade(
+    PlayerTradeProposal proposal, {
+    String? counterofferOfferId,
+  }) => TradeOfferService.evaluate(
+    _requireCareer(),
+    proposal,
+    commandInProgress: _tradeCommandInProgress,
+    recoveryRequired: _draftRecoveryRequired,
+    counterofferOfferId: counterofferOfferId,
+  );
 
   /// Commits only the accepted quote reviewed against the current career.
   Future<void> executeTrade(
     PlayerTradeProposal proposal,
     TradeOfferQuote quote, {
+    String? counterofferOfferId,
     String slot = 'default',
   }) {
     if (_draftRecoveryRequired) {
@@ -503,13 +519,65 @@ class GmCareerController extends ChangeNotifier {
       );
     }
     return _runCareerCommand(action: 'execute trade', () async {
-      final next = TradeOfferService.executeAccepted(
-        _requireCareer(),
-        proposal,
-        quote,
-        recoveryRequired: _draftRecoveryRequired,
-      );
+      final current = _requireCareer();
+      final next = counterofferOfferId == null
+          ? TradeOfferService.executeAccepted(
+              current,
+              proposal,
+              quote,
+              recoveryRequired: _draftRecoveryRequired,
+            )
+          : TradeOfferService.executeAcceptedCounteroffer(
+              current,
+              proposal,
+              quote,
+              counterofferOfferId,
+              recoveryRequired: _draftRecoveryRequired,
+            );
       await _saveCareerState(next, slot);
+    });
+  }
+
+  /// Accepts a persisted AI offer after live domain validation and one save.
+  Future<void> acceptIncomingTradeOffer(
+    String offerId, {
+    String slot = 'default',
+  }) => _resolveIncomingTradeOffer(offerId, accept: true, slot: slot);
+
+  /// Declines a pending AI offer without transferring assets.
+  Future<void> declineIncomingTradeOffer(
+    String offerId, {
+    String slot = 'default',
+  }) => _resolveIncomingTradeOffer(offerId, accept: false, slot: slot);
+
+  Future<void> _resolveIncomingTradeOffer(
+    String offerId, {
+    required bool accept,
+    required String slot,
+  }) {
+    if (_draftRecoveryRequired) {
+      return Future.error(
+        StateError(
+          'Reload saved GM Career before continuing after a failed save',
+        ),
+      );
+    }
+    final action = accept
+        ? 'accept incoming trade offer'
+        : 'decline incoming trade offer';
+    final blocked = _exclusiveCommandBlocker(action);
+    if (blocked != null) return Future.error(blocked);
+    if (_marketProcessingStatus != null) {
+      return Future.error(
+        StateError('Cannot $action while the league market is processing'),
+      );
+    }
+    return _runCareerCommand(action: action, () async {
+      final current = _requireCareer();
+      final resolution = accept
+          ? IncomingTradeOfferService.accept(current, offerId)
+          : IncomingTradeOfferService.decline(current, offerId);
+      await _saveCareerState(resolution.career, slot);
     });
   }
 
@@ -1374,13 +1442,26 @@ class GmCareerController extends ChangeNotifier {
   }
 
   Future<void> _saveCareerState(GmCareer next, String slot) async {
-    if (identical(next, _career)) return;
+    final previous = _career;
+    if (identical(next, previous)) return;
     final encoded = GmCareerCodec.encode(next);
     try {
       await storage.write(encoded, slot: slot);
     } catch (_) {
       _draftRecoveryRequired = true;
       rethrow;
+    }
+    if (previous != null) {
+      final previousIds = previous.incomingTradeOffers
+          .map((offer) => offer.id)
+          .toSet();
+      _newIncomingTradeOfferIds.addAll(
+        next.incomingTradeOffers
+            .where(
+              (offer) => offer.isPending && !previousIds.contains(offer.id),
+            )
+            .map((offer) => offer.id),
+      );
     }
     _career = next;
     notifyListeners();

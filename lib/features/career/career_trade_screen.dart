@@ -19,9 +19,14 @@ enum _TradeAssetCategory {
 /// Three-step Trade Center: choose a partner, build a package, read the
 /// AI response. The trade engine, quotes and save safeguards are preserved.
 class CareerTradeScreen extends StatefulWidget {
-  const CareerTradeScreen({super.key, required this.controller});
+  const CareerTradeScreen({
+    super.key,
+    required this.controller,
+    this.initialIncomingOfferId,
+  });
 
   final GmCareerController controller;
+  final String? initialIncomingOfferId;
 
   @override
   State<CareerTradeScreen> createState() => _CareerTradeScreenState();
@@ -40,7 +45,81 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
   bool _isExecuting = false;
   String? _message;
 
+  String? _counterofferOfferId;
+  String? _counterofferFailure;
+
   GmCareerController get controller => widget.controller;
+
+  @override
+  void initState() {
+    super.initState();
+    final offerId = widget.initialIncomingOfferId;
+    if (offerId == null) return;
+    _counterofferOfferId = offerId;
+    final career = controller.career;
+    if (career == null) {
+      _counterofferFailure = 'Load the career before opening a counteroffer.';
+      return;
+    }
+    try {
+      _seedCounteroffer(career, offerId);
+    } catch (error) {
+      _counterofferFailure = error.toString();
+    }
+  }
+
+  void _seedCounteroffer(GmCareer career, String offerId) {
+    IncomingTradeOfferService.validateForCounteroffer(career, offerId);
+    final offer = career.incomingTradeOffers.singleWhere(
+      (candidate) => candidate.id == offerId,
+    );
+    final selected = <String>{
+      for (final asset in offer.assets)
+        switch (asset.kind) {
+          TradeAssetKind.player => 'player:${asset.playerId!.value}',
+          TradeAssetKind.pick => 'pick:${asset.draftYear}:${asset.overallPick}',
+          TradeAssetKind.rights =>
+            'rights:${asset.draftYear}:${asset.playerId!.value}',
+          TradeAssetKind.futurePick =>
+            'futurePick:${asset.draftYear}:r${asset.round}:${asset.originalOwner!.value}',
+        },
+    };
+    final partner = career.league.teams.singleWhere(
+      (team) => team.id == offer.proposingTeamId,
+    );
+    final available = {
+      for (final asset in _assets(career, career.userTeam))
+        if (!asset.unavailable) asset.key,
+      for (final asset in _assets(career, partner))
+        if (!asset.unavailable) asset.key,
+    };
+    if (selected.length != offer.assets.length ||
+        !available.containsAll(selected)) {
+      throw StateError('The original offer assets are no longer available.');
+    }
+    _partner = partner.id;
+    _selected.addAll(selected);
+  }
+
+  String? _counterofferStateMessage(GmCareer career) {
+    final offerId = _counterofferOfferId;
+    if (offerId == null) return null;
+    if (_counterofferFailure case final message?) return message;
+    final offer = career.incomingTradeOffers
+        .where((candidate) => candidate.id == offerId)
+        .firstOrNull;
+    if (offer == null || !offer.isPending) {
+      return 'Original offer is no longer pending. Return to the Inbox.';
+    }
+    final round = career.regularSeasonState?.completedRounds;
+    if (offer.seasonYear != career.currentYear ||
+        round == null ||
+        round >= offer.expiresAfterCompletedRound ||
+        !CareerTradeWindowPolicy.evaluate(career).isOpen) {
+      return 'Original offer expired or trade window closed. Return to the Inbox.';
+    }
+    return null;
+  }
 
   TradeDraftCapitalProjection _projectionFor(GmCareer career) {
     if (identical(_projectionCareer, career) && _cachedProjection != null) {
@@ -316,7 +395,10 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
     setState(() => _isEvaluating = true);
     try {
       final proposal = _makeProposal(career, other);
-      final quote = controller.evaluateTrade(proposal);
+      final quote = controller.evaluateTrade(
+        proposal,
+        counterofferOfferId: _counterofferOfferId,
+      );
       setState(() {
         _proposal = proposal;
         _quote = quote;
@@ -326,6 +408,7 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
     } catch (error) {
       setState(() {
         _invalidate();
+        if (_counterofferOfferId != null) _counterofferFailure = '$error';
         _message = 'Unable to evaluate trade: $error';
       });
     } finally {
@@ -363,7 +446,11 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
         final t = dialogContext.tokens;
         return AlertDialog(
           backgroundColor: t.bgSurface,
-          title: const Text('Confirm trade'),
+          title: Text(
+            _counterofferOfferId == null
+                ? 'Confirm trade'
+                : 'Confirm counteroffer',
+          ),
           content: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -405,13 +492,22 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
             FilledButton(
               key: const ValueKey('trade-dialog-confirm'),
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Confirm trade'),
+              child: Text(
+                _counterofferOfferId == null
+                    ? 'Confirm trade'
+                    : 'Confirm counteroffer',
+              ),
             ),
           ],
         );
       },
     );
     if (confirmed != true || !mounted) return;
+    final sessionMessage = _counterofferStateMessage(career);
+    if (sessionMessage != null) {
+      setState(() => _message = sessionMessage);
+      return;
+    }
     if (!identical(career, controller.career) ||
         !identical(_quotedCareer, controller.career) ||
         controller.isLoading ||
@@ -424,14 +520,29 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
     }
     setState(() => _isExecuting = true);
     try {
-      await controller.executeTrade(proposal, quote);
+      await controller.executeTrade(
+        proposal,
+        quote,
+        counterofferOfferId: _counterofferOfferId,
+      );
+      final counterofferId = _counterofferOfferId;
+      if (counterofferId != null &&
+          controller.career?.incomingTradeOffers
+                  .where((offer) => offer.id == counterofferId)
+                  .firstOrNull
+                  ?.status !=
+              IncomingTradeOfferStatus.superseded) {
+        throw StateError('Counteroffer receipt did not supersede its source.');
+      }
       if (!mounted) return;
       setState(() {
         _selected.clear();
         _invalidate();
         _message = controller.draftRecoveryRequired
             ? 'Save failed or its outcome is uncertain. Reload and check trade history before retrying.'
-            : 'Trade saved. See trade history below.';
+            : _counterofferOfferId == null
+            ? 'Trade saved. See trade history below.'
+            : 'Counteroffer saved. Original offer is superseded.';
       });
     } on TradeQuoteRejected catch (error) {
       if (!mounted) return;
@@ -473,6 +584,87 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
     null => 'Trade quote is no longer valid ($error). Evaluate again.',
   };
 
+  Widget _counterofferBanner(
+    HardwoodCommandTokens t,
+    GmCareer career,
+    Team? proposer,
+    String? issue,
+  ) {
+    final offer = career.incomingTradeOffers
+        .where((candidate) => candidate.id == _counterofferOfferId)
+        .firstOrNull;
+    return _Banner(
+      kind: issue == null ? _BannerKind.info : _BannerKind.warning,
+      icon: Icons.reply,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'COUNTEROFFER • ${proposer?.name ?? 'Original offer'}',
+            key: const ValueKey('counteroffer-session'),
+          ),
+          if (offer != null)
+            Text(
+              'Original offer: Season ${offer.seasonYear}, after Round ${offer.createdCompletedRound}.',
+            ),
+          Text(
+            issue ??
+                'Modify the package below. The original offer stays pending until a counteroffer is saved.',
+          ),
+          SizedBox(height: t.space200),
+          HardwoodSecondaryButton(
+            key: const ValueKey('counteroffer-return-inbox'),
+            label: 'Return to original offer',
+            icon: Icons.undo,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _counterofferResponse(HardwoodCommandTokens t, TradeOfferQuote quote) {
+    if (quote.legalReason ==
+        PlayerTradeRejection.incomingOfferRequiresAcceptance) {
+      return _Banner(
+        kind: _BannerKind.warning,
+        icon: Icons.info_outline,
+        child: const Text(
+          'Unchanged package. Return to the Inbox to accept or decline the original offer.',
+          key: ValueKey('counteroffer-unchanged'),
+        ),
+      );
+    }
+    if (quote.status == TradeOfferStatus.legalAccepted) {
+      return _Banner(
+        kind: _BannerKind.success,
+        icon: Icons.handshake,
+        child: const Text(
+          'Modified package accepted by the AI. Review and confirm to execute.',
+          key: ValueKey('counteroffer-accepted'),
+        ),
+      );
+    }
+    if (quote.status == TradeOfferStatus.legalRejected) {
+      return _Banner(
+        kind: _BannerKind.info,
+        icon: Icons.thumb_down_alt_outlined,
+        child: const Text(
+          'AI rejected this modified package. Original offer remains pending.',
+          key: ValueKey('counteroffer-rejected'),
+        ),
+      );
+    }
+    return _Banner(
+      kind: _BannerKind.danger,
+      icon: Icons.block,
+      child: Text(
+        'Counteroffer is structurally invalid: ${quote.legalReason?.name ?? 'unknown reason'}.',
+        key: const ValueKey('counteroffer-invalid'),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
@@ -489,12 +681,14 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
       final window = controller.tradeWindowStatus!;
       final reason = _windowReason(window);
       final statusMessage = _windowStatusMessage(window);
+      final counterofferMessage = _counterofferStateMessage(career);
       final blocked =
           !window.isOpen ||
           controller.isLoading ||
           controller.draftRecoveryRequired ||
           _isEvaluating ||
-          _isExecuting;
+          _isExecuting ||
+          counterofferMessage != null;
       final stale = _quote != null && !identical(_quotedCareer, career);
       final quote = stale ? null : _quote;
       final step = other == null ? 1 : (quote == null ? 2 : 3);
@@ -568,36 +762,50 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
                     key: ValueKey('trade-stale'),
                   ),
                 ),
+              if (_counterofferOfferId != null)
+                _counterofferBanner(
+                  t,
+                  career,
+                  _team(career, _partner),
+                  counterofferMessage,
+                ),
               _Section(
                 number: 1,
                 title: 'TRADE PARTNER',
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    DropdownButtonFormField<TeamId>(
-                      initialValue: other?.id,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Trade partner',
-                      ),
-                      items: [
-                        for (final team in teams)
-                          DropdownMenuItem(
-                            value: team.id,
-                            child: Text(
-                              team.name,
-                              overflow: TextOverflow.ellipsis,
+                    if (_counterofferOfferId == null)
+                      DropdownButtonFormField<TeamId>(
+                        initialValue: other?.id,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Trade partner',
+                        ),
+                        items: [
+                          for (final team in teams)
+                            DropdownMenuItem(
+                              value: team.id,
+                              child: Text(
+                                team.name,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
-                          ),
-                      ],
-                      onChanged: blocked
-                          ? null
-                          : (id) => setState(() {
-                              _partner = id;
-                              _selected.clear();
-                              _invalidate();
-                            }),
-                    ),
+                        ],
+                        onChanged: blocked
+                            ? null
+                            : (id) => setState(() {
+                                _partner = id;
+                                _selected.clear();
+                                _invalidate();
+                              }),
+                      )
+                    else
+                      Text(
+                        'Counteroffer to ${other?.name ?? 'the original proposing franchise'}',
+                        key: const ValueKey('counteroffer-proposer'),
+                        style: TextStyle(color: t.textPrimary),
+                      ),
                     if (other != null) ...[
                       SizedBox(height: t.space300),
                       _TeamIdentityRow(career: career, team: other),
@@ -608,7 +816,9 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
               if (other != null) ...[
                 _Section(
                   number: 2,
-                  title: 'BUILD THE PACKAGE',
+                  title: _counterofferOfferId == null
+                      ? 'BUILD THE PACKAGE'
+                      : 'COUNTEROFFER PACKAGE',
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -666,6 +876,8 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _quoteView(career, other, quote),
+                        if (_counterofferOfferId != null)
+                          _counterofferResponse(t, quote),
                         if (quote.status == TradeOfferStatus.legalAccepted)
                           HardwoodPrimaryCta(
                             key: const ValueKey('trade-confirm'),
@@ -1552,6 +1764,8 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
       'Hardship contracts remain bound to their authorized franchise.',
     PlayerTradeRejection.manualRotationConflict =>
       'Repair the active manual rotation or switch to AUTO, then preview again.',
+    PlayerTradeRejection.incomingOfferRequiresAcceptance =>
+      'Accept this unchanged package through its incoming offer.',
     PlayerTradeRejection.invalidCareer =>
       'The resulting career would be invalid.',
     null => 'The trade cannot be evaluated.',

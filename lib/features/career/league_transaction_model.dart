@@ -6,7 +6,8 @@ enum LeagueTransactionOriginFilter {
   all('All Trades'),
   human('Human'),
   autonomous('Autonomous'),
-  legacyUnknown('Legacy Unknown');
+  legacyUnknown('Legacy Unknown'),
+  aiOfferedHumanAccepted('AI Offer Accepted');
 
   const LeagueTransactionOriginFilter(this.label);
   final String label;
@@ -224,6 +225,7 @@ final class LeagueTransactionHistoryView {
       TradeRecordOrigin.human => 'Human',
       TradeRecordOrigin.autonomous => 'Autonomous',
       TradeRecordOrigin.legacyUnknown => 'Legacy Unknown',
+      TradeRecordOrigin.aiOfferedHumanAccepted => 'AI Offer Accepted',
     };
 
     String timingLabel(TradeRecord record) {
@@ -334,6 +336,8 @@ final class LeagueTransactionHistoryView {
             entry.origin == TradeRecordOrigin.autonomous,
           LeagueTransactionOriginFilter.legacyUnknown =>
             entry.origin == TradeRecordOrigin.legacyUnknown,
+          LeagueTransactionOriginFilter.aiOfferedHumanAccepted =>
+            entry.origin == TradeRecordOrigin.aiOfferedHumanAccepted,
         };
       })
       .toList(growable: false);

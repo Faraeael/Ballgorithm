@@ -6,6 +6,8 @@ import 'package:test/test.dart';
 String _asV21Json(GmCareer career) {
   final map = jsonDecode(GmCareerCodec.encode(career)) as Map<String, dynamic>;
   map['schemaVersion'] = 21;
+  map.remove('incomingTradeOffers');
+  map.remove('incomingTradeOfferCheckpoints');
   map.remove('retiredPlayers');
   map.remove('seasonSettlements');
   map.remove('careerDraftRights');

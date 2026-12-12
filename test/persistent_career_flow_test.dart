@@ -129,6 +129,16 @@ void main() {
         // Verify Market tab exposes offseason modules
         await tester.tap(find.byKey(const ValueKey('nav-tab-market')));
         await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.text('Rookie Draft'),
+          200,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const ValueKey('career-market-tab')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
         expect(find.text('Rookie Draft'), findsOneWidget);
         // T04 added Trade Center above it; the lazy list must scroll first.
         await tester.scrollUntilVisible(
