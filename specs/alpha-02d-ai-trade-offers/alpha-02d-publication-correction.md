@@ -57,8 +57,8 @@ All commands ran with native Dart/Flutter from `C:\flutter` in `E:\ballalgorithm
 
 ## Publication status
 
-Validated executable/test candidate is commit `861e926c6550ed049658b6551dadbf9fddf5d213`, tree `307575349e9847095ab64ed0003b711009224267`. Publication identity and remote synchronization are recorded in the follow-up commit/report update after push.
+Validated executable/test candidate is commit `861e926c6550ed049658b6551dadbf9fddf5d213`, tree `307575349e9847095ab64ed0003b711009224267`. Published branch `origin/feat/m009-t05c-a-season-history` now points to report commit `72e00b71b5d23489fe9b63bcb42996480efaca6d`, tree `ad2a255b88d739ad2c1b88fd62a234fffb38b094`. Remote tip and local remote-tracking ref both equal `72e00b71b5d23489fe9b63bcb42996480efaca6d`. The report commit changes only this report; executable/test source is identical to tested commit `861e926c6550ed049658b6551dadbf9fddf5d213`.
 
 ## Limits
 
-No Android device performance or realism claim is made. No JEV was used; it was not indicated for this source-publication correction. The full Flutter suite exceeded the standard one-hour command deadline once, then passed in the unrestricted rerun. Active local branch remains behind the correction until safe synchronization is performed; its dirty workspace is preserved.
+No Android device performance or realism claim is made. No JEV was used; it was not indicated for this source-publication correction. The full Flutter suite exceeded the standard one-hour command deadline once, then passed in the unrestricted rerun. The protected active branch remains at baseline `08ed8401c16502fe363076dfc5e88089c564874c`; its modified test paths overlap the published correction, so no merge or checkout was attempted. After separately preserving or committing active changes, fetch the branch and use a fast-forward-only merge; do not discard or overwrite current files.
