@@ -57,7 +57,7 @@ All commands ran with native Dart/Flutter from `C:\flutter` in `E:\ballalgorithm
 
 ## Publication status
 
-Validated executable/test candidate is commit `861e926c6550ed049658b6551dadbf9fddf5d213`, tree `307575349e9847095ab64ed0003b711009224267`. Published branch `origin/feat/m009-t05c-a-season-history` now points to report commit `72e00b71b5d23489fe9b63bcb42996480efaca6d`, tree `ad2a255b88d739ad2c1b88fd62a234fffb38b094`. Remote tip and local remote-tracking ref both equal `72e00b71b5d23489fe9b63bcb42996480efaca6d`. The report commit changes only this report; executable/test source is identical to tested commit `861e926c6550ed049658b6551dadbf9fddf5d213`.
+Validated executable/test candidate is commit `861e926c6550ed049658b6551dadbf9fddf5d213`, tree `307575349e9847095ab64ed0003b711009224267`. Normal non-force pushes published the candidate and report-only commits `72e00b71b5d23489fe9b63bcb42996480efaca6d` and `08f5ec375a2d9cb6b45fea67ab95783a58dfb91b`. Immediately before this final report-only revision, `origin/feat/m009-t05c-a-season-history` and its local remote-tracking ref both equaled `08f5ec375a2d9cb6b45fea67ab95783a58dfb91b`, tree `85c7f2ef3726b790cc3b99cff655f6c58a4c3eae`. Both report commits changed only this report. The published executable/test files match tested commit `861e926c6550ed049658b6551dadbf9fddf5d213`; no production source changed.
 
 ## Limits
 
