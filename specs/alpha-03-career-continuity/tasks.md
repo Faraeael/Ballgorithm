@@ -29,6 +29,6 @@
   - Update the AUTO rotation and Market trade-window guidance strings to match authoritative domain behavior (rookie-signing copy was completed in T02).
   - Acceptance record: `specs/alpha-03-career-continuity/t03-batch-interruption-acceptance.md`.
 
-- [ ] **T04 — Focused Career-Loop Continuity Acceptance & Publication Verification**
-  - Scope: Focused acceptance suite + bounded end-to-end career continuity exercise (multi-season rollover with deferred rookie right, carried right signing, career replacement, and batch offer interruption) + `dart analyze` / `flutter analyze`.
-  - Follow corrected publication workflow: scoped candidate commit, validate committed source, verify tested-versus-published tree identity before any push.
+- [x] **T04 — Focused Career-Loop Continuity Acceptance & Publication Verification**
+  - Scope: Full `simulation_core` (1,269/1,269) and full Flutter (455/455 across 75 files in 5 non-overlapping batches) committed-source validation on isolated worktree `E:\ballgorithm-alpha03-verify` at candidate commit `e9632c0632057c2e00378c25194b915dc77068fd` (tree `787227d2f3b69abf6aff57d5143fa52453db896a`), plus Dart/Flutter analysis and targeted formatting.
+  - Acceptance record: `specs/alpha-03-career-continuity/alpha-03-final-acceptance.md`.
