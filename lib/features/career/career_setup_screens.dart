@@ -720,7 +720,7 @@ class _CareerLeaguePreviewScreenState extends State<CareerLeaguePreviewScreen> {
           ),
           content: Text(
             hasExisting
-                ? 'A GM Career save already exists. Currently only one career slot is supported. Starting a new career will replace your current save.\n\nDo you want to overwrite your existing career?'
+                ? 'A GM Career save already exists. Starting a new career will replace your current active save, while retaining a recoverable backup of your previous career and its historical archives.\n\nDo you want to replace your existing career?'
                 : 'Start GM Career with the ${result.selectedTeam.name}?\n\n'
                       'Starting Situation: ${result.selectedSituation.displayName}\n'
                       'Guaranteed Opening Draft Pick: #${result.userOpeningDraftPick}',
@@ -754,16 +754,23 @@ class _CareerLeaguePreviewScreenState extends State<CareerLeaguePreviewScreen> {
       );
       if (confirmed != true || !context.mounted) return;
 
-      final newCareer = GmCareer.fromSetupResult(result);
-      await storage.write(GmCareerCodec.encode(newCareer));
       if (careerController != null) {
-        await careerController!.loadCareer();
+        await careerController!.startCareer(result);
         if (careerController!.errorMessage != null) {
           throw StateError(careerController!.errorMessage!);
         }
         if (!context.mounted) return;
         Navigator.of(context).popUntil((route) => route.isFirst);
         return;
+      }
+      final newCareer = GmCareer.fromSetupResult(result);
+      final encoded = GmCareerCodec.encode(newCareer);
+      if (storage is FileGmCareerStorage) {
+        await storage.replaceActiveCareer(encoded);
+      } else if (storage is InMemoryGmCareerStorage) {
+        await storage.replaceActiveCareer(encoded);
+      } else {
+        await storage.write(encoded);
       }
       if (!context.mounted) return;
       Navigator.of(context).pushAndRemoveUntil(

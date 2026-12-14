@@ -35,6 +35,9 @@ final class _CheckpointFileOps implements CareerStorageFileOps {
   @override
   Future<String> readAsString(File file) => file.readAsString();
 
+  bool _isArchivePath(String path) =>
+      path.contains('_archive_y') || path.contains('_archive_cid_');
+
   @override
   Future<void> writeAsString(
     File file,
@@ -44,8 +47,7 @@ final class _CheckpointFileOps implements CareerStorageFileOps {
     await file.writeAsString(contents, flush: flush);
     if (file.path.endsWith('ballgorithm_gm_career.json.tmp')) {
       await _pauseAtCheckpoint('after_active_temp_flush');
-    } else if (file.path.contains('_archive_y') &&
-        file.path.endsWith('.json.tmp')) {
+    } else if (_isArchivePath(file.path) && file.path.endsWith('.json.tmp')) {
       await _pauseAtCheckpoint('after_archive_temp_flush');
     }
   }
@@ -58,10 +60,9 @@ final class _CheckpointFileOps implements CareerStorageFileOps {
     } else if (newPath.endsWith('ballgorithm_gm_career.json') &&
         source.path.endsWith('.tmp')) {
       await _pauseAtCheckpoint('after_active_promote_before_bak_delete');
-    } else if (newPath.contains('_archive_y') &&
-        newPath.contains('.corrupt.')) {
+    } else if (_isArchivePath(newPath) && newPath.contains('.corrupt.')) {
       await _pauseAtCheckpoint('after_archive_quarantine_before_promote');
-    } else if (newPath.contains('_archive_y') && newPath.endsWith('.json')) {
+    } else if (_isArchivePath(newPath) && newPath.endsWith('.json')) {
       await _pauseAtCheckpoint(
         checkpoint == 'rollover_after_archive_before_active' ||
                 checkpoint == 'bundle_after_first_archive'
@@ -79,10 +80,9 @@ final class _CheckpointFileOps implements CareerStorageFileOps {
     } else if (newPath.endsWith('ballgorithm_gm_career.json') &&
         source.path.endsWith('.tmp')) {
       await _pauseAtCheckpoint('after_active_promote_before_bak_delete');
-    } else if (newPath.contains('_archive_y') &&
-        newPath.contains('.corrupt.')) {
+    } else if (_isArchivePath(newPath) && newPath.contains('.corrupt.')) {
       await _pauseAtCheckpoint('after_archive_quarantine_before_promote');
-    } else if (newPath.contains('_archive_y') && newPath.endsWith('.json')) {
+    } else if (_isArchivePath(newPath) && newPath.endsWith('.json')) {
       await _pauseAtCheckpoint(
         checkpoint == 'rollover_after_archive_before_active' ||
                 checkpoint == 'bundle_after_first_archive'

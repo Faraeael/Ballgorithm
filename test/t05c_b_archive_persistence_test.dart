@@ -22,6 +22,7 @@ class _FaultyArchiveFileStorage extends FileGmCareerStorage {
     required String archiveJson,
     required String expectedDigest,
     String slot = 'default',
+    String? careerId,
   }) async {
     if (failNextArchiveWrite) {
       failNextArchiveWrite = false;
@@ -32,6 +33,7 @@ class _FaultyArchiveFileStorage extends FileGmCareerStorage {
       archiveJson: archiveJson,
       expectedDigest: expectedDigest,
       slot: slot,
+      careerId: careerId,
     );
   }
 
@@ -566,7 +568,9 @@ void main() {
         );
 
         // 5. Corrupted archive on disk is rejected
-        final archiveFile = File(storage.resolveArchivePath(1, 'imported'));
+        final archiveFile = File(
+          storage.resolveArchivePath(1, 'imported', completedYear1.id),
+        );
         await archiveFile.writeAsString('${await archiveFile.readAsString()} ');
         await controller.loadCareer(slot: 'imported');
         await expectLater(
@@ -740,7 +744,14 @@ void main() {
         );
         expect(freshController.career, same(priorCareer));
         expect(freshController.draftRecoveryRequired, isTrue);
-        expect(await storage.hasArchive(seasonYear: 1, slot: 'slot-c'), isTrue);
+        expect(
+          await storage.hasArchive(
+            seasonYear: 1,
+            slot: 'slot-c',
+            careerId: completedYear1.id,
+          ),
+          isTrue,
+        );
 
         // Retry reconciles identical orphan archive and clears draftRecoveryRequired
         await freshController.importCareerBundle(bundleA, slot: 'slot-c');

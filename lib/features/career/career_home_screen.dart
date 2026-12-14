@@ -324,6 +324,10 @@ class CareerHomeScreen extends StatelessWidget {
     }
 
     final blocked = controller.isLoading || controller.draftRecoveryRequired;
+    final paused = controller.pausedBatchResult;
+    if (paused != null) {
+      return _buildBatchPausedCard(context, t, paused, blocked: blocked);
+    }
     final action = _resolvePrimaryAction(context, career, blocked: blocked);
 
     return Container(
@@ -440,6 +444,21 @@ class CareerHomeScreen extends StatelessWidget {
     switch (career.phase) {
       case CareerPhase.openingOffseason:
         final draft = career.draftExecutionState;
+        final userUnsignedCount = _userEligibleUnsignedRightsCount(career);
+        final manageRookieSecondary = userUnsignedCount > 0
+            ? [
+                OutlinedButton(
+                  key: const ValueKey('home-secondary-rookie-signing'),
+                  onPressed: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          GmRookieSigningScreen(controller: controller),
+                    ),
+                  ),
+                  child: Text('Manage Rookie Signing ($userUnsignedCount)'),
+                ),
+              ]
+            : const <Widget>[];
         if (draft.isNotStarted) {
           return _HomePrimaryAction(
             badgeLabel: 'Next Action • Rookie Draft',
@@ -452,6 +471,7 @@ class CareerHomeScreen extends StatelessWidget {
                 builder: (_) => GmDraftBoardScreen(controller: controller),
               ),
             ),
+            secondaryButtons: manageRookieSecondary,
           );
         }
         if (draft.isInProgress) {
@@ -466,6 +486,7 @@ class CareerHomeScreen extends StatelessWidget {
                 builder: (_) => GmDraftBoardScreen(controller: controller),
               ),
             ),
+            secondaryButtons: manageRookieSecondary,
           );
         }
         final readiness = const OffseasonReadinessGate().evaluate(
@@ -480,31 +501,16 @@ class CareerHomeScreen extends StatelessWidget {
                 'All 30 franchises meet roster and cap rules for Season ${career.currentYear}.',
             ctaLabel: 'Start Regular Season',
             onPressed: () => _confirmStartRegularSeason(context, career),
-          );
-        }
-        final unsignedUser = career.unsignedDraftRights
-            .where((r) => r.owningTeamId == career.userFranchiseId)
-            .length;
-        if (unsignedUser > 0) {
-          return _HomePrimaryAction(
-            badgeLabel: 'Next Action • Rookie Signing',
-            statusRight: '$unsignedUser Unsigned',
-            description:
-                'Review and sign your drafted rookies or defer draft rights.',
-            ctaLabel: 'Manage Rookie Signing',
-            onPressed: () => Navigator.of(context).push<void>(
-              MaterialPageRoute<void>(
-                builder: (_) => GmRookieSigningScreen(controller: controller),
-              ),
-            ),
+            secondaryButtons: manageRookieSecondary,
           );
         }
         if (const RookieAiSigningService().pendingRights(career).isNotEmpty) {
           return _HomePrimaryAction(
             badgeLabel: 'Next Action • AI Rookie Signing',
             statusRight: 'AI Decisions',
-            description:
-                'Resolve remaining AI franchise rookie signing decisions.',
+            description: userUnsignedCount > 0
+                ? 'Resolve AI franchise rookie signing decisions. You can sign or keep your $userUnsignedCount unsigned right(s) at any time.'
+                : 'Resolve remaining AI franchise rookie signing decisions.',
             ctaLabel: 'Resolve AI Rookie Signing',
             onPressed: blocked
                 ? null
@@ -513,6 +519,7 @@ class CareerHomeScreen extends StatelessWidget {
                       await controller.advanceAiRookieSigning();
                     } catch (_) {}
                   },
+            secondaryButtons: manageRookieSecondary,
           );
         }
         if (career.offseasonClearance.status !=
@@ -529,6 +536,7 @@ class CareerHomeScreen extends StatelessWidget {
                     GmOffseasonClearanceScreen(controller: controller),
               ),
             ),
+            secondaryButtons: manageRookieSecondary,
           );
         }
         final needsPlayers =
@@ -547,6 +555,7 @@ class CareerHomeScreen extends StatelessWidget {
                 builder: (_) => GmFreeAgentsScreen(controller: controller),
               ),
             ),
+            secondaryButtons: manageRookieSecondary,
           );
         }
         return _HomePrimaryAction(
@@ -561,6 +570,7 @@ class CareerHomeScreen extends StatelessWidget {
                   GmOffseasonClearanceScreen(controller: controller),
             ),
           ),
+          secondaryButtons: manageRookieSecondary,
         );
 
       case CareerPhase.regularSeason:
@@ -904,12 +914,28 @@ class CareerHomeScreen extends StatelessWidget {
     );
   }
 
+  static int _userEligibleUnsignedRightsCount(GmCareer career) {
+    final ids = <String>{};
+    for (final r in career.unsignedDraftRights) {
+      if (r.owningTeamId == career.userFranchiseId) {
+        ids.add(r.prospectId.value);
+      }
+    }
+    for (final r in career.careerDraftRights.values) {
+      if (r.owningTeamId == career.userFranchiseId &&
+          !career.rookieSigningLedger.isSigned(r.prospectId) &&
+          career.carriedUnsignedProspects.containsKey(r.prospectId.value)) {
+        ids.add(r.prospectId.value);
+      }
+    }
+    return ids.length;
+  }
+
   Widget _buildOffseasonChecklist(HardwoodCommandTokens t, GmCareer career) {
     final draftDone = career.draftExecutionState.isCompleted;
-    final unsignedUser = career.unsignedDraftRights
-        .where((r) => r.owningTeamId == career.userFranchiseId)
-        .length;
-    final rookiesDone = draftDone && unsignedUser == 0;
+    final rookiesDone =
+        draftDone &&
+        const RookieAiSigningService().pendingRights(career).isEmpty;
     final userRosterReady =
         career.userTeam.roster.standardCount >=
             RosterRules.minRegularSeasonStandard &&
@@ -1838,6 +1864,106 @@ class CareerHomeScreen extends StatelessWidget {
             onPressed: batch.isCancelling
                 ? null
                 : controller.requestCancelBatchSimulation,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBatchPausedCard(
+    BuildContext context,
+    HardwoodCommandTokens t,
+    BatchSimulationResult paused, {
+    required bool blocked,
+  }) {
+    final offerCount = paused.newPendingOfferIds.length;
+    return Container(
+      key: const ValueKey('home-batch-paused-card'),
+      padding: EdgeInsets.all(t.space300),
+      decoration: BoxDecoration(
+        color: t.bgSurface,
+        borderRadius: BorderRadius.circular(t.radiusLg),
+        border: Border.all(color: t.accentPrimary, width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: t.space200,
+                  vertical: t.space100,
+                ),
+                decoration: BoxDecoration(
+                  color: t.accentPrimaryTint,
+                  borderRadius: BorderRadius.circular(t.radiusSm),
+                ),
+                child: Text(
+                  'SIMULATION PAUSED',
+                  style: TextStyle(
+                    color: t.accentPrimary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.7,
+                  ),
+                ),
+              ),
+              Text(
+                'Rd ${paused.currentCompletedRound}',
+                style: TextStyle(
+                  color: t.textSecondary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: t.space200),
+          Text(
+            'Paused after Round ${paused.currentCompletedRound}: '
+            '$offerCount new incoming trade offer${offerCount == 1 ? '' : 's'} received.',
+            style: TextStyle(
+              color: t.textPrimary,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          SizedBox(height: t.space100),
+          Text(
+            '${paused.roundsCompleted} of ${paused.requestedRounds} rounds completed • '
+            '${paused.roundsRemaining} remaining',
+            style: TextStyle(color: t.textSecondary, fontSize: 12.5),
+          ),
+          SizedBox(height: t.space300),
+          HardwoodPrimaryCta(
+            key: const ValueKey('batch-pause-resume'),
+            label:
+                'Resume Simulation (${paused.roundsRemaining} Rd${paused.roundsRemaining == 1 ? '' : 's'})',
+            icon: Icons.play_arrow_rounded,
+            isBusy: controller.isLoading,
+            onPressed: blocked
+                ? null
+                : () async {
+                    try {
+                      await controller.resumePausedBatchSimulation();
+                    } catch (_) {}
+                  },
+          ),
+          SizedBox(height: t.space200),
+          HardwoodSecondaryButton(
+            key: const ValueKey('batch-pause-open-inbox'),
+            label: 'Open Trade Inbox',
+            icon: Icons.inbox_outlined,
+            onPressed: () {
+              controller.dismissIncomingTradeOfferNotifications();
+              Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => TradeInboxScreen(controller: controller),
+                ),
+              );
+            },
           ),
         ],
       ),

@@ -40,26 +40,45 @@ class CareerMarketTab extends StatelessWidget {
       padding: EdgeInsets.all(t.space300),
       children: [
         if (!isOffseason) ...[
-          Container(
-            key: const ValueKey('market-phase-restriction-banner'),
-            padding: EdgeInsets.all(t.space300),
-            decoration: BoxDecoration(
-              color: t.accentSecondaryBg,
-              borderRadius: BorderRadius.circular(t.radiusMd),
-              border: Border.all(
-                color: t.accentSecondary.withValues(alpha: 0.5),
-              ),
-            ),
-            child: Text(
-              'Transactions are closed during ${CareerUiLabels.phaseName(career.phase)}. '
-              'Draft results and the free-agent pool remain available in '
-              'read-only mode until Year ${career.currentYear + 1} Offseason.',
-              style: TextStyle(
-                color: t.accentSecondaryFg,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+          Builder(
+            builder: (context) {
+              final window = CareerTradeWindowPolicy.evaluate(career);
+              final message = career.phase == CareerPhase.regularSeason
+                  ? (window.isOpen
+                        ? 'Regular-season trading is open through Round '
+                              '${CareerTradeWindowPolicy.lastTradeRound} '
+                              '(${window.roundsRemaining ?? 0} round'
+                              '${window.roundsRemaining == 1 ? '' : 's'} remaining). '
+                              'Free agency and the rookie draft remain in '
+                              'read-only mode until Year ${career.currentYear + 1} Offseason.'
+                        : 'The Round ${CareerTradeWindowPolicy.lastTradeRound} '
+                              'regular-season trade deadline has passed. '
+                              'Trading, free agency, and the rookie draft are '
+                              'closed until Year ${career.currentYear + 1} Offseason.')
+                  : 'Trading, free agency, and the rookie draft are closed '
+                        'during ${CareerUiLabels.phaseName(career.phase)}. '
+                        'Draft results and the free-agent pool remain available in '
+                        'read-only mode until Year ${career.currentYear + 1} Offseason.';
+              return Container(
+                key: const ValueKey('market-phase-restriction-banner'),
+                padding: EdgeInsets.all(t.space300),
+                decoration: BoxDecoration(
+                  color: t.accentSecondaryBg,
+                  borderRadius: BorderRadius.circular(t.radiusMd),
+                  border: Border.all(
+                    color: t.accentSecondary.withValues(alpha: 0.5),
+                  ),
+                ),
+                child: Text(
+                  message,
+                  style: TextStyle(
+                    color: t.accentSecondaryFg,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              );
+            },
           ),
           SizedBox(height: t.space300),
         ],

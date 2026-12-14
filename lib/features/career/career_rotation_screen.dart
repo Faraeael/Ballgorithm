@@ -810,16 +810,14 @@ class _CareerRotationScreenState extends State<CareerRotationScreen> {
             '${CareerUiLabels.coachPhilosophyEffect(decision.coach!.philosophy!)} '
             'AI teams use their own head coaches.',
       RotationAuthority.vacantFallback =>
-        'No head coach — AUTO uses the default lineup (first standard player '
-            'at each natural position) and the balanced nine-player rotation '
-            'until you hire one.',
+        'No head coach — AUTO selects starters and a balanced nine-player '
+            'rotation by overall rating at each position until you hire one.',
       RotationAuthority.coachPlanUnavailable =>
-        'Coach plan unavailable for this roster — AUTO uses the default '
-            'lineup and the balanced nine-player rotation.',
+        'Coach plan unavailable for this roster — AUTO selects starters and a '
+            'balanced nine-player rotation by overall rating at each position.',
       _ =>
-        'AUTO uses the default lineup (first standard player at each '
-            'natural position, in roster order) and the balanced '
-            'nine-player rotation — the same rules as every AI team.',
+        'AUTO selects starters and a balanced nine-player rotation by overall '
+            'rating at each position — the same rules as every AI team.',
     };
   }
 
@@ -1606,7 +1604,7 @@ class _CareerRotationScreenState extends State<CareerRotationScreen> {
           Text(
             'A read-only preview built from your starters and minute targets. '
             'Reserve order here does not control substitutions: the simulator '
-            'uses starters, targets and roster order.',
+            'uses starters, minute targets, and overall-rating rotation rules.',
             key: const ValueKey('rotation-depth-disclaimer'),
             style: TextStyle(color: t.textSecondary, fontSize: 12),
           ),

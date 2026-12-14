@@ -3,11 +3,46 @@ import 'package:simulation_core/simulation_core.dart';
 
 import 'career_controller.dart';
 import 'rookie_signing_status.dart';
+import 'widgets/hardwood_components.dart';
+
+final class _RookieRightEntry {
+  const _RookieRightEntry({
+    required this.prospectId,
+    required this.fullName,
+    required this.position,
+    required this.age,
+    required this.overallRating,
+    required this.projectedRank,
+    required this.estimatedPotentialGrade,
+    required this.estimatedPotentialRange,
+    required this.seasonYear,
+    required this.overallPick,
+    required this.sourceLabel,
+    required this.isCarried,
+    this.round,
+  });
+
+  final PlayerId prospectId;
+  final String fullName;
+  final Position position;
+  final int age;
+  final int overallRating;
+  final int projectedRank;
+  final String estimatedPotentialGrade;
+  final String estimatedPotentialRange;
+  final int seasonYear;
+  final int overallPick;
+  final int? round;
+  final String sourceLabel;
+  final bool isCarried;
+}
 
 /// Player-facing rookie signing surface for the human franchise.
 ///
-/// Lists only the user's drafted prospects, distinguishes unsigned rights from
-/// signed contracts, and routes every signing through [GmCareerController].
+/// Lists current-year drafted rights as well as carried and trade-acquired
+/// unsigned draft rights (`careerDraftRights` + `carriedUnsignedProspects`),
+/// distinguishes unsigned rights from signed contracts, and routes every
+/// signing through [GmCareerController.signDraftedRookie].
 class GmRookieSigningScreen extends StatelessWidget {
   const GmRookieSigningScreen({super.key, required this.controller});
 
@@ -25,16 +60,146 @@ class GmRookieSigningScreen extends StatelessWidget {
         );
       }
       return Scaffold(
-        appBar: AppBar(title: const Text('Rookie Signing')),
+        appBar: AppBar(
+          title: const Text('Rookie Signing'),
+          actions: [
+            if (_hasUnsignedRights(career))
+              TextButton(
+                key: const ValueKey('rookie-signing-keep-rights'),
+                onPressed: () => Navigator.of(context).maybePop(),
+                child: const Text('Keep Rights'),
+              ),
+          ],
+        ),
         body: _buildBody(context, career),
       );
     },
   );
 
+  List<_RookieRightEntry> _buildEntries(GmCareer career) {
+    final entries = <_RookieRightEntry>[];
+    final seenIds = <String>{};
+    final retiredIds = {
+      for (final r in career.retiredPlayers) r.playerId.value,
+    };
+    final rosteredIds = {
+      for (final t in career.league.teams)
+        for (final p in t.players) p.id.value,
+    };
+    final tradeAcquiredRightIds = <String>{};
+    for (final record in career.tradeHistory) {
+      for (final asset in record.assets) {
+        if (asset.kind == TradeAssetKind.rights &&
+            asset.playerId != null &&
+            asset.to == career.userFranchiseId) {
+          tradeAcquiredRightIds.add(asset.playerId!.value);
+        }
+      }
+    }
+
+    final draft = career.draftExecutionState;
+    if (draft.isCompleted) {
+      final selections =
+          draft.selections
+              .where(
+                (selection) =>
+                    draft
+                        .draftRights[selection.prospectId.value]
+                        ?.owningTeamId ==
+                    career.userFranchiseId,
+              )
+              .toList()
+            ..sort((a, b) => a.overallPick.compareTo(b.overallPick));
+
+      for (final selection in selections) {
+        final prospect = career.draftClass.byId(selection.prospectId);
+        if (prospect == null) continue;
+        if (!seenIds.add(prospect.id.value)) continue;
+        final signed = isSignedRookie(career, prospect.id);
+        if (!signed &&
+            (retiredIds.contains(prospect.id.value) ||
+                career.freeAgentPool.playerIds.contains(prospect.id.value) ||
+                rosteredIds.contains(prospect.id.value))) {
+          continue;
+        }
+        final acquired =
+            selection.selectingTeamId != career.userFranchiseId ||
+            tradeAcquiredRightIds.contains(prospect.id.value);
+        final public = prospect.toPublicView();
+        entries.add(
+          _RookieRightEntry(
+            prospectId: prospect.id,
+            fullName: public.fullName,
+            position: public.position,
+            age: public.age,
+            overallRating: public.overallRating,
+            projectedRank: public.projectedRank,
+            estimatedPotentialGrade: public.estimatedPotentialGrade,
+            estimatedPotentialRange: public.estimatedPotentialRange,
+            seasonYear: selection.seasonYear,
+            overallPick: selection.overallPick,
+            round: selection.round,
+            sourceLabel: acquired
+                ? 'Acquired via Trade • Year ${selection.seasonYear}'
+                : 'Current Draft • Year ${selection.seasonYear}',
+            isCarried: false,
+          ),
+        );
+      }
+    }
+
+    final carriedRights =
+        career.careerDraftRights.values
+            .where(
+              (rights) =>
+                  rights.owningTeamId == career.userFranchiseId &&
+                  !isSignedRookie(career, rights.prospectId) &&
+                  !retiredIds.contains(rights.prospectId.value) &&
+                  !career.freeAgentPool.playerIds.contains(
+                    rights.prospectId.value,
+                  ) &&
+                  !rosteredIds.contains(rights.prospectId.value),
+            )
+            .toList()
+          ..sort((a, b) {
+            final byYear = a.seasonYear.compareTo(b.seasonYear);
+            if (byYear != 0) return byYear;
+            return a.overallPick.compareTo(b.overallPick);
+          });
+
+    for (final rights in carriedRights) {
+      if (!seenIds.add(rights.prospectId.value)) continue;
+      final carried = career.carriedUnsignedProspects[rights.prospectId.value];
+      if (carried == null) continue;
+      final acquired = tradeAcquiredRightIds.contains(rights.prospectId.value);
+      entries.add(
+        _RookieRightEntry(
+          prospectId: rights.prospectId,
+          fullName: carried.fullName,
+          position: carried.position,
+          age: carried.age,
+          overallRating: carried.overallRating,
+          projectedRank: carried.projectedRank,
+          estimatedPotentialGrade: carried.estimatedPotentialGrade,
+          estimatedPotentialRange: carried.estimatedPotentialRange,
+          seasonYear: carried.draftSeasonYear,
+          overallPick: carried.overallPick,
+          sourceLabel: acquired
+              ? 'Acquired via Trade • Year ${carried.draftSeasonYear}'
+              : 'Carried Rights • Year ${carried.draftSeasonYear}',
+          isCarried: true,
+        ),
+      );
+    }
+
+    return entries;
+  }
+
   Widget _buildBody(BuildContext context, GmCareer career) {
     final theme = Theme.of(context);
     final draft = career.draftExecutionState;
-    if (!draft.isCompleted) {
+    final entries = _buildEntries(career);
+    if (!draft.isCompleted && entries.isEmpty) {
       return const Padding(
         padding: EdgeInsets.all(24),
         child: Text(
@@ -43,19 +208,10 @@ class GmRookieSigningScreen extends StatelessWidget {
       );
     }
     final roster = career.userTeam.roster;
-    final selections =
-        draft.selections
-            .where(
-              (selection) =>
-                  draft.draftRights[selection.prospectId.value]?.owningTeamId ==
-                  career.userFranchiseId,
-            )
-            .toList()
-          ..sort((a, b) => a.overallPick.compareTo(b.overallPick));
-    final signedCount = selections
-        .where((s) => isSignedRookie(career, s.prospectId))
+    final signedCount = entries
+        .where((e) => isSignedRookie(career, e.prospectId))
         .length;
-    final unsignedCount = selections.length - signedCount;
+    final unsignedCount = entries.length - signedCount;
     final blocked = controller.isLoading || controller.draftRecoveryRequired;
 
     return ListView(
@@ -71,7 +227,7 @@ class GmRookieSigningScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Your Drafted Prospects',
+                  'Your Drafted & Acquired Rights',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: theme.colorScheme.onPrimaryContainer,
@@ -79,7 +235,7 @@ class GmRookieSigningScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${selections.length} drafted • $signedCount signed • '
+                  '${entries.length} total • $signedCount signed • '
                   '$unsignedCount unsigned',
                 ),
                 const SizedBox(height: 8),
@@ -95,6 +251,19 @@ class GmRookieSigningScreen extends StatelessWidget {
             ),
           ),
         ),
+        if (!draft.isCompleted) ...[
+          const SizedBox(height: 12),
+          Card(
+            key: const ValueKey('rookie-signing-predraft-note'),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(
+                'Current-year draft prospects will appear here after the Year ${career.currentYear} Rookie Draft completes.',
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
+          ),
+        ],
         if (controller.draftRecoveryRequired) ...[
           const SizedBox(height: 12),
           _RecoveryCard(
@@ -107,32 +276,35 @@ class GmRookieSigningScreen extends StatelessWidget {
         ],
         const SizedBox(height: 16),
         const Text(
-          'Unsigned draft rights occupy no roster slots. '
-          'Financial terms are not modeled in this build.',
+          'Unsigned draft rights use no roster slots or payroll. '
+          'Signing applies rookie-scale salary, cap, and cash rules.',
         ),
         const SizedBox(height: 8),
-        if (selections.isEmpty)
+        if (entries.isEmpty)
           const Text('This franchise has no drafted prospects.')
         else
-          for (final selection in selections)
+          for (final entry in entries)
             _RookieRightCard(
               career: career,
-              selection: selection,
+              entry: entry,
               onSign: blocked
                   ? null
-                  : () => _openSigningSheet(context, career, selection),
+                  : () => _openSigningSheet(context, career, entry),
             ),
       ],
     );
   }
 
+  bool _hasUnsignedRights(GmCareer career) {
+    final entries = _buildEntries(career);
+    return entries.any((e) => !isSignedRookie(career, e.prospectId));
+  }
+
   Future<void> _openSigningSheet(
     BuildContext context,
     GmCareer career,
-    DraftSelection selection,
+    _RookieRightEntry entry,
   ) async {
-    final prospect = career.draftClass.byId(selection.prospectId);
-    if (prospect == null) return;
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -141,8 +313,7 @@ class GmRookieSigningScreen extends StatelessWidget {
       builder: (_) => _RookieSigningSheet(
         controller: controller,
         expectedCareer: career,
-        selection: selection,
-        prospect: prospect.toPublicView(),
+        entry: entry,
       ),
     );
   }
@@ -151,25 +322,30 @@ class GmRookieSigningScreen extends StatelessWidget {
 class _RookieRightCard extends StatelessWidget {
   const _RookieRightCard({
     required this.career,
-    required this.selection,
+    required this.entry,
     required this.onSign,
   });
 
   final GmCareer career;
-  final DraftSelection selection;
+  final _RookieRightEntry entry;
   final VoidCallback? onSign;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final prospect = career.draftClass.byId(selection.prospectId);
-    if (prospect == null) {
-      return const SizedBox.shrink();
-    }
-    final public = prospect.toPublicView();
-    final signed = isSignedRookie(career, prospect.id);
+    final signed = isSignedRookie(career, entry.prospectId);
+    final cardKey = entry.isCarried
+        ? ValueKey('rookie-right-carried-${entry.prospectId.value}')
+        : ValueKey('rookie-right-${entry.overallPick}');
+    final statusKey = entry.isCarried
+        ? ValueKey('rookie-status-carried-${entry.prospectId.value}')
+        : ValueKey('rookie-status-${entry.overallPick}');
+    final signButtonKey = entry.isCarried
+        ? ValueKey('rookie-sign-button-carried-${entry.prospectId.value}')
+        : ValueKey('rookie-sign-button-${entry.overallPick}');
+
     return Card(
-      key: ValueKey('rookie-right-${selection.overallPick}'),
+      key: cardKey,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         child: Column(
@@ -180,7 +356,7 @@ class _RookieRightCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    public.fullName,
+                    entry.fullName,
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -188,26 +364,29 @@ class _RookieRightCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 _StatusPill(
-                  key: ValueKey('rookie-status-${selection.overallPick}'),
-                  label: rookieSigningStatus(career, prospect.id),
+                  key: statusKey,
+                  label: rookieSigningStatus(career, entry.prospectId),
                   signed: signed,
                 ),
               ],
             ),
             const SizedBox(height: 4),
             Text(
-              '${public.position.shortName} • Age ${public.age} • '
-              'OVR ${public.overallRating}',
+              '${entry.position.shortName} • Age ${entry.age} • '
+              'OVR ${entry.overallRating}',
               style: theme.textTheme.bodySmall,
             ),
             Text(
-              'Round ${selection.round} • Pick #${selection.overallPick} • '
-              'Projected #${public.projectedRank}',
+              entry.round != null
+                  ? 'Round ${entry.round} • Pick #${entry.overallPick} • '
+                        'Projected #${entry.projectedRank}'
+                  : 'Pick #${entry.overallPick} • '
+                        'Projected #${entry.projectedRank}',
               style: theme.textTheme.bodySmall,
             ),
             Text(
-              'Est. POT: ${public.estimatedPotentialGrade} '
-              '(${public.estimatedPotentialRange})',
+              '${entry.sourceLabel} • Est. POT: ${entry.estimatedPotentialGrade} '
+              '(${entry.estimatedPotentialRange})',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -217,7 +396,7 @@ class _RookieRightCard extends StatelessWidget {
               Align(
                 alignment: Alignment.centerRight,
                 child: FilledButton.tonal(
-                  key: ValueKey('rookie-sign-button-${selection.overallPick}'),
+                  key: signButtonKey,
                   onPressed: onSign,
                   child: const Text('Sign'),
                 ),
@@ -300,14 +479,12 @@ class _RookieSigningSheet extends StatefulWidget {
   const _RookieSigningSheet({
     required this.controller,
     required this.expectedCareer,
-    required this.selection,
-    required this.prospect,
+    required this.entry,
   });
 
   final GmCareerController controller;
   final GmCareer expectedCareer;
-  final DraftSelection selection;
-  final PublicProspectScoutingView prospect;
+  final _RookieRightEntry entry;
 
   @override
   State<_RookieSigningSheet> createState() => _RookieSigningSheetState();
@@ -393,7 +570,7 @@ class _RookieSigningSheetState extends State<_RookieSigningSheet> {
     });
     try {
       await widget.controller.signDraftedRookie(
-        prospectId: widget.prospect.id,
+        prospectId: widget.entry.prospectId,
         category: _category,
         durationYears: _duration,
       );
@@ -410,7 +587,6 @@ class _RookieSigningSheetState extends State<_RookieSigningSheet> {
   Future<void> _reload() async {
     await widget.controller.loadCareer();
     if (!mounted) return;
-    // The sheet snapshot is now stale; return to the list rebuilt from disk.
     Navigator.of(context).pop();
   }
 
@@ -431,6 +607,28 @@ class _RookieSigningSheetState extends State<_RookieSigningSheet> {
     final themedError = categoryAvailable
         ? null
         : _unavailableReason(_category);
+
+    final baseSalary = _category == RosterCategory.twoWay
+        ? FinancialRules.twoWaySalary
+        : FinancialRules.rookieSalaryForPick(widget.entry.overallPick);
+    final salarySchedule = _category == RosterCategory.twoWay
+        ? FinancialRules.twoWaySchedule(_duration)
+        : FinancialRules.standardSchedule(baseSalary, _duration);
+    final year1Salary = salarySchedule.first;
+    final capPayroll = career.finances.capPayrollFor(
+      career.userFranchiseId,
+      career.currentYear,
+    );
+    final cashPayroll = career.finances.cashPayrollFor(
+      career.userFranchiseId,
+      career.currentYear,
+    );
+    final capRoomAfter =
+        FinancialRules.salaryCap -
+        capPayroll -
+        (_category == RosterCategory.twoWay ? 0 : year1Salary);
+    final cashPayrollAfter = cashPayroll + year1Salary;
+
     return Padding(
       key: const ValueKey('rookie-signing-sheet'),
       padding: EdgeInsets.fromLTRB(
@@ -445,7 +643,7 @@ class _RookieSigningSheetState extends State<_RookieSigningSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Sign ${widget.prospect.fullName}',
+              'Sign ${widget.entry.fullName}',
               style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
@@ -453,8 +651,8 @@ class _RookieSigningSheetState extends State<_RookieSigningSheet> {
             const SizedBox(height: 4),
             Text(
               '${career.userTeam.name} (${career.userTeam.abbreviation}) • '
-              'Round ${widget.selection.round} • '
-              'Pick #${widget.selection.overallPick}',
+              '${widget.entry.sourceLabel} • '
+              'Pick #${widget.entry.overallPick}',
             ),
             const SizedBox(height: 16),
             Text('Contract category', style: theme.textTheme.titleSmall),
@@ -517,6 +715,29 @@ class _RookieSigningSheetState extends State<_RookieSigningSheet> {
               ],
             ),
             const SizedBox(height: 16),
+            Text(
+              'Contract & Financial Terms',
+              style: theme.textTheme.titleSmall,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Year 1 Salary: ${formatMoneyAmount(year1Salary)} • '
+              'Term: $_duration ${_duration == 1 ? 'year' : 'years'} '
+              '(Years ${career.currentYear}–${career.currentYear + _duration - 1})',
+              key: const ValueKey('signing-financial-terms'),
+            ),
+            Text(
+              _category == RosterCategory.twoWay
+                  ? 'Two-Way contract: exempt from salary cap • '
+                        'Cash payroll after signing: ${formatMoneyAmount(cashPayrollAfter)}'
+                  : 'Cap room after signing: ${formatMoneyAmount(capRoomAfter)} • '
+                        'Cash payroll after signing: ${formatMoneyAmount(cashPayrollAfter)}',
+              key: const ValueKey('signing-financial-impact'),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 16),
             Text('Roster capacity', style: theme.textTheme.titleSmall),
             const SizedBox(height: 6),
             Text(
@@ -543,12 +764,6 @@ class _RookieSigningSheetState extends State<_RookieSigningSheet> {
                     ? theme.colorScheme.primary
                     : theme.colorScheme.error,
               ),
-            ),
-            const SizedBox(height: 8),
-            _Note(
-              text:
-                  'No salary, cap or negotiation model exists yet. '
-                  'Category and duration are roster terms only.',
             ),
             if (_stale)
               _Note(

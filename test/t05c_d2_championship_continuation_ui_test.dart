@@ -40,6 +40,7 @@ class _TestArchiveCareerStorage extends InMemoryGmCareerStorage {
     required String archiveJson,
     required String expectedDigest,
     String slot = 'default',
+    String? careerId,
   }) async {
     if (failNextArchiveWrite) {
       failNextArchiveWrite = false;
@@ -51,6 +52,7 @@ class _TestArchiveCareerStorage extends InMemoryGmCareerStorage {
       archiveJson: archiveJson,
       expectedDigest: expectedDigest,
       slot: slot,
+      careerId: careerId,
     );
   }
 }

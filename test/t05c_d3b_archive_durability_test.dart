@@ -673,12 +673,18 @@ void main() {
 
           final bundle1 = await ctrl.exportCareerBundle(slot: slotRoll);
 
-          // Bundle preflight rejects conflicting valid archive BEFORE writing anything
+          // Bundle preflight rejects conflicting same-career archive BEFORE writing anything
           const conflictSlot = 'bundle_conflict_slot';
+          final conflictingSameCareer = SeasonArchiveCodec.encodeWithDigest(
+            SeasonArchive.fromCareer(
+              _buildCompletedSeason1(careerId: career1.id, seed: 20261030),
+            ),
+          );
           await storage.writeArchive(
             seasonYear: 1,
-            archiveJson: encoded2.json,
-            expectedDigest: encoded2.digest,
+            archiveJson: conflictingSameCareer.json,
+            expectedDigest: conflictingSameCareer.digest,
+            careerId: career1.id,
             slot: conflictSlot,
           );
           await expectLater(
@@ -687,19 +693,27 @@ void main() {
           );
           expect(ctrl.draftRecoveryRequired, isFalse);
           expect(
-            await storage.readArchive(seasonYear: 1, slot: conflictSlot),
-            encoded2.json,
+            await storage.readArchive(
+              seasonYear: 1,
+              careerId: career1.id,
+              slot: conflictSlot,
+            ),
+            conflictingSameCareer.json,
           );
 
           // Bundle import into slot with corrupt partial archive quarantines & succeeds
           const corruptBundleSlot = 'bundle_corrupt_slot';
-          File(storage.resolveArchivePath(1, corruptBundleSlot))
+          File(storage.resolveArchivePath(1, corruptBundleSlot, career1.id))
             ..parent.createSync(recursive: true)
             ..writeAsStringSync('{"corruptBundleArchive":');
           await ctrl.importCareerBundle(bundle1, slot: corruptBundleSlot);
           expect(ctrl.career!.id, career1.id);
           expect(
-            await storage.readArchive(seasonYear: 1, slot: corruptBundleSlot),
+            await storage.readArchive(
+              seasonYear: 1,
+              careerId: career1.id,
+              slot: corruptBundleSlot,
+            ),
             encoded1.json,
           );
         } finally {

@@ -197,7 +197,12 @@ void main() {
       find.byKey(const ValueKey('career-rotation-screen')),
       findsOneWidget,
     );
-    expect(find.textContaining('AUTO uses the default lineup'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'AUTO selects starters and a balanced nine-player rotation by overall rating at each position',
+      ),
+      findsOneWidget,
+    );
     // Opening and viewing never persists anything.
     expect(_saveEnabled(tester), isFalse);
     expect(controller.career!.userRotation, CareerRotationSettings.auto);

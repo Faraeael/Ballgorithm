@@ -219,11 +219,13 @@ final class GmCareer {
     );
   }
 
+  static int _nextCareerInstanceSeq = 0;
+
   /// Creates a new persistent [GmCareer] from a verified [CareerSetupResult].
   factory GmCareer.fromSetupResult(CareerSetupResult result, {String? id}) {
     final careerId =
         id ??
-        'career-${result.seed}-${result.selectedTeam.id.value}-${DateTime.now().millisecondsSinceEpoch}';
+        'career-${result.seed}-${result.selectedTeam.id.value}-${DateTime.now().microsecondsSinceEpoch}-${_nextCareerInstanceSeq++}';
     return GmCareer(
       id: careerId,
       generationSeed: result.seed,

@@ -55,6 +55,43 @@ final class BatchSimulationProgress {
       totalRounds <= 0 ? 1.0 : (roundsCompleted / totalRounds).clamp(0.0, 1.0);
 }
 
+/// Terminal or paused outcome of a [GmCareerController.simulateRegularSeasonBatch] run.
+enum BatchSimulationOutcome {
+  completed,
+  pausedForIncomingOffers,
+  cancelled,
+  phaseBoundaryStopped,
+  failed,
+}
+
+/// Typed summary of a completed, paused, cancelled, or failed batch simulation.
+@immutable
+final class BatchSimulationResult {
+  const BatchSimulationResult({
+    required this.outcome,
+    required this.requestedRounds,
+    required this.roundsCompleted,
+    required this.roundsRemaining,
+    required this.currentCompletedRound,
+    required this.careerId,
+    this.targetRound,
+    this.newPendingOfferIds = const [],
+  });
+
+  final BatchSimulationOutcome outcome;
+  final int requestedRounds;
+  final int roundsCompleted;
+  final int roundsRemaining;
+  final int currentCompletedRound;
+  final String careerId;
+  final int? targetRound;
+  final List<String> newPendingOfferIds;
+
+  bool get canResume =>
+      outcome == BatchSimulationOutcome.pausedForIncomingOffers &&
+      roundsRemaining > 0;
+}
+
 /// Manages loading, saving, and active runtime state for a persistent [GmCareer].
 class GmCareerController extends ChangeNotifier {
   GmCareerController({
@@ -85,6 +122,7 @@ class GmCareerController extends ChangeNotifier {
   bool _disposed = false;
   SeasonTransitionStage? _seasonTransitionStage;
   BatchSimulationProgress? _batchProgress;
+  BatchSimulationResult? _lastBatchResult;
   bool _batchCancelRequested = false;
   final Set<String> _newIncomingTradeOfferIds = {};
   String? _marketProcessingStatus;
@@ -114,6 +152,27 @@ class GmCareerController extends ChangeNotifier {
 
   /// Active regular-season batch simulation progress, or `null` when idle.
   BatchSimulationProgress? get batchProgress => _batchProgress;
+
+  /// Outcome of the most recent batch simulation, if any.
+  BatchSimulationResult? get lastBatchResult => _lastBatchResult;
+
+  /// Non-null when the most recent batch simulation paused for genuinely new
+  /// incoming trade offers and still matches the active career state.
+  BatchSimulationResult? get pausedBatchResult {
+    final result = _lastBatchResult;
+    final career = _career;
+    if (result == null ||
+        career == null ||
+        result.outcome != BatchSimulationOutcome.pausedForIncomingOffers ||
+        !result.canResume ||
+        career.id != result.careerId ||
+        career.phase != CareerPhase.regularSeason ||
+        career.regularSeasonState?.completedRounds !=
+            result.currentCompletedRound) {
+      return null;
+    }
+    return result;
+  }
 
   /// Whether a multi-round regular-season batch is currently executing.
   bool get isBatchSimulating => _batchProgress != null;
@@ -183,6 +242,7 @@ class GmCareerController extends ChangeNotifier {
   Future<void> loadCareer({String slot = 'default'}) => _serialize(() async {
     _isLoading = true;
     _newIncomingTradeOfferIds.clear();
+    _lastBatchResult = null;
     _errorMessage = null;
     notifyListeners();
 
@@ -223,6 +283,9 @@ class GmCareerController extends ChangeNotifier {
   });
 
   /// Initializes and persists a new [GmCareer] from a verified [CareerSetupResult].
+  ///
+  /// When an active career already exists in [slot], preserves a verified
+  /// recoverable backup of the previous career before committing the new one.
   Future<void> startCareer(
     CareerSetupResult setupResult, {
     String slot = 'default',
@@ -234,11 +297,72 @@ class GmCareerController extends ChangeNotifier {
     try {
       final newCareer = GmCareer.fromSetupResult(setupResult);
       final jsonString = GmCareerCodec.encode(newCareer);
-      await storage.write(jsonString, slot: slot);
+      final s = storage;
+      if (s is FileGmCareerStorage) {
+        await s.replaceActiveCareer(jsonString, slot: slot);
+      } else if (s is InMemoryGmCareerStorage) {
+        await s.replaceActiveCareer(jsonString, slot: slot);
+      } else {
+        await s.write(jsonString, slot: slot);
+      }
       _career = newCareer;
+      _newIncomingTradeOfferIds.clear();
+      _lastBatchResult = null;
       _draftRecoveryRequired = false;
     } catch (e) {
       _errorMessage = 'Failed to save new GM Career: $e';
+      rethrow;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  });
+
+  /// Lists recoverable replaced career IDs preserved for [slot].
+  Future<List<String>> listReplacedCareerIds({String slot = 'default'}) async {
+    final s = storage;
+    if (s is FileGmCareerStorage) {
+      return s.listReplacedCareerIds(slot: slot);
+    }
+    if (s is InMemoryGmCareerStorage) {
+      return s.listReplacedCareerIds(slot: slot);
+    }
+    return const [];
+  }
+
+  /// Restores a previously replaced career backup for [careerId] into [slot]
+  /// and reloads it as the active career.
+  Future<void> restoreReplacedCareer({
+    required String careerId,
+    String slot = 'default',
+  }) => _serialize(() async {
+    _isLoading = true;
+    _newIncomingTradeOfferIds.clear();
+    _lastBatchResult = null;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final s = storage;
+      if (s is FileGmCareerStorage) {
+        await s.restoreReplacedCareer(careerId: careerId, slot: slot);
+      } else if (s is InMemoryGmCareerStorage) {
+        await s.restoreReplacedCareer(careerId: careerId, slot: slot);
+      } else {
+        throw StateError(
+          'Configured GmCareerStorage does not support replacement backups',
+        );
+      }
+      final raw = await storage.read(slot: slot);
+      if (raw == null || raw.trim().isEmpty) {
+        throw const GmCareerStorageException(
+          'Restored career save is missing or empty',
+        );
+      }
+      _career = GmCareerCodec.decode(raw);
+      _draftRecoveryRequired = false;
+    } catch (e) {
+      _errorMessage = 'Failed to restore replaced GM Career: $e';
       rethrow;
     } finally {
       _isLoading = false;
@@ -255,6 +379,7 @@ class GmCareerController extends ChangeNotifier {
     try {
       await storage.clear(slot: slot);
       _career = null;
+      _lastBatchResult = null;
       _draftRecoveryRequired = false;
     } catch (e) {
       _errorMessage = 'Failed to clear GM Career: $e';
@@ -833,7 +958,7 @@ class GmCareerController extends ChangeNotifier {
   /// Simulates and persists [roundCount] regular-season rounds sequentially
   /// starting at [expectedStartRound], stopping at Round 82, cancellation,
   /// or any simulation/persistence error without skipping or auto-advancing.
-  Future<void> simulateRegularSeasonBatch({
+  Future<BatchSimulationResult> simulateRegularSeasonBatch({
     required int expectedStartRound,
     required int roundCount,
     required bool confirmed,
@@ -871,6 +996,7 @@ class GmCareerController extends ChangeNotifier {
     );
     final totalRounds = targetRound - expectedStartRound + 1;
 
+    _lastBatchResult = null;
     _batchCancelRequested = false;
     _batchProgress = BatchSimulationProgress(
       startRound: expectedStartRound,
@@ -882,11 +1008,26 @@ class GmCareerController extends ChangeNotifier {
     );
     notifyListeners();
 
+    var completedCount = 0;
+    var lastCompletedRound = initialState.completedRounds;
     try {
       String? lastSummary;
       for (var round = expectedStartRound; round <= targetRound; round++) {
         if (_batchCancelRequested || _disposed) {
-          break;
+          final cancelled = BatchSimulationResult(
+            outcome: BatchSimulationOutcome.cancelled,
+            requestedRounds: totalRounds,
+            roundsCompleted: completedCount,
+            roundsRemaining: (totalRounds - completedCount).clamp(
+              0,
+              totalRounds,
+            ),
+            currentCompletedRound: lastCompletedRound,
+            careerId: initial.id,
+            targetRound: targetRound,
+          );
+          _lastBatchResult = cancelled;
+          return cancelled;
         }
         final current = _requireCareer();
         final currentState = current.regularSeasonState;
@@ -925,29 +1066,147 @@ class GmCareerController extends ChangeNotifier {
         if (_disposed || !identical(_career, current)) {
           throw StateError('Stale round worker result discarded');
         }
+        final previousOfferIds = {
+          for (final offer in current.incomingTradeOffers) offer.id,
+        };
         await _saveCareerState(next, slot);
         lastSummary = _formatUserRoundResult(next, round) ?? lastSummary;
 
-        final completed = round - expectedStartRound + 1;
+        completedCount = round - expectedStartRound + 1;
+        lastCompletedRound = next.regularSeasonState?.completedRounds ?? round;
+        final remainingCount = (totalRounds - completedCount).clamp(
+          0,
+          totalRounds,
+        );
+        final newlyPersistedPendingIds = List<String>.unmodifiable([
+          for (final offer in next.incomingTradeOffers)
+            if (offer.isPending && !previousOfferIds.contains(offer.id))
+              offer.id,
+        ]);
+
         _batchProgress = BatchSimulationProgress(
           startRound: expectedStartRound,
           currentRound: round,
           targetRound: targetRound,
-          roundsCompleted: completed,
+          roundsCompleted: completedCount,
           totalRounds: totalRounds,
           isCancelling: _batchCancelRequested,
           latestUserGameSummary: lastSummary,
         );
         if (!_disposed) notifyListeners();
 
+        // Precedence after durable commit:
+        // 1. Player cancellation
+        // 2. Genuinely new pending incoming offers (when rounds remain)
+        // 3. Regular-season phase/schedule boundary
+        if (_batchCancelRequested || _disposed) {
+          final cancelled = BatchSimulationResult(
+            outcome: BatchSimulationOutcome.cancelled,
+            requestedRounds: totalRounds,
+            roundsCompleted: completedCount,
+            roundsRemaining: remainingCount,
+            currentCompletedRound: lastCompletedRound,
+            careerId: next.id,
+            targetRound: targetRound,
+          );
+          _lastBatchResult = cancelled;
+          return cancelled;
+        }
+        if (newlyPersistedPendingIds.isNotEmpty && remainingCount > 0) {
+          final paused = BatchSimulationResult(
+            outcome: BatchSimulationOutcome.pausedForIncomingOffers,
+            requestedRounds: totalRounds,
+            roundsCompleted: completedCount,
+            roundsRemaining: remainingCount,
+            currentCompletedRound: lastCompletedRound,
+            careerId: next.id,
+            targetRound: targetRound,
+            newPendingOfferIds: newlyPersistedPendingIds,
+          );
+          _lastBatchResult = paused;
+          return paused;
+        }
+        if (next.phase != CareerPhase.regularSeason ||
+            next.regularSeasonState?.nextUnfinishedRoundNumber == null) {
+          final boundary = BatchSimulationResult(
+            outcome: remainingCount == 0
+                ? BatchSimulationOutcome.completed
+                : BatchSimulationOutcome.phaseBoundaryStopped,
+            requestedRounds: totalRounds,
+            roundsCompleted: completedCount,
+            roundsRemaining: remainingCount,
+            currentCompletedRound: lastCompletedRound,
+            careerId: next.id,
+            targetRound: targetRound,
+          );
+          _lastBatchResult = boundary;
+          return boundary;
+        }
+
         // Yield to keep frame rendering and cancel input responsive between rounds.
         await Future<void>.delayed(Duration.zero);
       }
+
+      final completed = BatchSimulationResult(
+        outcome: BatchSimulationOutcome.completed,
+        requestedRounds: totalRounds,
+        roundsCompleted: completedCount,
+        roundsRemaining: 0,
+        currentCompletedRound: lastCompletedRound,
+        careerId: initial.id,
+        targetRound: targetRound,
+      );
+      _lastBatchResult = completed;
+      return completed;
+    } catch (_) {
+      _lastBatchResult = BatchSimulationResult(
+        outcome: BatchSimulationOutcome.failed,
+        requestedRounds: totalRounds,
+        roundsCompleted: completedCount,
+        roundsRemaining: (totalRounds - completedCount).clamp(0, totalRounds),
+        currentCompletedRound:
+            _career?.regularSeasonState?.completedRounds ?? lastCompletedRound,
+        careerId: _career?.id ?? initial.id,
+        targetRound: targetRound,
+      );
+      rethrow;
     } finally {
       _batchProgress = null;
       _batchCancelRequested = false;
     }
   });
+
+  /// Resumes the remaining rounds of a batch simulation paused for incoming
+  /// trade offers, revalidating career identity, phase, and current round.
+  Future<BatchSimulationResult> resumePausedBatchSimulation({
+    String slot = 'default',
+  }) {
+    final paused = pausedBatchResult;
+    if (paused == null) {
+      throw StateError('No paused batch simulation to resume');
+    }
+    final current = _requireCareer();
+    if (current.id != paused.careerId) {
+      _lastBatchResult = null;
+      throw StateError('Career changed while batch simulation was paused');
+    }
+    final nextRound = current.regularSeasonState?.nextUnfinishedRoundNumber;
+    if (current.phase != CareerPhase.regularSeason ||
+        nextRound == null ||
+        nextRound != paused.currentCompletedRound + 1) {
+      _lastBatchResult = null;
+      throw StateError(
+        'Cannot resume paused batch: expected round '
+        '${paused.currentCompletedRound + 1}, got $nextRound',
+      );
+    }
+    return simulateRegularSeasonBatch(
+      expectedStartRound: nextRound,
+      roundCount: paused.roundsRemaining,
+      confirmed: true,
+      slot: slot,
+    );
+  }
 
   bool _isUpcomingMarketCheckpoint(GmCareer career, int roundNumber) =>
       AutonomousTradeMarketContext.approvedCheckpoints.contains(roundNumber) &&
@@ -1210,6 +1469,7 @@ class GmCareerController extends ChangeNotifier {
         archiveJson: archiveJson,
         expectedDigest: archiveDigest,
         slot: slot,
+        careerId: current.id,
       );
       _setSeasonTransitionStage(SeasonTransitionStage.savingNextSeason);
       await storage.write(encodedNext, slot: slot);
@@ -1241,6 +1501,7 @@ class GmCareerController extends ChangeNotifier {
     final raw = await _requireArchiveStorage().readArchive(
       seasonYear: seasonYear,
       slot: slot,
+      careerId: current.id,
     );
     if (raw == null || raw.trim().isEmpty) {
       throw GmCareerStorageException(
@@ -1283,6 +1544,7 @@ class GmCareerController extends ChangeNotifier {
       final raw = await archiveStorage.readArchive(
         seasonYear: record.seasonYear,
         slot: slot,
+        careerId: persistedCareer.id,
       );
       if (raw == null || raw.trim().isEmpty) {
         throw GmCareerStorageException(
@@ -1329,10 +1591,12 @@ class GmCareerController extends ChangeNotifier {
         if (await archiveStorage.hasArchive(
           seasonYear: record.seasonYear,
           slot: slot,
+          careerId: imported.career.id,
         )) {
           final existingRaw = await archiveStorage.readArchive(
             seasonYear: record.seasonYear,
             slot: slot,
+            careerId: imported.career.id,
           );
           if (existingRaw != null &&
               SeasonArchiveCodec.digestOf(existingRaw) !=
@@ -1342,6 +1606,7 @@ class GmCareerController extends ChangeNotifier {
               SeasonArchiveCodec.decodeAndVerify(
                 existingRaw,
                 expectedDigest: SeasonArchiveCodec.digestOf(existingRaw),
+                expectedCareerId: imported.career.id,
                 expectedSeasonYear: record.seasonYear,
               );
               existingValid = true;
@@ -1364,11 +1629,13 @@ class GmCareerController extends ChangeNotifier {
           archiveJson: rawArchive,
           expectedDigest: record.archiveDigest,
           slot: slot,
+          careerId: imported.career.id,
         );
       }
       wrotePersistentState = true;
       await storage.write(imported.activeCareerJson, slot: slot);
       _career = imported.career;
+      _lastBatchResult = null;
       _draftRecoveryRequired = false;
     } catch (e) {
       if (wrotePersistentState) {
@@ -1467,10 +1734,10 @@ class GmCareerController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _runCareerCommand(
-    Future<void> Function() command, {
+  Future<T> _runCareerCommand<T>(
+    Future<T> Function() command, {
     required String action,
-  }) => _serialize(() async {
+  }) => _serialize<T>(() async {
     if (_disposed) {
       throw StateError('GmCareerController was disposed');
     }
@@ -1483,7 +1750,7 @@ class GmCareerController extends ChangeNotifier {
           'Reload saved GM Career before continuing after a failed save',
         );
       }
-      await command();
+      return await command();
     } catch (e) {
       if (!_disposed) {
         _errorMessage = 'Failed to $action: $e';
@@ -1503,7 +1770,7 @@ class GmCareerController extends ChangeNotifier {
     super.dispose();
   }
 
-  Future<void> _serialize(Future<void> Function() command) {
+  Future<T> _serialize<T>(Future<T> Function() command) {
     _inFlightCommands++;
     final result = _pendingCommand
         .then((_) => command())

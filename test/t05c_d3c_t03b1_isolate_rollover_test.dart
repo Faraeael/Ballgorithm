@@ -36,6 +36,7 @@ final class _FailingArchiveWriteStorage extends FileGmCareerStorage {
     required String archiveJson,
     required String expectedDigest,
     String slot = 'default',
+    String? careerId,
   }) async {
     throw const GmCareerStorageException('Injected archive write failure');
   }

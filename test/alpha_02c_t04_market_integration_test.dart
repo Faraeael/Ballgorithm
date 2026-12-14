@@ -173,6 +173,9 @@ void main() {
               roundCount: 2,
               confirmed: true,
             );
+            while (ctrl.pausedBatchResult != null) {
+              await ctrl.resumePausedBatchSimulation();
+            }
             sw.stop();
             expect(ctrl.career!.regularSeasonState!.completedRounds, 56);
             expect(
@@ -224,6 +227,9 @@ void main() {
               roundCount: 82,
               confirmed: true,
             );
+            while (ctrl.pausedBatchResult != null) {
+              await ctrl.resumePausedBatchSimulation();
+            }
             seasonSw.stop();
 
             final y1 = ctrl.career!;

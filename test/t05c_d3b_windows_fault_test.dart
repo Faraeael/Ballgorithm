@@ -689,7 +689,11 @@ void main() {
             scenario: 'bundle_after_first_archive',
           );
           expect(
-            await sBundle.hasArchive(seasonYear: 1, slot: 'bundle_slot'),
+            await sBundle.hasArchive(
+              seasonYear: 1,
+              slot: 'bundle_slot',
+              careerId: ctrlRoll.career!.id,
+            ),
             isTrue,
           );
           expect(await sBundle.hasSave(slot: 'bundle_slot'), isFalse);

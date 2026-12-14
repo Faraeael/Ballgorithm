@@ -20,6 +20,7 @@ class _FaultyArchiveFileStorage extends FileGmCareerStorage {
     required String archiveJson,
     required String expectedDigest,
     String slot = 'default',
+    String? careerId,
   }) async {
     if (failNextArchiveWrite) {
       failNextArchiveWrite = false;
@@ -30,6 +31,7 @@ class _FaultyArchiveFileStorage extends FileGmCareerStorage {
       archiveJson: archiveJson,
       expectedDigest: expectedDigest,
       slot: slot,
+      careerId: careerId,
     );
   }
 
@@ -727,7 +729,11 @@ void main() {
       final storage = FileGmCareerStorage(directoryPath: dir.path);
       await storage.write(completedYear1Json);
 
-      final conflictingArchive = SeasonArchive.fromCareer(completedYear1SlotB);
+      final conflictingBase = _buildYear1Fixtures(
+        id: completedYear1.id,
+        selectedTeamId: const TeamId('team-2'),
+      ).completed;
+      final conflictingArchive = SeasonArchive.fromCareer(conflictingBase);
       final encodedConflict = SeasonArchiveCodec.encodeWithDigest(
         conflictingArchive,
       );
@@ -735,6 +741,7 @@ void main() {
         seasonYear: 1,
         archiveJson: encodedConflict.json,
         expectedDigest: encodedConflict.digest,
+        careerId: completedYear1.id,
       );
 
       final controller = GmCareerController(storage: storage);

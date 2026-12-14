@@ -59,11 +59,13 @@ final class ArchiveVerifyRequest {
     required this.archiveJson,
     required this.expectedDigest,
     required this.expectedSeasonYear,
+    this.expectedCareerId,
   });
 
   final String archiveJson;
   final String expectedDigest;
   final int expectedSeasonYear;
+  final String? expectedCareerId;
 }
 
 /// Pure CPU payload for decoding and verifying a persisted [SeasonArchive].
@@ -165,6 +167,7 @@ void verifySeasonArchiveWorker(ArchiveVerifyRequest request) {
   SeasonArchiveCodec.decodeAndVerify(
     request.archiveJson,
     expectedDigest: request.expectedDigest,
+    expectedCareerId: request.expectedCareerId,
     expectedSeasonYear: request.expectedSeasonYear,
   );
 }

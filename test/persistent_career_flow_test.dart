@@ -255,8 +255,17 @@ void main() {
         _useSmallViewport(tester);
 
         final careerStorage = InMemoryGmCareerStorage();
-        // Pre-populate with existing career
-        const existingCareerJson = '{"schemaVersion":1,"id":"career-existing"}';
+        // Pre-populate with existing valid career so replacement backup succeeds
+        final existingSetup = const CareerSetupService().generate(
+          const CareerSetupRequest(
+            selectedTeamId: TeamId('team-2'),
+            selectedSituation: FranchiseSituation.tanking,
+            seed: 20261028,
+          ),
+        );
+        final existingCareerJson = GmCareerCodec.encode(
+          GmCareer.fromSetupResult(existingSetup, id: 'career-existing'),
+        );
         await careerStorage.write(existingCareerJson);
 
         await tester.pumpWidget(
@@ -269,8 +278,30 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Since existing save was invalid JSON, app shows franchise select with error notice or option to start new
+        // Valid existing save loads into CareerShellScaffold; return to Main Menu to start a new career
+        expect(find.byType(CareerShellScaffold), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('nav-tab-career')));
+        await tester.pumpAndSettle();
+        final existingCareerScroll = find
+            .descendant(
+              of: find.byKey(const ValueKey('career-career-tab')),
+              matching: find.byType(Scrollable),
+            )
+            .first;
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('career-tab-main-menu-button')),
+          200,
+          scrollable: existingCareerScroll,
+        );
+        await tester.tap(
+          find.byKey(const ValueKey('career-tab-main-menu-button')),
+        );
+        await tester.pumpAndSettle();
+
         // Navigate through setup to preview
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('open-career-preview')),
+        );
         await tester.tap(find.byKey(const ValueKey('open-career-preview')));
         await tester.pumpAndSettle();
         await tester.tap(
@@ -330,7 +361,14 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Replaced and entered Career Shell
+        // Replaced; return to Career Shell if Main Menu is shown
+        final continueButton = find.byKey(
+          const ValueKey('continue-gm-career-button'),
+        );
+        if (continueButton.evaluate().isNotEmpty) {
+          await tester.tap(continueButton);
+          await tester.pumpAndSettle();
+        }
         expect(find.byType(CareerShellScaffold), findsOneWidget);
         expect(find.text('AURORA COMETS'), findsWidgets);
         await tester.tap(find.byKey(const ValueKey('nav-tab-career')));

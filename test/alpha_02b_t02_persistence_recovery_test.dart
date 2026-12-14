@@ -32,6 +32,7 @@ class _FaultInjectingCareerStorage extends FileGmCareerStorage {
     required String archiveJson,
     required String expectedDigest,
     String slot = 'default',
+    String? careerId,
   }) async {
     if (failNextArchiveWrite) {
       failNextArchiveWrite = false;
@@ -42,6 +43,7 @@ class _FaultInjectingCareerStorage extends FileGmCareerStorage {
       archiveJson: archiveJson,
       expectedDigest: expectedDigest,
       slot: slot,
+      careerId: careerId,
     );
   }
 }

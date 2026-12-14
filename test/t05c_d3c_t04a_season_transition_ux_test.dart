@@ -27,6 +27,7 @@ class _GatedArchiveStorage extends InMemoryGmCareerStorage {
     required String archiveJson,
     required String expectedDigest,
     String slot = 'default',
+    String? careerId,
   }) async {
     if (archiveGate != null) {
       await archiveGate!.future;
@@ -41,6 +42,7 @@ class _GatedArchiveStorage extends InMemoryGmCareerStorage {
       archiveJson: archiveJson,
       expectedDigest: expectedDigest,
       slot: slot,
+      careerId: careerId,
     );
   }
 

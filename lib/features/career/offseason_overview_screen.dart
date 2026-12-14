@@ -70,9 +70,21 @@ class GmOffseasonOverviewScreen extends StatelessWidget {
               career.userFranchiseId,
         )
         .toList();
-    final ownedRights = career.unsignedDraftRights
-        .where((rights) => rights.owningTeamId == career.userFranchiseId)
+    final carriedRights = career.careerDraftRights.values
+        .where(
+          (rights) =>
+              rights.owningTeamId == career.userFranchiseId &&
+              !career.rookieSigningLedger.isSigned(rights.prospectId) &&
+              career.carriedUnsignedProspects.containsKey(
+                rights.prospectId.value,
+              ),
+        )
         .length;
+    final ownedRights =
+        career.unsignedDraftRights
+            .where((rights) => rights.owningTeamId == career.userFranchiseId)
+            .length +
+        carriedRights;
     final signedRookies = ownedSelections
         .where((selection) => isSignedRookie(career, selection.prospectId))
         .length;
@@ -284,7 +296,7 @@ class GmOffseasonOverviewScreen extends StatelessWidget {
               ),
             ),
           ),
-          if (draft.isCompleted) ...[
+          if (draft.isCompleted || carriedRights > 0) ...[
             const SizedBox(height: 8),
             Card(
               key: const ValueKey('card-rookie-signing'),
@@ -527,7 +539,7 @@ class GmOffseasonOverviewScreen extends StatelessWidget {
               ),
             ),
           ),
-          if (draft.isCompleted) ...[
+          if (draft.isCompleted || carriedRights > 0) ...[
             const SizedBox(height: 8),
             Card(
               key: const ValueKey('card-league-signings'),
