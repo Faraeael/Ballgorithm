@@ -50,6 +50,8 @@ void main() {
             ..['schemaVersion'] = 14
             ..remove('incomingTradeOffers')
             ..remove('incomingTradeOfferCheckpoints')
+            ..remove('developmentPolicyVersion')
+            ..remove('developmentHistory')
             ..remove('regularSeasonState')
             ..remove('seasonHistory')
             ..remove('retiredPlayers')
@@ -90,6 +92,8 @@ void main() {
             ..['schemaVersion'] = 17
             ..remove('incomingTradeOffers')
             ..remove('incomingTradeOfferCheckpoints')
+            ..remove('developmentPolicyVersion')
+            ..remove('developmentHistory')
             ..remove('seasonHistory')
             ..remove('retiredPlayers')
             ..remove('seasonSettlements')
@@ -122,6 +126,8 @@ void main() {
             ..['schemaVersion'] = 18
             ..remove('incomingTradeOffers')
             ..remove('incomingTradeOfferCheckpoints')
+            ..remove('developmentPolicyVersion')
+            ..remove('developmentHistory')
             ..remove('playInState')
             ..remove('playoffState')
             ..remove('seasonHistory')
@@ -155,6 +161,8 @@ void main() {
             ..['schemaVersion'] = 19
             ..remove('incomingTradeOffers')
             ..remove('incomingTradeOfferCheckpoints')
+            ..remove('developmentPolicyVersion')
+            ..remove('developmentHistory')
             ..remove('playoffState')
             ..remove('seasonHistory')
             ..remove('retiredPlayers')

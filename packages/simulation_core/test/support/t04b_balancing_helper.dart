@@ -466,7 +466,7 @@ Map<String, Object?> computeConsolidatedBalancingComparison() {
   }
   final y2Full = completeSeason(y2);
   final rolloverNext = const SeasonRolloverService()
-      .prepareArchiveAndRollover(current: y2Full)
+      .prepareArchiveAndRollover(current: y2Full, applyPlayerDevelopment: false)
       .rolloverResult
       .nextCareer;
   timelineSnapshots.add({
@@ -1134,7 +1134,10 @@ Map<String, Object?> computeConsolidatedBalancingComparison() {
   // Advance Year 1 through rollover into Year 2!
   final y1RegDone = completeSeason(scheduledSeason(clearOffseason(afterStep1)));
   final y2AfterRollover = const SeasonRolloverService()
-      .prepareArchiveAndRollover(current: y1RegDone)
+      .prepareArchiveAndRollover(
+        current: y1RegDone,
+        applyPlayerDevelopment: false,
+      )
       .rolloverResult
       .nextCareer;
   // Verify same-pick acquired Year-3 R1 (now owned by userId, originalOwner: team-2) can be lawfully traded to team-17 in Year 2!

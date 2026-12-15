@@ -3,6 +3,7 @@ import 'package:simulation_core/simulation_core.dart';
 
 import '../../theme/hardwood_command_theme.dart';
 import 'career_ui_labels.dart';
+import 'player_development_report_screen.dart';
 import 'widgets/hardwood_components.dart';
 
 /// Public-safe player dossier union for [CareerPlayerProfileScreen].
@@ -33,6 +34,7 @@ final class RosteredPlayerDossier extends CareerPlayerDossier {
     this.schedule,
     this.seasonTotals,
     this.seasonStats,
+    this.developmentHistory = const [],
   });
 
   final Player player;
@@ -46,6 +48,10 @@ final class RosteredPlayerDossier extends CareerPlayerDossier {
   final ContractFinancials? schedule;
   final SeasonPlayerTotals? seasonTotals;
   final CareerPlayerSeasonStats? seasonStats;
+  final List<
+    ({int seasonYear, int policyVersion, PlayerDevelopmentEntry entry})
+  >
+  developmentHistory;
 
   @override
   String get playerId => player.id.value;
@@ -70,6 +76,7 @@ final class FreeAgentPlayerDossier extends CareerPlayerDossier {
     this.valuation,
     this.canOffer = false,
     this.onMakeOffer,
+    this.developmentHistory = const [],
   });
 
   final PublicFreeAgentView freeAgent;
@@ -78,6 +85,10 @@ final class FreeAgentPlayerDossier extends CareerPlayerDossier {
   final MarketValuation? valuation;
   final bool canOffer;
   final VoidCallback? onMakeOffer;
+  final List<
+    ({int seasonYear, int policyVersion, PlayerDevelopmentEntry entry})
+  >
+  developmentHistory;
 
   @override
   String get playerId => freeAgent.id.value;
@@ -491,6 +502,8 @@ class _OverviewTab extends StatelessWidget {
 
         // Season Statistics Card
         _buildSeasonStatsCard(t),
+        SizedBox(height: t.space300),
+        _buildDevelopmentHistoryCard(context, t),
 
         if (dossier case FreeAgentPlayerDossier(
           :final canOffer,
@@ -653,6 +666,267 @@ class _OverviewTab extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildDevelopmentHistoryCard(
+    BuildContext context,
+    HardwoodCommandTokens t,
+  ) {
+    final List<
+      ({int seasonYear, int policyVersion, PlayerDevelopmentEntry entry})
+    >?
+    history = switch (dossier) {
+      RosteredPlayerDossier(:final developmentHistory) => developmentHistory,
+      FreeAgentPlayerDossier(:final developmentHistory) => developmentHistory,
+      DraftProspectPlayerDossier() => null,
+    };
+    if (history == null) {
+      return const SizedBox.shrink();
+    }
+    return Container(
+      key: const ValueKey('player-profile-development-history'),
+      width: double.infinity,
+      padding: EdgeInsets.all(t.space300),
+      decoration: BoxDecoration(
+        color: t.bgSurface,
+        borderRadius: BorderRadius.circular(t.radiusLg),
+        border: Border.all(color: t.borderSubtle),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.trending_up_rounded, size: 16, color: t.accentPrimary),
+              const SizedBox(width: 6),
+              Text(
+                'DEVELOPMENT HISTORY',
+                style: TextStyle(
+                  color: t.textSecondary,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.0,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: t.space200),
+          if (history.isEmpty)
+            Text(
+              'No recorded offseason development transitions yet. Historical '
+              'records begin after the first completed season rollover.',
+              style: TextStyle(
+                color: t.textSecondary,
+                fontSize: 12.5,
+                height: 1.35,
+              ),
+            )
+          else ...[
+            Builder(
+              builder: (context) {
+                final latest = history.last;
+                final delta = latest.entry.overallDelta;
+                final color = PlayerDevelopmentUiHelpers.deltaColor(t, delta);
+                return Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(t.radiusMd),
+                    border: Border.all(color: color.withValues(alpha: 0.35)),
+                  ),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        'Latest: Y${latest.seasonYear}->Y${latest.seasonYear + 1}',
+                        style: TextStyle(
+                          color: t.textPrimary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        '${PlayerDevelopmentUiHelpers.signedOvr(delta)} '
+                        '(OVR ${latest.entry.previousOverall}'
+                        '->${latest.entry.updatedOverall})',
+                        style: TextStyle(
+                          color: color,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+            if (history.length >= 2) ...[
+              SizedBox(height: t.space200),
+              Text(
+                'OVR PROGRESSION',
+                style: TextStyle(
+                  color: t.textSecondary,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.8,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  _progressionChip(
+                    t,
+                    'Y${history.first.seasonYear} Base',
+                    '${history.first.entry.previousOverall}',
+                    t.textSecondary,
+                  ),
+                  for (final item in history)
+                    _progressionChip(
+                      t,
+                      'Y${item.seasonYear + 1}',
+                      '${item.entry.updatedOverall}',
+                      PlayerDevelopmentUiHelpers.deltaColor(
+                        t,
+                        item.entry.overallDelta,
+                      ),
+                    ),
+                ],
+              ),
+            ],
+            SizedBox(height: t.space200),
+            for (var i = 0; i < history.length; i++) ...[
+              if (i > 0) Divider(color: t.borderSubtle, height: 14),
+              _buildHistoryRow(context, t, history[i]),
+            ],
+            SizedBox(height: t.space200),
+            Text(
+              'Chronological offseason transitions (earliest to latest). '
+              'Tap any season to inspect all 12 attribute changes.',
+              style: TextStyle(color: t.textSecondary, fontSize: 11),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _progressionChip(
+    HardwoodCommandTokens t,
+    String label,
+    String value,
+    Color accent,
+  ) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: BoxDecoration(
+        color: t.bgElevated,
+        borderRadius: BorderRadius.circular(t.radiusSm),
+        border: Border.all(color: t.borderSubtle),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              color: t.textSecondary,
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              color: accent,
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHistoryRow(
+    BuildContext context,
+    HardwoodCommandTokens t,
+    ({int seasonYear, int policyVersion, PlayerDevelopmentEntry entry}) item,
+  ) {
+    final entry = item.entry;
+    final delta = entry.overallDelta;
+    final color = PlayerDevelopmentUiHelpers.deltaColor(t, delta);
+    final teamLabel = switch (entry.population) {
+      DevelopmentPopulation.rostered => entry.teamId?.value ?? 'Rostered',
+      DevelopmentPopulation.freeAgent => 'Free Agent',
+      DevelopmentPopulation.unsignedProspect => 'Unsigned Rights',
+    };
+    return InkWell(
+      key: ValueKey('player-dev-history-y${item.seasonYear}'),
+      onTap: () => PlayerDevelopmentUiHelpers.showEntryDetailSheet(
+        context,
+        seasonYear: item.seasonYear,
+        policyVersion: item.policyVersion,
+        entry: entry,
+        teamLabel: teamLabel,
+      ),
+      borderRadius: BorderRadius.circular(t.radiusSm),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Y${item.seasonYear} -> Y${item.seasonYear + 1} '
+                    '(Age ${entry.preAgingAge})',
+                    style: TextStyle(
+                      color: t.textPrimary,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'OVR ${entry.previousOverall} -> ${entry.updatedOverall} '
+                    '· $teamLabel',
+                    style: TextStyle(color: t.textSecondary, fontSize: 11.5),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(t.radiusSm),
+                border: Border.all(color: color.withValues(alpha: 0.4)),
+              ),
+              child: Text(
+                PlayerDevelopmentUiHelpers.signedOvr(delta),
+                style: TextStyle(
+                  color: color,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+            Icon(Icons.chevron_right, size: 18, color: t.textSecondary),
+          ],
+        ),
       ),
     );
   }

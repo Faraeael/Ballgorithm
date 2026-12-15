@@ -161,6 +161,8 @@ void main() {
         ..['schemaVersion'] = 6
         ..remove('incomingTradeOffers')
         ..remove('incomingTradeOfferCheckpoints')
+        ..remove('developmentPolicyVersion')
+        ..remove('developmentHistory')
         ..remove('freeAgentPool')
         ..remove('seasonHistory')
         ..remove('retiredPlayers')
@@ -210,6 +212,8 @@ void main() {
         ..['schemaVersion'] = 1
         ..remove('incomingTradeOffers')
         ..remove('incomingTradeOfferCheckpoints')
+        ..remove('developmentPolicyVersion')
+        ..remove('developmentHistory')
         ..remove('freeAgentPool')
         ..remove('aiRookieSigning')
         ..remove('rookieSigningLedger')

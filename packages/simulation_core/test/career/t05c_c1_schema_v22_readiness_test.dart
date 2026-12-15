@@ -8,6 +8,8 @@ String _asV21Json(GmCareer career) {
   map['schemaVersion'] = 21;
   map.remove('incomingTradeOffers');
   map.remove('incomingTradeOfferCheckpoints');
+  map.remove('developmentPolicyVersion');
+  map.remove('developmentHistory');
   map.remove('retiredPlayers');
   map.remove('seasonSettlements');
   map.remove('careerDraftRights');

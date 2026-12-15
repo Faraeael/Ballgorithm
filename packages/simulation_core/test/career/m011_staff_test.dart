@@ -92,9 +92,11 @@ void main() {
         ..remove('autonomousTradeMarketCheckpoints')
         ..remove('emergencySettlement')
         ..remove('incomingTradeOffers')
-        ..remove('incomingTradeOfferCheckpoints');
+        ..remove('incomingTradeOfferCheckpoints')
+        ..remove('developmentPolicyVersion')
+        ..remove('developmentHistory');
       final migrated26 = GmCareerCodec.decode(jsonEncode(v26));
-      expect(migrated26.schemaVersion, 33);
+      expect(migrated26.schemaVersion, 34);
       expect(migrated26.tradeHistory, isEmpty);
       expect(migrated26.staff.coachingEnabled, isFalse);
       expect(
@@ -110,9 +112,11 @@ void main() {
         ..remove('autonomousTradeMarketCheckpoints')
         ..remove('emergencySettlement')
         ..remove('incomingTradeOffers')
-        ..remove('incomingTradeOfferCheckpoints');
+        ..remove('incomingTradeOfferCheckpoints')
+        ..remove('developmentPolicyVersion')
+        ..remove('developmentHistory');
       final migrated27 = GmCareerCodec.decode(jsonEncode(v27));
-      expect(migrated27.schemaVersion, 33);
+      expect(migrated27.schemaVersion, 34);
       expect(migrated27.tradeHistory, isEmpty);
       expect(migrated27.finances.toJson(), cleared.finances.toJson());
 

@@ -2,14 +2,19 @@ import '../models/carried_unsigned_prospect.dart';
 import '../models/draft_rights.dart';
 import '../models/draft_selection.dart';
 import '../models/ids.dart';
+import '../models/player.dart';
+import '../models/player_attributes.dart';
 import '../models/player_career_profile.dart';
+import '../models/position.dart';
 import '../models/roster_category.dart';
 import '../models/roster_rules.dart';
 import 'career_phase.dart';
 import 'gm_career.dart';
+import 'player_development_service.dart';
 import 'retired_player_record.dart';
 import 'rollover_validation_proof.dart';
 import 'season_archive.dart';
+import 'season_development_record.dart';
 import 'season_rollover_plan.dart';
 
 /// Pure deterministic planner for Year N -> Year N+1 continuity (M009-T05C-C2-A).
@@ -20,25 +25,38 @@ final class SeasonRolloverPlanner {
   const SeasonRolloverPlanner();
 
   /// Validates eligibility of [career] and computes its deterministic [SeasonRolloverPlan].
-  SeasonRolloverPlan plan(GmCareer career) {
+  SeasonRolloverPlan plan(
+    GmCareer career, {
+    bool applyPlayerDevelopment = true,
+  }) {
     career.validate();
     // Enforces complete 1,230-game regular season, Play-In, and championship.
     SeasonArchive.fromCareer(career);
-    return _planValidated(career);
+    return _planValidated(
+      career,
+      applyPlayerDevelopment: applyPlayerDevelopment,
+    );
   }
 
   /// Package-internal planner reusing a [RolloverValidationProof].
   SeasonRolloverPlan planWithProof(
     GmCareer career,
-    RolloverValidationProof proof,
-  ) {
+    RolloverValidationProof proof, {
+    bool applyPlayerDevelopment = true,
+  }) {
     if (!identical(proof.career, career)) {
       throw StateError('RolloverValidationProof does not match career');
     }
-    return _planValidated(career);
+    return _planValidated(
+      career,
+      applyPlayerDevelopment: applyPlayerDevelopment,
+    );
   }
 
-  SeasonRolloverPlan _planValidated(GmCareer career) {
+  SeasonRolloverPlan _planValidated(
+    GmCareer career, {
+    bool applyPlayerDevelopment = true,
+  }) {
     final completedYear = career.currentYear;
     final targetYear = completedYear + 1;
 
@@ -68,6 +86,65 @@ final class SeasonRolloverPlanner {
     final rosterShortages = <TeamRosterShortage>[];
     final eligibleExpiringFreeAgents = <AgedPlayerSnapshot>[];
     final carriedForwardFreeAgents = <AgedPlayerSnapshot>[];
+    const developmentService = PlayerDevelopmentService();
+    final developmentEntries = <PlayerDevelopmentEntry>[];
+    final developedPlayerIds = <String>{};
+
+    PlayerDevelopmentResult developOnce({
+      required PlayerId playerId,
+      required String playerName,
+      required Position position,
+      required DevelopmentPopulation population,
+      required TeamId? teamId,
+      required PlayerAttributes attributes,
+      required int age,
+      required int potential,
+      required DevelopmentTrajectory trajectory,
+    }) {
+      if (!developedPlayerIds.add(playerId.value)) {
+        throw StateError(
+          'Duplicate player development attempted for ${playerId.value}',
+        );
+      }
+      if (!applyPlayerDevelopment) {
+        return PlayerDevelopmentResult(
+          playerId: playerId,
+          completedSeasonYear: completedYear,
+          policyVersion: career.developmentPolicyVersion,
+          preAgingAge: age,
+          previousAttributes: attributes,
+          updatedAttributes: attributes,
+          attributeDeltas: {
+            for (final k in PlayerAttributes.attributeNames) k: 0,
+          },
+          previousPotential: potential,
+          updatedPotential: potential,
+          isBreakoutOutcome: false,
+        );
+      }
+      final result = developmentService.develop(
+        PlayerDevelopmentRequest(
+          attributes: attributes,
+          age: age,
+          potential: potential,
+          trajectory: trajectory,
+          playerId: playerId,
+          generationSeed: career.generationSeed,
+          completedSeasonYear: completedYear,
+          policyVersion: career.developmentPolicyVersion,
+        ),
+      );
+      developmentEntries.add(
+        PlayerDevelopmentEntry.fromDevelopmentResult(
+          playerName: playerName,
+          position: position,
+          population: population,
+          teamId: teamId,
+          result: result,
+        ),
+      );
+      return result;
+    }
 
     final teamsSorted = career.league.teams.toList()
       ..sort((a, b) => a.id.value.compareTo(b.id.value));
@@ -155,10 +232,28 @@ final class SeasonRolloverPlanner {
           continue;
         }
 
+        final dev = developOnce(
+          playerId: player.id,
+          playerName: player.fullName,
+          position: player.position,
+          population: DevelopmentPopulation.rostered,
+          teamId: team.id,
+          attributes: player.attributes,
+          age: profile.age,
+          potential: profile.potential,
+          trajectory: profile.trajectory,
+        );
+        final developedPlayer = Player(
+          id: player.id,
+          firstName: player.firstName,
+          lastName: player.lastName,
+          position: player.position,
+          attributes: dev.updatedAttributes,
+        );
         final nextProfile = PlayerCareerProfile(
           playerId: profile.playerId,
           age: profile.age + 1,
-          potential: profile.potential,
+          potential: dev.updatedPotential,
           trajectory: profile.trajectory,
         );
 
@@ -172,7 +267,7 @@ final class SeasonRolloverPlanner {
           );
           continuingEntries.add(
             PlannedRosterEntry(
-              player: player,
+              player: developedPlayer,
               nextProfile: nextProfile,
               category: category,
               contract: contract,
@@ -194,7 +289,7 @@ final class SeasonRolloverPlanner {
           );
           eligibleExpiringFreeAgents.add(
             AgedPlayerSnapshot(
-              player: player,
+              player: developedPlayer,
               previousProfile: profile,
               nextProfile: nextProfile,
             ),
@@ -239,15 +334,33 @@ final class SeasonRolloverPlanner {
           ),
         );
       } else {
+        final dev = developOnce(
+          playerId: entry.id,
+          playerName: entry.player.fullName,
+          position: entry.player.position,
+          population: DevelopmentPopulation.freeAgent,
+          teamId: null,
+          attributes: entry.player.attributes,
+          age: entry.profile.age,
+          potential: entry.profile.potential,
+          trajectory: entry.profile.trajectory,
+        );
+        final developedFa = Player(
+          id: entry.player.id,
+          firstName: entry.player.firstName,
+          lastName: entry.player.lastName,
+          position: entry.player.position,
+          attributes: dev.updatedAttributes,
+        );
         final nextProfile = PlayerCareerProfile(
           playerId: entry.profile.playerId,
           age: entry.profile.age + 1,
-          potential: entry.profile.potential,
+          potential: dev.updatedPotential,
           trajectory: entry.profile.trajectory,
         );
         carriedForwardFreeAgents.add(
           AgedPlayerSnapshot(
-            player: entry.player,
+            player: developedFa,
             previousProfile: entry.profile,
             nextProfile: nextProfile,
           ),
@@ -312,7 +425,25 @@ final class SeasonRolloverPlanner {
         );
         continue;
       }
-      recordCarryover(rights, carried.withAge(carried.age + 1));
+      final dev = developOnce(
+        playerId: carried.playerId,
+        playerName: carried.fullName,
+        position: carried.position,
+        population: DevelopmentPopulation.unsignedProspect,
+        teamId: rights.owningTeamId,
+        attributes: carried.attributes,
+        age: carried.age,
+        potential: carried.potential,
+        trajectory: carried.trajectory,
+      );
+      recordCarryover(
+        rights,
+        carried.withDevelopment(
+          nextAge: carried.age + 1,
+          attributes: dev.updatedAttributes,
+          potential: dev.updatedPotential,
+        ),
+      );
     }
 
     for (final pid
@@ -356,12 +487,27 @@ final class SeasonRolloverPlanner {
         );
         continue;
       }
+      final dev = developOnce(
+        playerId: prospect.id,
+        playerName: prospect.fullName,
+        position: prospect.position,
+        population: DevelopmentPopulation.unsignedProspect,
+        teamId: rights.owningTeamId,
+        attributes: prospect.attributes,
+        age: prospect.age,
+        potential: prospect.potential,
+        trajectory: prospect.trajectory,
+      );
       recordCarryover(
         rights,
         CarriedUnsignedProspect.fromRookieProspect(
           prospect: prospect,
           rights: rights,
-          age: prospect.age + 1,
+          age: prospect.age,
+        ).withDevelopment(
+          nextAge: prospect.age + 1,
+          attributes: dev.updatedAttributes,
+          potential: dev.updatedPotential,
         ),
       );
     }
@@ -381,6 +527,11 @@ final class SeasonRolloverPlanner {
       carriedForwardFreeAgents: carriedForwardFreeAgents,
       proposedDraftRightsCarryover: proposedDraftRightsCarryover,
       proposedCarriedUnsignedProspects: proposedCarriedUnsignedProspects,
+      developmentRecord: SeasonDevelopmentRecord(
+        seasonYear: completedYear,
+        policyVersion: career.developmentPolicyVersion,
+        entries: developmentEntries,
+      ),
     );
   }
 }

@@ -352,6 +352,8 @@ String _asV20Json(GmCareer career) {
   map['schemaVersion'] = 20;
   map.remove('incomingTradeOffers');
   map.remove('incomingTradeOfferCheckpoints');
+  map.remove('developmentPolicyVersion');
+  map.remove('developmentHistory');
   map.remove('seasonHistory');
   map.remove('retiredPlayers');
   map.remove('seasonSettlements');
@@ -451,6 +453,8 @@ void main() {
               ..['schemaVersion'] = 21
               ..remove('incomingTradeOffers')
               ..remove('incomingTradeOfferCheckpoints')
+              ..remove('developmentPolicyVersion')
+              ..remove('developmentHistory')
               ..remove('seasonHistory')
               ..remove('retiredPlayers')
               ..remove('seasonSettlements')
@@ -653,6 +657,8 @@ void main() {
       v17Map['schemaVersion'] = 17;
       v17Map.remove('incomingTradeOffers');
       v17Map.remove('incomingTradeOfferCheckpoints');
+      v17Map.remove('developmentPolicyVersion');
+      v17Map.remove('developmentHistory');
       v17Map.remove('seasonHistory');
       v17Map.remove('retiredPlayers');
       v17Map.remove('seasonSettlements');

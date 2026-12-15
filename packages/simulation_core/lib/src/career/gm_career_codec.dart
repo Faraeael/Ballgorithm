@@ -32,6 +32,8 @@ import 'staff_state.dart';
 import 'regular_season_game_result.dart';
 import 'career_phase.dart';
 import 'offseason_readiness_gate.dart';
+import 'player_development_service.dart';
+import 'season_development_record.dart';
 import 'play_in_state.dart';
 import 'playoff_state.dart';
 import 'regular_season_state.dart';
@@ -49,7 +51,7 @@ import 'emergency_roster_service.dart';
 final class GmCareerCodec {
   const GmCareerCodec._();
 
-  static const int currentSchemaVersion = 33;
+  static const int currentSchemaVersion = 34;
 
   /// Serializes a validated [GmCareer] into a canonical JSON string.
   static String encode(GmCareer career) {
@@ -127,6 +129,10 @@ final class GmCareerCodec {
       ],
       'futureDraftPicks': career.futureDraftPicks.toJsonList(),
       'emergencySettlement': career.emergencySettlement?.toJson(),
+      'developmentPolicyVersion': career.developmentPolicyVersion,
+      'developmentHistory': [
+        for (final record in career.developmentHistory) record.toJson(),
+      ],
     };
     return jsonEncode(map);
   }
@@ -956,6 +962,41 @@ final class GmCareerCodec {
           );
     }
 
+    final int developmentPolicyVersion;
+    final List<SeasonDevelopmentRecord> developmentHistory;
+    if (schemaVersion >= 34) {
+      if (!raw.containsKey('developmentPolicyVersion') ||
+          !raw.containsKey('developmentHistory')) {
+        throw const FormatException(
+          'Missing developmentPolicyVersion or developmentHistory in career JSON v34',
+        );
+      }
+      final rawPolicyVersion = raw['developmentPolicyVersion'];
+      final rawDevHistory = raw['developmentHistory'];
+      if (rawPolicyVersion is! int || rawDevHistory is! List<dynamic>) {
+        throw const FormatException(
+          'Malformed developmentPolicyVersion or developmentHistory in career JSON v34',
+        );
+      }
+      developmentPolicyVersion = rawPolicyVersion;
+      developmentHistory = [
+        for (final entry in rawDevHistory)
+          if (entry is Map<String, dynamic>)
+            SeasonDevelopmentRecord.fromJson(entry)
+          else
+            throw const FormatException('Malformed SeasonDevelopmentRecord'),
+      ];
+    } else {
+      if (raw.containsKey('developmentPolicyVersion') ||
+          raw.containsKey('developmentHistory')) {
+        throw const FormatException(
+          'Development history is not supported before career schema v34',
+        );
+      }
+      developmentPolicyVersion = PlayerDevelopmentService.currentPolicyVersion;
+      developmentHistory = const [];
+    }
+
     final career = GmCareer(
       id: id,
       schemaVersion: schemaVersion == 17 ? 17 : currentSchemaVersion,
@@ -995,6 +1036,8 @@ final class GmCareerCodec {
       incomingTradeOffers: incomingTradeOffers,
       incomingTradeOfferCheckpoints: incomingTradeOfferCheckpoints,
       emergencySettlement: emergencySettlement,
+      developmentPolicyVersion: developmentPolicyVersion,
+      developmentHistory: developmentHistory,
     );
     if (schemaVersion == 17) _validateNativeCareer(career);
     final migrated = schemaVersion == 17 ? _migrateV17(career) : career;

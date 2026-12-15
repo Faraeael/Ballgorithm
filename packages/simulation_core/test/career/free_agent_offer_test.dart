@@ -379,6 +379,8 @@ void main() {
           ..['schemaVersion'] = version
           ..remove('incomingTradeOffers')
           ..remove('incomingTradeOfferCheckpoints')
+          ..remove('developmentPolicyVersion')
+          ..remove('developmentHistory')
           ..remove('freeAgentOffers')
           ..remove('seasonHistory')
           ..remove('retiredPlayers')

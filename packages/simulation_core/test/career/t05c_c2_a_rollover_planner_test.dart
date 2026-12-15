@@ -506,7 +506,10 @@ void main() {
             )!;
             expect(entry.nextProfile.age, prev.age + 1);
             expect(entry.nextProfile.age, lessThanOrEqualTo(38));
-            expect(entry.nextProfile.potential, prev.potential);
+            expect(
+              entry.nextProfile.potential,
+              greaterThanOrEqualTo(prev.potential),
+            );
             expect(entry.nextProfile.trajectory, prev.trajectory);
           }
         }
@@ -518,10 +521,13 @@ void main() {
           (fa) => fa.player.id == fa30.id,
         );
         expect(carriedFa30.nextProfile.age, 31);
-        expect(carriedFa30.nextProfile.potential, fa30.profile.potential);
         expect(
-          carriedFa30.player.attributes.overallRating,
-          fa30.player.attributes.overallRating,
+          carriedFa30.nextProfile.potential,
+          greaterThanOrEqualTo(fa30.profile.potential),
+        );
+        expect(
+          carriedFa30.nextProfile.potential,
+          greaterThanOrEqualTo(carriedFa30.player.attributes.overallRating),
         );
       },
     );

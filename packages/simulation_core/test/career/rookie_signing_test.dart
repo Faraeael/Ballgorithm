@@ -522,6 +522,8 @@ void main() {
         ..['schemaVersion'] = 4
         ..remove('incomingTradeOffers')
         ..remove('incomingTradeOfferCheckpoints')
+        ..remove('developmentPolicyVersion')
+        ..remove('developmentHistory')
         ..remove('rookieSigningLedger')
         ..remove('seasonHistory')
         ..remove('retiredPlayers')
@@ -554,6 +556,8 @@ void main() {
         ..['schemaVersion'] = 3
         ..remove('incomingTradeOffers')
         ..remove('incomingTradeOfferCheckpoints')
+        ..remove('developmentPolicyVersion')
+        ..remove('developmentHistory')
         ..remove('rookieSigningLedger')
         ..remove('draftExecutionState')
         ..remove('seasonHistory')
@@ -577,6 +581,8 @@ void main() {
         ..['schemaVersion'] = 2
         ..remove('incomingTradeOffers')
         ..remove('incomingTradeOfferCheckpoints')
+        ..remove('developmentPolicyVersion')
+        ..remove('developmentHistory')
         ..remove('rookieSigningLedger')
         ..remove('draftExecutionState')
         ..remove('rosterMemberships')

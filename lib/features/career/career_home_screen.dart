@@ -10,6 +10,7 @@ import 'league_transaction_model.dart';
 import 'league_transactions_screen.dart';
 import 'offseason_clearance_screen.dart';
 import 'play_in_tournament_screen.dart';
+import 'player_development_report_screen.dart';
 import 'playoff_tournament_screen.dart';
 import 'trade_inbox_screen.dart';
 import 'regular_season_results_screen.dart';
@@ -445,20 +446,34 @@ class CareerHomeScreen extends StatelessWidget {
       case CareerPhase.openingOffseason:
         final draft = career.draftExecutionState;
         final userUnsignedCount = _userEligibleUnsignedRightsCount(career);
-        final manageRookieSecondary = userUnsignedCount > 0
-            ? [
-                OutlinedButton(
-                  key: const ValueKey('home-secondary-rookie-signing'),
-                  onPressed: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          GmRookieSigningScreen(controller: controller),
-                    ),
-                  ),
-                  child: Text('Manage Rookie Signing ($userUnsignedCount)'),
+        final latestDevelopment = career.developmentHistory.isNotEmpty
+            ? career.developmentHistory.last
+            : null;
+        final offseasonSecondaryButtons = <Widget>[
+          if (userUnsignedCount > 0)
+            OutlinedButton(
+              key: const ValueKey('home-secondary-rookie-signing'),
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => GmRookieSigningScreen(controller: controller),
                 ),
-              ]
-            : const <Widget>[];
+              ),
+              child: Text('Manage Rookie Signing ($userUnsignedCount)'),
+            ),
+          if (latestDevelopment != null)
+            OutlinedButton(
+              key: const ValueKey('home-development-report-button'),
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      PlayerDevelopmentReportScreen(controller: controller),
+                ),
+              ),
+              child: Text(
+                'Development Report (Y${latestDevelopment.seasonYear}->Y${latestDevelopment.seasonYear + 1})',
+              ),
+            ),
+        ];
         if (draft.isNotStarted) {
           return _HomePrimaryAction(
             badgeLabel: 'Next Action • Rookie Draft',
@@ -471,7 +486,7 @@ class CareerHomeScreen extends StatelessWidget {
                 builder: (_) => GmDraftBoardScreen(controller: controller),
               ),
             ),
-            secondaryButtons: manageRookieSecondary,
+            secondaryButtons: offseasonSecondaryButtons,
           );
         }
         if (draft.isInProgress) {
@@ -486,7 +501,7 @@ class CareerHomeScreen extends StatelessWidget {
                 builder: (_) => GmDraftBoardScreen(controller: controller),
               ),
             ),
-            secondaryButtons: manageRookieSecondary,
+            secondaryButtons: offseasonSecondaryButtons,
           );
         }
         final readiness = const OffseasonReadinessGate().evaluate(
@@ -501,7 +516,7 @@ class CareerHomeScreen extends StatelessWidget {
                 'All 30 franchises meet roster and cap rules for Season ${career.currentYear}.',
             ctaLabel: 'Start Regular Season',
             onPressed: () => _confirmStartRegularSeason(context, career),
-            secondaryButtons: manageRookieSecondary,
+            secondaryButtons: offseasonSecondaryButtons,
           );
         }
         if (const RookieAiSigningService().pendingRights(career).isNotEmpty) {
@@ -519,7 +534,7 @@ class CareerHomeScreen extends StatelessWidget {
                       await controller.advanceAiRookieSigning();
                     } catch (_) {}
                   },
-            secondaryButtons: manageRookieSecondary,
+            secondaryButtons: offseasonSecondaryButtons,
           );
         }
         if (career.offseasonClearance.status !=
@@ -536,7 +551,7 @@ class CareerHomeScreen extends StatelessWidget {
                     GmOffseasonClearanceScreen(controller: controller),
               ),
             ),
-            secondaryButtons: manageRookieSecondary,
+            secondaryButtons: offseasonSecondaryButtons,
           );
         }
         final needsPlayers =
@@ -555,7 +570,7 @@ class CareerHomeScreen extends StatelessWidget {
                 builder: (_) => GmFreeAgentsScreen(controller: controller),
               ),
             ),
-            secondaryButtons: manageRookieSecondary,
+            secondaryButtons: offseasonSecondaryButtons,
           );
         }
         return _HomePrimaryAction(
@@ -570,7 +585,7 @@ class CareerHomeScreen extends StatelessWidget {
                   GmOffseasonClearanceScreen(controller: controller),
             ),
           ),
-          secondaryButtons: manageRookieSecondary,
+          secondaryButtons: offseasonSecondaryButtons,
         );
 
       case CareerPhase.regularSeason:

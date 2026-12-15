@@ -54,6 +54,8 @@ void main() {
             ..['schemaVersion'] = 3
             ..remove('incomingTradeOffers')
             ..remove('incomingTradeOfferCheckpoints')
+            ..remove('developmentPolicyVersion')
+            ..remove('developmentHistory')
             ..remove('draftExecutionState')
             ..remove('seasonHistory')
             ..remove('retiredPlayers')

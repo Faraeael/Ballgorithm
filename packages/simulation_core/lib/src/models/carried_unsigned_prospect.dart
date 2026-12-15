@@ -141,6 +141,26 @@ final class CarriedUnsignedProspect {
     estimatedPotentialRange: estimatedPotentialRange,
   )..validate();
 
+  CarriedUnsignedProspect withDevelopment({
+    required int nextAge,
+    required PlayerAttributes attributes,
+    required int potential,
+  }) => CarriedUnsignedProspect(
+    playerId: playerId,
+    firstName: firstName,
+    lastName: lastName,
+    position: position,
+    attributes: attributes,
+    age: nextAge,
+    potential: potential,
+    trajectory: trajectory,
+    draftSeasonYear: draftSeasonYear,
+    overallPick: overallPick,
+    projectedRank: projectedRank,
+    estimatedPotentialGrade: estimatedPotentialGrade,
+    estimatedPotentialRange: estimatedPotentialRange,
+  )..validate();
+
   Player toPlayer() => Player(
     id: playerId,
     firstName: firstName,

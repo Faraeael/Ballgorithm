@@ -321,6 +321,8 @@ void main() {
           ..['schemaVersion'] = 1
           ..remove('incomingTradeOffers')
           ..remove('incomingTradeOfferCheckpoints')
+          ..remove('developmentPolicyVersion')
+          ..remove('developmentHistory')
           ..remove('draftOrder')
           ..remove('draftClass')
           ..remove('rosterMemberships')
@@ -346,6 +348,8 @@ void main() {
           ..['schemaVersion'] = 2
           ..remove('incomingTradeOffers')
           ..remove('incomingTradeOfferCheckpoints')
+          ..remove('developmentPolicyVersion')
+          ..remove('developmentHistory')
           ..remove('rosterMemberships')
           ..remove('seasonHistory')
           ..remove('retiredPlayers')

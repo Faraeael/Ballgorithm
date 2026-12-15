@@ -73,6 +73,7 @@ final class SeasonRolloverService {
   /// derives the bound [SeasonHistoryRecord], and computes the Year N+1 rollover.
   PreparedSeasonArchiveTransition prepareArchiveAndRollover({
     required GmCareer current,
+    bool applyPlayerDevelopment = true,
   }) {
     _checkPreconditions(current);
     final proof = RolloverValidationProof.validateCompletedSeason(current);
@@ -87,6 +88,7 @@ final class SeasonRolloverService {
     final rolloverResult = _rolloverFromProof(
       proof: proof,
       archiveRecord: record,
+      applyPlayerDevelopment: applyPlayerDevelopment,
     );
     return PreparedSeasonArchiveTransition(
       archive: proof.archive,
@@ -153,6 +155,7 @@ final class SeasonRolloverService {
   SeasonRolloverResult _rolloverFromProof({
     required RolloverValidationProof proof,
     required SeasonHistoryRecord archiveRecord,
+    bool applyPlayerDevelopment = true,
   }) {
     final current = proof.career;
     final completedYear = current.currentYear;
@@ -161,6 +164,7 @@ final class SeasonRolloverService {
     final rolloverPlan = const SeasonRolloverPlanner().planWithProof(
       current,
       proof,
+      applyPlayerDevelopment: applyPlayerDevelopment,
     );
     final financialPlan = const FinancialRolloverService().planWithProof(
       career: current,
@@ -274,6 +278,12 @@ final class SeasonRolloverService {
       userRotation: current.userRotation,
       // M011: identities carry over; expired commitments end employment.
       staff: current.staff.rolledOver(financialPlan.proposedCareerFinances),
+      developmentPolicyVersion: current.developmentPolicyVersion,
+      developmentHistory: [
+        ...current.developmentHistory,
+        if (rolloverPlan.developmentRecord.entries.isNotEmpty)
+          rolloverPlan.developmentRecord,
+      ],
     );
 
     return SeasonRolloverResult(

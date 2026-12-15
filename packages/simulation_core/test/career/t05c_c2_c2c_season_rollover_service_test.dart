@@ -276,9 +276,9 @@ void main() {
 
         // Next career metadata & phase
         expect(next.id, completedChamp.id);
-        expect(next.schemaVersion, 33);
-        expect(GmCareer.currentSchemaVersion, 33);
-        expect(GmCareerCodec.currentSchemaVersion, 33);
+        expect(next.schemaVersion, 34);
+        expect(GmCareer.currentSchemaVersion, 34);
+        expect(GmCareerCodec.currentSchemaVersion, 34);
         expect(next.currentYear, 2);
         expect(next.phase, CareerPhase.openingOffseason);
         expect(next.regularSeasonState, isNull);
@@ -406,7 +406,10 @@ void main() {
             )!;
             final newProfile = next.careerProfiles.forPlayer(entry.player.id)!;
             expect(newProfile.age, oldProfile.age + 1);
-            expect(newProfile.potential, oldProfile.potential);
+            expect(
+              newProfile.potential,
+              greaterThanOrEqualTo(oldProfile.potential),
+            );
           }
         }
 
@@ -621,6 +624,10 @@ void main() {
         v24Map.remove('emergencySettlement');
         v24Map.remove('incomingTradeOffers');
         v24Map.remove('incomingTradeOfferCheckpoints');
+        v24Map.remove('developmentPolicyVersion');
+        v24Map.remove('developmentHistory');
+        v24Map.remove('developmentPolicyVersion');
+        v24Map.remove('developmentHistory');
         // Injecting marketHistory on v24 fails
         expect(
           () => GmCareerCodec.decode(jsonEncode(v24Map)),

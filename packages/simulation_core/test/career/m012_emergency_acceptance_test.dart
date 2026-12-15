@@ -283,7 +283,9 @@ void main() {
       final v32 = _json(approved)
         ..['schemaVersion'] = 32
         ..remove('incomingTradeOffers')
-        ..remove('incomingTradeOfferCheckpoints');
+        ..remove('incomingTradeOfferCheckpoints')
+        ..remove('developmentPolicyVersion')
+        ..remove('developmentHistory');
       final migratedV32 = GmCareerCodec.decode(jsonEncode(v32));
       expect(
         migratedV32.emergencySettlement!.toJson(),

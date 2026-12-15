@@ -727,6 +727,8 @@ void main() {
             ..['schemaVersion'] = 10
             ..remove('incomingTradeOffers')
             ..remove('incomingTradeOfferCheckpoints')
+            ..remove('developmentPolicyVersion')
+            ..remove('developmentHistory')
             ..remove('freeAgentMarket')
             ..remove('seasonHistory')
             ..remove('retiredPlayers')
@@ -756,6 +758,8 @@ void main() {
           ..['schemaVersion'] = version
           ..remove('incomingTradeOffers')
           ..remove('incomingTradeOfferCheckpoints')
+          ..remove('developmentPolicyVersion')
+          ..remove('developmentHistory')
           ..remove('freeAgentMarket')
           ..remove('seasonHistory')
           ..remove('retiredPlayers')
@@ -780,6 +784,8 @@ void main() {
         ..['schemaVersion'] = 11
         ..remove('incomingTradeOffers')
         ..remove('incomingTradeOfferCheckpoints')
+        ..remove('developmentPolicyVersion')
+        ..remove('developmentHistory')
         ..remove('seasonHistory')
         ..remove('retiredPlayers')
         ..remove('seasonSettlements')

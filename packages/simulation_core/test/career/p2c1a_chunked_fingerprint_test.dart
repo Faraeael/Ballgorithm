@@ -348,6 +348,8 @@ void main() {
       v17Map['schemaVersion'] = 17;
       v17Map.remove('incomingTradeOffers');
       v17Map.remove('incomingTradeOfferCheckpoints');
+      v17Map.remove('developmentPolicyVersion');
+      v17Map.remove('developmentHistory');
       v17Map.remove('seasonHistory');
       v17Map.remove('retiredPlayers');
       v17Map.remove('seasonSettlements');

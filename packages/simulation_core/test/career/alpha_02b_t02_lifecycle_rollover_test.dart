@@ -256,8 +256,8 @@ void main() {
     test(
       'canonical schema v33 is active and initializes all four situations',
       () {
-        expect(GmCareer.currentSchemaVersion, 33);
-        expect(GmCareerCodec.currentSchemaVersion, 33);
+        expect(GmCareer.currentSchemaVersion, 34);
+        expect(GmCareerCodec.currentSchemaVersion, 34);
 
         for (final situation in FranchiseSituation.values) {
           final setup = const CareerSetupService().generate(
@@ -271,7 +271,7 @@ void main() {
             setup,
             id: 't02-init-${situation.name}',
           );
-          expect(career.schemaVersion, 33);
+          expect(career.schemaVersion, 34);
           expect(career.draftOrder.totalPicks, 60);
           _assertHorizonInvariants(career, expectedFutureYears: [2, 3, 4]);
           for (final team in career.league.teams) {
@@ -281,9 +281,9 @@ void main() {
 
           final encoded = GmCareerCodec.encode(career);
           final decodedMap = jsonDecode(encoded) as Map<String, dynamic>;
-          expect(decodedMap['schemaVersion'], 33);
+          expect(decodedMap['schemaVersion'], 34);
           final reloaded = GmCareerCodec.decode(encoded);
-          expect(reloaded.schemaVersion, 33);
+          expect(reloaded.schemaVersion, 34);
           expect(reloaded.futureDraftPicks, equals(career.futureDraftPicks));
           expect(GmCareerCodec.encode(reloaded), equals(encoded));
         }
@@ -333,22 +333,24 @@ void main() {
                 ..remove('futureDraftPicks')
                 ..remove('autonomousTradeMarketCheckpoints')
                 ..remove('incomingTradeOffers')
-                ..remove('incomingTradeOfferCheckpoints');
+                ..remove('incomingTradeOfferCheckpoints')
+                ..remove('developmentPolicyVersion')
+                ..remove('developmentHistory');
           return jsonEncode(map);
         }
 
         final migOpen = GmCareerCodec.decode(asV30(opening));
-        expect(migOpen.schemaVersion, 33);
+        expect(migOpen.schemaVersion, 34);
         _assertHorizonInvariants(migOpen, expectedFutureYears: [2, 3, 4]);
 
         final migPartial = GmCareerCodec.decode(asV30(partial));
-        expect(migPartial.schemaVersion, 33);
+        expect(migPartial.schemaVersion, 34);
         expect(migPartial.draftExecutionState.completedSelectionsCount, 12);
         _assertHorizonInvariants(migPartial, expectedFutureYears: [2, 3, 4]);
 
         for (final postDraft in [completed, regularSeason, playIn, playoffs]) {
           final migrated = GmCareerCodec.decode(asV30(postDraft));
-          expect(migrated.schemaVersion, 33);
+          expect(migrated.schemaVersion, 34);
           expect(migrated.phase, postDraft.phase);
           _assertHorizonInvariants(migrated, expectedFutureYears: [2, 3, 4, 5]);
           final passedRounds = postDraft.phase == CareerPhase.openingOffseason
@@ -379,12 +381,16 @@ void main() {
           final actual =
               jsonDecode(GmCareerCodec.encode(migrated)) as Map<String, dynamic>
                 ..remove('autonomousTradeMarketCheckpoints')
-                ..remove('incomingTradeOfferCheckpoints');
+                ..remove('incomingTradeOfferCheckpoints')
+                ..remove('developmentPolicyVersion')
+                ..remove('developmentHistory');
           final expected =
               jsonDecode(GmCareerCodec.encode(postDraft))
                     as Map<String, dynamic>
                 ..remove('autonomousTradeMarketCheckpoints')
-                ..remove('incomingTradeOfferCheckpoints');
+                ..remove('incomingTradeOfferCheckpoints')
+                ..remove('developmentPolicyVersion')
+                ..remove('developmentHistory');
           expect(actual, equals(expected));
         }
       },
@@ -905,14 +911,14 @@ void main() {
             ],
           ),
         );
-        expect(traded.schemaVersion, 33);
+        expect(traded.schemaVersion, 34);
         expect(
           traded.draftOrder.pickAt(userPick.overallPick).currentOwnerTeamId,
           partner.id,
         );
         expect(
           GmCareerCodec.decode(GmCareerCodec.encode(traded)).schemaVersion,
-          33,
+          34,
         );
 
         // Attempting to pass future year in DraftPickTradeAsset fails safely.

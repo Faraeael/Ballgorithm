@@ -63,8 +63,9 @@ GmCareer cachedBaseYear1Season() => _cachedY1Regular ??= buildBenchLeague(
 GmCareer cachedBaseYear2Offseason() {
   if (_cachedY2Offseason != null) return _cachedY2Offseason!;
   final y1Done = completeSeason(cachedBaseYear1Season());
+  // Preserve pre-ALPHA-04 frozen ALPHA-02B trade-valuation benchmark baseline.
   return _cachedY2Offseason = const SeasonRolloverService()
-      .prepareArchiveAndRollover(current: y1Done)
+      .prepareArchiveAndRollover(current: y1Done, applyPlayerDevelopment: false)
       .rolloverResult
       .nextCareer;
 }

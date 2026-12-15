@@ -347,6 +347,8 @@ void main() {
         v23Map['schemaVersion'] = 23;
         v23Map.remove('incomingTradeOffers');
         v23Map.remove('incomingTradeOfferCheckpoints');
+        v23Map.remove('developmentPolicyVersion');
+        v23Map.remove('developmentHistory');
         v23Map.remove('carriedUnsignedProspects');
         v23Map.remove('marketHistory');
         v23Map.remove('userRotation');
@@ -362,12 +364,16 @@ void main() {
             jsonDecode(GmCareerCodec.encode(migratedFromV23))
                   as Map<String, dynamic>
               ..remove('autonomousTradeMarketCheckpoints')
-              ..remove('incomingTradeOfferCheckpoints');
+              ..remove('incomingTradeOfferCheckpoints')
+              ..remove('developmentPolicyVersion')
+              ..remove('developmentHistory');
         final currentJson =
             jsonDecode(GmCareerCodec.encode(completedChamp))
                   as Map<String, dynamic>
               ..remove('autonomousTradeMarketCheckpoints')
-              ..remove('incomingTradeOfferCheckpoints');
+              ..remove('incomingTradeOfferCheckpoints')
+              ..remove('developmentPolicyVersion')
+              ..remove('developmentHistory');
         expect(migratedJson, equals(currentJson));
         expect(
           migratedFromV23.autonomousTradeMarketCheckpoints
@@ -435,11 +441,23 @@ void main() {
         expect(carriedY2.firstName, originalProspect.firstName);
         expect(carriedY2.lastName, originalProspect.lastName);
         expect(carriedY2.position, originalProspect.position);
+        final expectedDev = const PlayerDevelopmentService().develop(
+          PlayerDevelopmentRequest(
+            attributes: originalProspect.attributes,
+            age: originalProspect.age,
+            potential: originalProspect.potential,
+            trajectory: originalProspect.trajectory,
+            playerId: originalProspect.id,
+            generationSeed: completedChamp.generationSeed,
+            completedSeasonYear: 1,
+            policyVersion: completedChamp.developmentPolicyVersion,
+          ),
+        );
         expect(
           carriedY2.attributes.overallRating,
-          originalProspect.overallRating,
+          expectedDev.updatedOverallRating,
         );
-        expect(carriedY2.potential, originalProspect.potential);
+        expect(carriedY2.potential, expectedDev.updatedPotential);
         expect(carriedY2.trajectory, originalProspect.trajectory);
         expect(carriedY2.draftSeasonYear, 1);
         expect(carriedY2.overallPick, unsignedRights.overallPick);
@@ -469,8 +487,11 @@ void main() {
 
         final aged24 = agedOver22.withAge(24);
         expect(aged24.age, 24);
-        expect(aged24.attributes.overallRating, originalProspect.overallRating);
-        expect(aged24.potential, originalProspect.potential);
+        expect(
+          aged24.attributes.overallRating,
+          expectedDev.updatedOverallRating,
+        );
+        expect(aged24.potential, expectedDev.updatedPotential);
         expect(aged24.draftSeasonYear, 1);
         expect(aged24.overallPick, unsignedRights.overallPick);
       },

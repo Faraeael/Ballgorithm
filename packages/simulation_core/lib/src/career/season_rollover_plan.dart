@@ -8,7 +8,9 @@ import '../models/player_contract.dart';
 import '../models/roster_category.dart';
 import '../models/roster_rules.dart';
 import 'career_phase.dart';
+import 'player_development_service.dart';
 import 'retired_player_record.dart';
+import 'season_development_record.dart';
 
 /// Deterministic classification of an active Year N contract during rollover.
 enum ContractClassification {
@@ -20,7 +22,7 @@ enum ContractClassification {
   final String jsonValue;
 }
 
-/// Immutable snapshot of a surviving player aged +1 year with frozen attributes.
+/// Immutable snapshot of a surviving player developed and aged +1 year.
 final class AgedPlayerSnapshot {
   AgedPlayerSnapshot({
     required this.player,
@@ -35,13 +37,19 @@ final class AgedPlayerSnapshot {
   final PlayerCareerProfile nextProfile;
 
   void validate() {
-    previousProfile.validate(player);
+    if (player.id != previousProfile.playerId) {
+      throw StateError(
+        'Profile player ID (${previousProfile.playerId.value}) does not match '
+        'player (${player.id.value})',
+      );
+    }
     nextProfile.validate(player);
     if (nextProfile.age != previousProfile.age + 1 ||
-        nextProfile.potential != previousProfile.potential ||
+        nextProfile.potential < previousProfile.potential ||
         nextProfile.trajectory != previousProfile.trajectory) {
       throw const FormatException(
-        'AgedPlayerSnapshot must increment age by 1 with frozen potential/trajectory',
+        'AgedPlayerSnapshot must increment age by 1 with non-decreasing potential '
+        'and preserved trajectory',
       );
     }
   }
@@ -167,7 +175,15 @@ final class SeasonRolloverPlan {
     required Map<String, DraftRights> proposedDraftRightsCarryover,
     Map<String, CarriedUnsignedProspect> proposedCarriedUnsignedProspects =
         const {},
-  }) : retirements = List.unmodifiable(
+    SeasonDevelopmentRecord? developmentRecord,
+  }) : developmentRecord =
+           developmentRecord ??
+           SeasonDevelopmentRecord(
+             seasonYear: completedYear,
+             policyVersion: PlayerDevelopmentService.currentPolicyVersion,
+             entries: const [],
+           ),
+       retirements = List.unmodifiable(
          List<RetiredPlayerRecord>.from(retirements)
            ..sort((a, b) => a.playerId.value.compareTo(b.playerId.value)),
        ),
@@ -228,6 +244,7 @@ final class SeasonRolloverPlan {
   final List<AgedPlayerSnapshot> carriedForwardFreeAgents;
   final Map<String, DraftRights> proposedDraftRightsCarryover;
   final Map<String, CarriedUnsignedProspect> proposedCarriedUnsignedProspects;
+  final SeasonDevelopmentRecord developmentRecord;
 
   int get totalContinuingPlayers => proposedRosters.values.fold(
     0,
@@ -244,6 +261,13 @@ final class SeasonRolloverPlan {
         completedYear < 1 ||
         targetYear != completedYear + 1) {
       throw const FormatException('Invalid SeasonRolloverPlan year metadata');
+    }
+    developmentRecord.validate();
+    if (developmentRecord.seasonYear != completedYear) {
+      throw FormatException(
+        'SeasonDevelopmentRecord year (${developmentRecord.seasonYear}) does not '
+        'match completedYear ($completedYear)',
+      );
     }
     if (proposedRosters.length != 30) {
       throw FormatException(

@@ -98,10 +98,12 @@ void main() {
           jsonDecode(GmCareerCodec.encode(career)) as Map<String, dynamic>
             ..['schemaVersion'] = 32
             ..remove('incomingTradeOffers')
-            ..remove('incomingTradeOfferCheckpoints');
+            ..remove('incomingTradeOfferCheckpoints')
+            ..remove('developmentPolicyVersion')
+            ..remove('developmentHistory');
       final migrated = GmCareerCodec.decode(jsonEncode(raw));
 
-      expect(migrated.schemaVersion, 33);
+      expect(migrated.schemaVersion, 34);
       expect(migrated.incomingTradeOffers, isEmpty);
       expect(
         migrated.incomingTradeOfferCheckpoints.map(

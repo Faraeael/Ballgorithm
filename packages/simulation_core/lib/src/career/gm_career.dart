@@ -36,7 +36,9 @@ import 'career_setup.dart';
 import 'regular_season_state.dart';
 import 'play_in_state.dart';
 import 'playoff_state.dart';
+import 'player_development_service.dart';
 import 'retired_player_record.dart';
+import 'season_development_record.dart';
 import 'season_history_record.dart';
 import 'season_market_history_record.dart';
 import 'season_settlement_record.dart';
@@ -111,6 +113,9 @@ final class GmCareer {
         const [],
     this.userRotation = CareerRotationSettings.auto,
     StaffState? staff,
+    this.developmentPolicyVersion =
+        PlayerDevelopmentService.currentPolicyVersion,
+    List<SeasonDevelopmentRecord> developmentHistory = const [],
   }) : draftExecutionState =
            draftExecutionState ?? DraftExecutionState.initial(),
        rookieSigningLedger = rookieSigningLedger ?? RookieSigningLedger.empty(),
@@ -185,6 +190,7 @@ final class GmCareer {
        autonomousTradeMarketCheckpoints = List.unmodifiable(
          autonomousTradeMarketCheckpoints,
        ),
+       developmentHistory = List.unmodifiable(developmentHistory),
        marketHistory = List.unmodifiable(marketHistory) {
     this.staff =
         staff ??
@@ -243,7 +249,7 @@ final class GmCareer {
     );
   }
 
-  static const int currentSchemaVersion = 33;
+  static const int currentSchemaVersion = 34;
 
   final String id;
   final int schemaVersion;
@@ -320,6 +326,12 @@ final class GmCareer {
 
   /// Separate incoming-offer history; terminal records are pruned only by season.
   final List<IncomingTradeOffer> incomingTradeOffers;
+
+  /// Authoritative development-policy version (schema v34).
+  final int developmentPolicyVersion;
+
+  /// Immutable per-season player development records (schema v34).
+  final List<SeasonDevelopmentRecord> developmentHistory;
 
   /// Independent completion and migration-skip markers for offer generation.
   final List<IncomingTradeOfferCheckpoint> incomingTradeOfferCheckpoints;
@@ -820,6 +832,29 @@ final class GmCareer {
       throw FormatException(
         'Invalid career year: $currentYear (expected >= 1)',
       );
+    }
+    if (developmentPolicyVersion !=
+        PlayerDevelopmentService.currentPolicyVersion) {
+      throw FormatException(
+        'Unsupported developmentPolicyVersion: $developmentPolicyVersion '
+        '(expected ${PlayerDevelopmentService.currentPolicyVersion})',
+      );
+    }
+    final seenDevYears = <int>{};
+    for (final devRecord in developmentHistory) {
+      devRecord.validate();
+      if (devRecord.seasonYear >= currentYear) {
+        throw FormatException(
+          'SeasonDevelopmentRecord year ${devRecord.seasonYear} must be < '
+          'currentYear ($currentYear)',
+        );
+      }
+      if (!seenDevYears.add(devRecord.seasonYear)) {
+        throw FormatException(
+          'Duplicate SeasonDevelopmentRecord for seasonYear '
+          '${devRecord.seasonYear}',
+        );
+      }
     }
     if (league.teams.length != 30) {
       throw FormatException(
@@ -2872,6 +2907,8 @@ final class GmCareer {
     List<AutonomousTradeMarketCheckpoint>? autonomousTradeMarketCheckpoints,
     CareerRotationSettings? userRotation,
     StaffState? staff,
+    int? developmentPolicyVersion,
+    List<SeasonDevelopmentRecord>? developmentHistory,
   }) {
     if (tradeHistory != null) {
       if (tradeHistory.length < this.tradeHistory.length) {
@@ -3002,6 +3039,9 @@ final class GmCareer {
           incomingTradeOfferCheckpoints ?? this.incomingTradeOfferCheckpoints,
       userRotation: userRotation ?? this.userRotation,
       staff: staff ?? this.staff,
+      developmentPolicyVersion:
+          developmentPolicyVersion ?? this.developmentPolicyVersion,
+      developmentHistory: developmentHistory ?? this.developmentHistory,
     );
   }
 }

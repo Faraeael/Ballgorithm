@@ -8,6 +8,7 @@ import 'career_player_profile_screen.dart';
 import 'career_rotation_screen.dart';
 import 'career_staff_view.dart';
 import 'career_ui_labels.dart';
+import 'player_development_report_screen.dart';
 import 'widgets/hardwood_components.dart';
 
 enum _TeamSubView { rosterAndDepth, capAndContracts, draftAssets, staff }
@@ -577,6 +578,14 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
         ? null
         : (contract.startYear + contract.durationYears) - career.currentYear;
     final isTwoWay = category == RosterCategory.twoWay;
+    final latestDev = PlayerDevelopmentUiHelpers.latestEntryFor(
+      career,
+      player.id,
+    );
+    final devFromOtherContext =
+        latestDev != null &&
+        (latestDev.entry.population != DevelopmentPopulation.rostered ||
+            latestDev.entry.teamId != team.id);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
@@ -649,6 +658,44 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
                             ),
                           ),
                         ),
+                        if (latestDev != null) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            key: ValueKey(
+                              'roster-dev-delta-${player.id.value}',
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: PlayerDevelopmentUiHelpers.deltaColor(
+                                t,
+                                latestDev.entry.overallDelta,
+                              ).withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(t.radiusSm),
+                              border: Border.all(
+                                color: PlayerDevelopmentUiHelpers.deltaColor(
+                                  t,
+                                  latestDev.entry.overallDelta,
+                                ).withValues(alpha: 0.4),
+                              ),
+                            ),
+                            child: Text(
+                              PlayerDevelopmentUiHelpers.signedOvr(
+                                latestDev.entry.overallDelta,
+                              ),
+                              style: TextStyle(
+                                color: PlayerDevelopmentUiHelpers.deltaColor(
+                                  t,
+                                  latestDev.entry.overallDelta,
+                                ),
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                     const SizedBox(height: 2),
@@ -666,6 +713,12 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
                             text:
                                 ' (${yearsLeft == null || yearsLeft <= 0 ? 'Exp' : '${yearsLeft}y'})',
                           ),
+                          if (latestDev != null)
+                            TextSpan(
+                              text:
+                                  ' • Y${latestDev.seasonYear}→${latestDev.seasonYear + 1}'
+                                  '${devFromOtherContext ? (latestDev.entry.population == DevelopmentPopulation.freeAgent ? ' (FA)' : ' (Prev. team)') : ''}',
+                            ),
                         ],
                       ),
                       style: TextStyle(
@@ -1105,6 +1158,10 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
             schedule: schedule,
             seasonTotals: stats?.combined,
             seasonStats: stats,
+            developmentHistory: PlayerDevelopmentUiHelpers.historyFor(
+              career,
+              player.id,
+            ),
           ),
         ),
       ),

@@ -7,6 +7,7 @@ import 'draft_board_screen.dart';
 import 'free_agents_screen.dart';
 import 'league_readiness_screen.dart';
 import 'offseason_clearance_screen.dart';
+import 'player_development_report_screen.dart';
 import 'rookie_signing_screen.dart';
 import 'rookie_signing_status.dart';
 
@@ -230,6 +231,64 @@ class GmOffseasonOverviewScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
+
+          if (career.developmentHistory.isNotEmpty) ...[
+            Card(
+              key: const ValueKey('offseason-development-report-button'),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        PlayerDevelopmentReportScreen(controller: controller),
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10.0),
+                        decoration: BoxDecoration(
+                          color: Colors.teal.shade50,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.teal.shade300),
+                        ),
+                        child: Icon(
+                          Icons.trending_up_rounded,
+                          color: Colors.teal.shade800,
+                          size: 24,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Player Development Report',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Y${career.developmentHistory.last.seasonYear}->Y${career.developmentHistory.last.seasonYear + 1} • '
+                              '${career.developmentHistory.last.entries.length} evaluated',
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
 
           // Draft Entitlement Card
           Card(

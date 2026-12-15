@@ -5,6 +5,7 @@ import 'career_controller.dart';
 import 'career_player_profile_screen.dart';
 import 'free_agent_offer_screen.dart';
 import 'league_market_summary_screen.dart';
+import 'player_development_report_screen.dart';
 import 'widgets/hardwood_components.dart';
 
 enum _FreeAgentSort { overall, age, name }
@@ -167,6 +168,11 @@ class _GmFreeAgentsScreenState extends State<GmFreeAgentsScreen> {
                                   freeAgent: view,
                                   currentYear: career.currentYear,
                                   valuation: valuation,
+                                  developmentHistory:
+                                      PlayerDevelopmentUiHelpers.historyFor(
+                                        career,
+                                        entry.id,
+                                      ),
                                   canOffer: canOffer && remaining > 0,
                                   onMakeOffer: openOffer,
                                 ),
