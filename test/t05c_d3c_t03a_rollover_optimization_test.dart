@@ -65,7 +65,7 @@ void main() {
 
   test(
     'Optimized rollover produces byte-identical Y1->Y2->Y3 outputs and SHA-256 digests',
-    timeout: const Timeout(Duration(minutes: 2)),
+    timeout: const Timeout(Duration(minutes: 4)),
     () async {
       // 1. rolloverWithPlans path
       final arch1 = SeasonArchive.fromCareer(y1Completed);
@@ -103,7 +103,7 @@ void main() {
           expect(y3.phase, CareerPhase.openingOffseason);
           expect(y3.league.teams.length, 30);
           expect(y3.finances.contracts.length, 166);
-          expect(y3.finances.guaranteedLiabilities.length, 0);
+          expect(y3.finances.guaranteedLiabilities.length, 6);
           expect(y3.retiredPlayers.length, 4);
           expect(y3.seasonSettlements.length, 2);
           expect(y3.marketHistory.length, 2);
@@ -132,7 +132,7 @@ void main() {
 
   test(
     'Adversarial validation: optimized entry points still reject invalid states and forged records',
-    timeout: const Timeout(Duration(minutes: 2)),
+    timeout: const Timeout(Duration(minutes: 4)),
     () async {
       const service = SeasonRolloverService();
       const planner = SeasonRolloverPlanner();

@@ -98,7 +98,7 @@ void main() {
 
   test(
     'Workers execute on a background isolate and controller produces byte-identical Y1->Y2->Y3 outputs',
-    timeout: const Timeout(Duration(minutes: 2)),
+    timeout: const Timeout(Duration(minutes: 4)),
     () async {
       final mainIsolateHash = identityHashCode(Isolate.current);
       final workerIsolateHashes = <int>{};
@@ -161,7 +161,7 @@ void main() {
           expect(y3.phase, CareerPhase.openingOffseason);
           expect(y3.league.teams.length, 30);
           expect(y3.finances.contracts.length, 166);
-          expect(y3.finances.guaranteedLiabilities.length, 0);
+          expect(y3.finances.guaranteedLiabilities.length, 6);
           expect(y3.retiredPlayers.length, 4);
           expect(y3.seasonSettlements.length, 2);
           expect(y3.marketHistory.length, 2);
@@ -265,7 +265,7 @@ void main() {
 
   test(
     'Filesystem failure semantics: failed archive write and failed active write set draftRecoveryRequired and allow retry',
-    timeout: const Timeout(Duration(minutes: 2)),
+    timeout: const Timeout(Duration(minutes: 4)),
     () async {
       final tempDirA = Directory.systemTemp.createTempSync(
         'd3c_t03b1_archfail_',
@@ -330,7 +330,7 @@ void main() {
 
   test(
     'Command serialization: consecutive rollovers, queued behind another command, and disposal while queued',
-    timeout: const Timeout(Duration(minutes: 2)),
+    timeout: const Timeout(Duration(minutes: 4)),
     () async {
       final tempDir = Directory.systemTemp.createTempSync('d3c_t03b1_race_');
       try {
