@@ -102,7 +102,7 @@ void main() {
           expect(y3.currentYear, 3);
           expect(y3.phase, CareerPhase.openingOffseason);
           expect(y3.league.teams.length, 30);
-          expect(y3.finances.contracts.length, 117);
+          expect(y3.finances.contracts.length, 166);
           expect(y3.finances.guaranteedLiabilities.length, 0);
           expect(y3.retiredPlayers.length, 4);
           expect(y3.seasonSettlements.length, 2);
