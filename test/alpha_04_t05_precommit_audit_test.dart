@@ -466,17 +466,13 @@ void main() {
           findsNothing,
         );
         expect(find.byKey(const ValueKey('dev-filter-improved')), findsNothing);
-        expect(find.textContaining('Scouted OVR'), findsOneWidget);
+        expect(find.byKey(const ValueKey('dev-report-sort')), findsNothing);
+        expect(find.textContaining('Scouted OVR'), findsNothing);
+        expect(
+          find.text('Development details hidden until signed'),
+          findsOneWidget,
+        );
         expect(find.text('Scouted'), findsOneWidget);
-
-        // Sort dropdown omits delta-based sorts in My Unsigned Rights.
-        await tester.tap(find.byKey(const ValueKey('dev-report-sort')));
-        await tester.pumpAndSettle();
-        expect(find.text('Sort: Largest Improvement'), findsNothing);
-        expect(find.text('Sort: Greatest Decline'), findsNothing);
-        expect(find.text('Sort: Updated OVR'), findsWidgets);
-        await tester.tapAt(const Offset(10, 10));
-        await tester.pumpAndSettle();
 
         // Tapping an unsigned prospect row must NOT open the 12-attribute detail sheet.
         await tester.tap(

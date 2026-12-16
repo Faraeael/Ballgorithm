@@ -252,11 +252,8 @@ class _PlayerDevelopmentReportScreenState
     final effectiveFilter = isRightsScope
         ? DevelopmentReportFilter.all
         : _filter;
-    final effectiveSort =
-        isRightsScope &&
-            (_sort == DevelopmentReportSort.largestImprovement ||
-                _sort == DevelopmentReportSort.greatestDecline)
-        ? DevelopmentReportSort.updatedOverall
+    final effectiveSort = isRightsScope
+        ? DevelopmentReportSort.playerName
         : _sort;
 
     final improvedCount = scopedEntries.where((e) => e.overallDelta > 0).length;
@@ -384,8 +381,8 @@ class _PlayerDevelopmentReportScreenState
               if (isRightsScope) ...[
                 SizedBox(height: t.space200),
                 Text(
-                  'Unsigned rights show public scouted OVR only; offseason '
-                  'development deltas remain hidden until signed.',
+                  'Unsigned rights are listed by name only; historical ratings '
+                  'and offseason development deltas remain hidden until signed.',
                   style: TextStyle(color: t.textSecondary, fontSize: 12),
                 ),
               ],
@@ -425,18 +422,16 @@ class _PlayerDevelopmentReportScreenState
                   selected: effectiveFilter == f,
                   onSelected: (_) => setState(() => _filter = f),
                 ),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 260),
-              child: DropdownButton<DevelopmentReportSort>(
-                key: const ValueKey('dev-report-sort'),
-                value: effectiveSort,
-                isExpanded: true,
-                dropdownColor: t.bgSurface,
-                items: [
-                  for (final s in DevelopmentReportSort.values)
-                    if (!isRightsScope ||
-                        s == DevelopmentReportSort.updatedOverall ||
-                        s == DevelopmentReportSort.playerName)
+            if (!isRightsScope)
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 260),
+                child: DropdownButton<DevelopmentReportSort>(
+                  key: const ValueKey('dev-report-sort'),
+                  value: effectiveSort,
+                  isExpanded: true,
+                  dropdownColor: t.bgSurface,
+                  items: [
+                    for (final s in DevelopmentReportSort.values)
                       DropdownMenuItem<DevelopmentReportSort>(
                         value: s,
                         child: Text(
@@ -448,12 +443,12 @@ class _PlayerDevelopmentReportScreenState
                           ),
                         ),
                       ),
-                ],
-                onChanged: (next) {
-                  if (next != null) setState(() => _sort = next);
-                },
+                  ],
+                  onChanged: (next) {
+                    if (next != null) setState(() => _sort = next);
+                  },
+                ),
               ),
-            ),
           ],
         ),
         SizedBox(height: t.space200),
@@ -542,7 +537,7 @@ class _PlayerDevelopmentReportScreenState
                     const SizedBox(height: 2),
                     Text(
                       isUnsignedProspect
-                          ? 'Scouted OVR ${entry.updatedOverall}'
+                          ? 'Development details hidden until signed'
                           : 'OVR ${entry.previousOverall} → ${entry.updatedOverall}'
                                 '${entry.overallDelta == 0 && anyAttrMoved ? ' (attributes shifted)' : ''}',
                       style: TextStyle(color: t.textMuted, fontSize: 12),
