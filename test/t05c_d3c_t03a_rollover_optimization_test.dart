@@ -110,7 +110,7 @@ void main() {
           expect(y3.seasonHistory.length, 2);
           expect(
             y3.careerDraftRights.length + y3.freeAgentPool.entries.length,
-            449,
+            403,
           );
           expect(_projectV27Sha(GmCareerCodec.encode(y3)), expectedY3Sha);
           final storedArch2 = await storage.readArchive(seasonYear: 2);

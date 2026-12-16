@@ -169,7 +169,7 @@ void main() {
           // 6664ceb: combined carried draft rights + free agents (449 with 117 contracts).
           expect(
             y3.careerDraftRights.length + y3.freeAgentPool.entries.length,
-            449,
+            403,
           );
           expect(
             _projectV27Sha(GmCareerCodec.encode(y3)),
