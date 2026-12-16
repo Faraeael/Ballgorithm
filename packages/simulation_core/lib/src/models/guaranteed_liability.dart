@@ -3,10 +3,29 @@ import '../validation/validation_result.dart';
 import 'ids.dart';
 import 'roster_category.dart';
 
-/// Durable guaranteed salary obligation retained after a contracted player retires.
+/// Originating lifecycle event for a [GuaranteedLiability].
+enum LiabilityOrigin {
+  retirement('retirement'),
+  release('release');
+
+  const LiabilityOrigin(this.jsonValue);
+
+  final String jsonValue;
+
+  static LiabilityOrigin fromJson(String value) => values.firstWhere(
+    (origin) => origin.jsonValue == value || origin.name == value,
+    orElse: () => throw ArgumentError.value(
+      value,
+      'origin',
+      'Unknown liability origin: $value',
+    ),
+  );
+}
+
+/// Durable guaranteed salary obligation retained after retirement or release.
 ///
 /// Preserves originating contract identity and exact future-year salary
-/// obligations without keeping a retired player on an active roster.
+/// obligations without keeping a retired or released player on an active roster.
 final class GuaranteedLiability {
   GuaranteedLiability({
     required this.id,
@@ -15,6 +34,7 @@ final class GuaranteedLiability {
     required this.teamId,
     required this.originalCategory,
     required this.retirementYear,
+    this.origin = LiabilityOrigin.retirement,
     required Map<int, int> salariesByYear,
   }) : salariesByYear = Map.unmodifiable({
          for (final year in salariesByYear.keys.toList()..sort())
@@ -30,6 +50,8 @@ final class GuaranteedLiability {
     final teamId = json['teamId'];
     final originalCategory = json['originalCategory'];
     final retirementYear = json['retirementYear'];
+    final rawOrigin = json['origin'];
+    final rawOriginYear = json['originYear'];
     final rawSalaries = json['salariesByYear'];
     if (id is! String ||
         originalContractId is! String ||
@@ -37,8 +59,15 @@ final class GuaranteedLiability {
         teamId is! String ||
         originalCategory is! String ||
         retirementYear is! int ||
+        (rawOrigin != null && rawOrigin is! String) ||
+        (rawOriginYear != null && rawOriginYear is! int) ||
         rawSalaries is! Map<String, dynamic>) {
       throw const FormatException('Malformed GuaranteedLiability JSON');
+    }
+    if (rawOriginYear != null && rawOriginYear != retirementYear) {
+      throw const FormatException(
+        'Mismatched originYear and retirementYear in GuaranteedLiability',
+      );
     }
     final salariesByYear = <int, int>{};
     for (final entry in rawSalaries.entries) {
@@ -57,6 +86,9 @@ final class GuaranteedLiability {
       teamId: TeamId(teamId),
       originalCategory: RosterCategory.fromJson(originalCategory),
       retirementYear: retirementYear,
+      origin: rawOrigin == null
+          ? LiabilityOrigin.retirement
+          : LiabilityOrigin.fromJson(rawOrigin as String),
       salariesByYear: salariesByYear,
     );
   }
@@ -70,7 +102,10 @@ final class GuaranteedLiability {
   final TeamId teamId;
   final RosterCategory originalCategory;
   final int retirementYear;
+  final LiabilityOrigin origin;
   final Map<int, int> salariesByYear;
+
+  int get originYear => retirementYear;
 
   int salaryForYear(int year) => salariesByYear[year] ?? 0;
 
@@ -127,14 +162,19 @@ final class GuaranteedLiability {
       );
     }
     for (final entry in salariesByYear.entries) {
-      if (entry.key <= retirementYear) {
+      final invalidYear = origin == LiabilityOrigin.release
+          ? entry.key < retirementYear
+          : entry.key <= retirementYear;
+      if (invalidYear) {
         issues.add(
           ValidationIssue(
             code: ValidationCode.scheduleInvalid,
             path: 'finances.guaranteedLiabilities',
-            message:
-                'guaranteed liability year ${entry.key} must be > '
-                'retirementYear $retirementYear',
+            message: origin == LiabilityOrigin.release
+                ? 'release liability year ${entry.key} must be >= '
+                      'originYear $retirementYear'
+                : 'guaranteed liability year ${entry.key} must be > '
+                      'retirementYear $retirementYear',
           ),
         );
       }
@@ -164,6 +204,8 @@ final class GuaranteedLiability {
     'teamId': teamId.value,
     'originalCategory': originalCategory.jsonValue,
     'retirementYear': retirementYear,
+    'origin': origin.jsonValue,
+    'originYear': originYear,
     'salariesByYear': {
       for (final entry in salariesByYear.entries) '${entry.key}': entry.value,
     },
@@ -179,6 +221,7 @@ final class GuaranteedLiability {
         teamId != other.teamId ||
         originalCategory != other.originalCategory ||
         retirementYear != other.retirementYear ||
+        origin != other.origin ||
         salariesByYear.length != other.salariesByYear.length) {
       return false;
     }
@@ -196,6 +239,7 @@ final class GuaranteedLiability {
     teamId,
     originalCategory,
     retirementYear,
+    origin,
     Object.hashAll(
       salariesByYear.entries.map((e) => Object.hash(e.key, e.value)),
     ),

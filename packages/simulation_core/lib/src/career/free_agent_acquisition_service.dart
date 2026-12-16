@@ -38,8 +38,28 @@ final class FreeAgentAcquisitionService {
     if (origin == AcquisitionOrigin.emergency) {
       throw StateError('Emergency acquisitions require an atomic settlement');
     }
-    if (career.phase != CareerPhase.openingOffseason) {
-      throw StateError('Free-agent acquisition requires the opening offseason');
+    final isReleasedThisSeason = career.releaseLedger.hasReleasedPlayerInSeason(
+      freeAgentId,
+      career.currentYear,
+    );
+    if (career.phase != CareerPhase.openingOffseason &&
+        !(career.phase == CareerPhase.regularSeason && isReleasedThisSeason)) {
+      throw StateError(
+        career.phase == CareerPhase.regularSeason
+            ? 'Regular-season free-agent acquisition is only permitted for released players'
+            : 'Free-agent acquisition requires the opening offseason',
+      );
+    }
+    if (career.releaseLedger.isRestrictedFromSigning(
+      teamId: teamId,
+      playerId: freeAgentId,
+      seasonYear: career.currentYear,
+    )) {
+      _fail(
+        ValidationCode.freeAgentAcquisitionInvalid,
+        'Franchise ${teamId.value} cannot re-sign released player '
+        '${freeAgentId.value} during season ${career.currentYear}',
+      );
     }
     final entry = career.freeAgentPool.byId(freeAgentId);
     if (entry == null) {
@@ -48,7 +68,8 @@ final class FreeAgentAcquisitionService {
         'Player ${freeAgentId.value} is not in the available free-agent pool',
       );
     }
-    if (career.freeAgentPool.acquisitions.hasPlayer(freeAgentId)) {
+    if (career.freeAgentPool.acquisitions.hasPlayer(freeAgentId) &&
+        !isReleasedThisSeason) {
       _fail(
         ValidationCode.freeAgentAcquisitionInvalid,
         'Player ${freeAgentId.value} has already been acquired',
@@ -223,8 +244,20 @@ final class FreeAgentAcquisitionService {
       );
     }
 
+    final baseContractId = PlayerContract.idFor(
+      freeAgentId,
+      career.currentYear,
+    );
+    final releaseCount = career.releaseLedger
+        .releasesForPlayerInSeason(freeAgentId, career.currentYear)
+        .length;
+    final contractId =
+        (career.finances.contracts.containsKey(baseContractId) ||
+            career.releaseLedger.hasTerminatedContract(baseContractId))
+        ? '$baseContractId-r$releaseCount'
+        : baseContractId;
     final contract = PlayerContract(
-      id: PlayerContract.idFor(freeAgentId, career.currentYear),
+      id: contractId,
       playerId: freeAgentId,
       teamId: teamId,
       category: category,
@@ -245,11 +278,16 @@ final class FreeAgentAcquisitionService {
       );
     }
 
+    final baseTransactionId = FreeAgentAcquisition.idFor(
+      freeAgentId,
+      career.currentYear,
+    );
+    final transactionId =
+        career.freeAgentPool.acquisitions.entries.containsKey(baseTransactionId)
+        ? '$baseTransactionId-r$releaseCount'
+        : baseTransactionId;
     final acquisition = FreeAgentAcquisition(
-      transactionId: FreeAgentAcquisition.idFor(
-        freeAgentId,
-        career.currentYear,
-      ),
+      transactionId: transactionId,
       playerId: freeAgentId,
       teamId: teamId,
       contractId: contract.id,
@@ -265,6 +303,10 @@ final class FreeAgentAcquisitionService {
       ],
       initialPlayerIds: career.freeAgentPool.initialPlayerIds,
       acquisitions: career.freeAgentPool.acquisitions.add(acquisition),
+      releasedPlayerIds: {
+        for (final record in career.releaseLedger.records)
+          if (record.seasonYear == career.currentYear) record.playerId.value,
+      },
     );
     final updatedTeam = team.copyWith(roster: updatedRoster);
     final updatedLeague = League.create(

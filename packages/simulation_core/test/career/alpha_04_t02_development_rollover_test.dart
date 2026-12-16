@@ -261,7 +261,7 @@ void main() {
         final y2 = prep.rolloverResult.nextCareer;
         final devRecord = prep.rolloverResult.rolloverPlan.developmentRecord;
 
-        expect(y2.schemaVersion, 34);
+        expect(y2.schemaVersion, GmCareer.currentSchemaVersion);
         expect(y2.currentYear, 2);
         expect(y2.developmentPolicyVersion, 1);
         expect(y2.developmentHistory, hasLength(1));
@@ -433,10 +433,13 @@ void main() {
         final v33Map = Map<String, dynamic>.from(v34Map)
           ..['schemaVersion'] = 33
           ..remove('developmentPolicyVersion')
-          ..remove('developmentHistory');
+          ..remove('developmentHistory')
+          ..remove('extensionOfferLedger')
+          ..remove('releaseLedger')
+          ..remove('aiContractCheckpoints');
 
         final migrated = GmCareerCodec.decode(jsonEncode(v33Map));
-        expect(migrated.schemaVersion, 34);
+        expect(migrated.schemaVersion, GmCareer.currentSchemaVersion);
         expect(migrated.developmentPolicyVersion, 1);
         expect(migrated.developmentHistory, isEmpty);
         // Players remain identical to pre-migration state.

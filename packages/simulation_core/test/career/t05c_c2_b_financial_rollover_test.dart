@@ -320,6 +320,9 @@ void main() {
         v23Map.remove('futureDraftPicks');
         v23Map.remove('autonomousTradeMarketCheckpoints');
         v23Map.remove('emergencySettlement');
+        v23Map.remove('extensionOfferLedger');
+        v23Map.remove('releaseLedger');
+        v23Map.remove('aiContractCheckpoints');
         final finMap = v23Map['finances'] as Map<String, dynamic>;
         finMap['schemaVersion'] = 1;
         finMap.remove('guaranteedLiabilities');
@@ -334,14 +337,20 @@ void main() {
               ..remove('autonomousTradeMarketCheckpoints')
               ..remove('incomingTradeOfferCheckpoints')
               ..remove('developmentPolicyVersion')
-              ..remove('developmentHistory');
+              ..remove('developmentHistory')
+              ..remove('extensionOfferLedger')
+              ..remove('releaseLedger')
+              ..remove('aiContractCheckpoints');
         final nativeState =
             jsonDecode(GmCareerCodec.encode(completedChamp))
                   as Map<String, dynamic>
               ..remove('autonomousTradeMarketCheckpoints')
               ..remove('incomingTradeOfferCheckpoints')
               ..remove('developmentPolicyVersion')
-              ..remove('developmentHistory');
+              ..remove('developmentHistory')
+              ..remove('extensionOfferLedger')
+              ..remove('releaseLedger')
+              ..remove('aiContractCheckpoints');
         expect(migratedState, equals(nativeState));
         expect(
           migrated.autonomousTradeMarketCheckpoints
@@ -538,7 +547,12 @@ void main() {
         final modifiedFinances = CareerFinances(
           contracts: [
             for (final c in completedChamp.finances.contracts.values)
-              if (c.id == c0.id) newC0 else if (c.id == c1.id) newC1 else c,
+              if (c.id == c0.id)
+                newC0
+              else if (c.id == c1.id)
+                newC1
+              else if (c.playerId != p0.id && c.playerId != p1.id)
+                c,
           ],
           schedules: [
             for (final s in completedChamp.finances.schedules.values)
@@ -546,7 +560,7 @@ void main() {
                 newS0
               else if (s.contractId == c1.id)
                 newS1
-              else
+              else if (s.playerId != p0.id && s.playerId != p1.id)
                 s,
           ],
           teamFinances: completedChamp.finances.teamFinances.values,
@@ -564,9 +578,12 @@ void main() {
           rolloverPlan: c2aPlan,
         );
 
-        // Only p0 generates a Year 2 liability; p1 (final year) does not
-        expect(finPlan.newlyExtractedLiabilities, hasLength(1));
-        final liab = finPlan.newlyExtractedLiabilities.single;
+        // Only p0 generates a Year 2 liability on team1; p1 (final year) does not
+        final team1Liabs = finPlan.newlyExtractedLiabilities
+            .where((l) => l.teamId == team1.id)
+            .toList();
+        expect(team1Liabs, hasLength(1));
+        final liab = team1Liabs.single;
         expect(liab.playerId, p0.id);
         expect(liab.retirementYear, 1);
         expect(liab.salariesByYear, equals({2: newS0.salaryForYear(2)!}));

@@ -148,6 +148,30 @@ class _GmFreeAgentsScreenState extends State<GmFreeAgentsScreen> {
                               playerId: entry.id,
                               seasonYear: career.currentYear,
                             );
+                        final isReleasedThisSeason = career.releaseLedger
+                            .hasReleasedPlayerInSeason(
+                              entry.id,
+                              career.currentYear,
+                            );
+                        final isRestrictedBySelf = career.releaseLedger
+                            .isRestrictedFromSigning(
+                              teamId: career.userFranchiseId,
+                              playerId: entry.id,
+                              seasonYear: career.currentYear,
+                            );
+                        final entryCanOffer =
+                            career.phase == CareerPhase.openingOffseason
+                            ? (canOffer && !isRestrictedBySelf)
+                            : (career.phase == CareerPhase.regularSeason &&
+                                  isReleasedThisSeason &&
+                                  !isRestrictedBySelf);
+                        final String? availabilityLabel = isRestrictedBySelf
+                            ? 'Released by your team (restricted this season)'
+                            : (career.phase == CareerPhase.regularSeason
+                                  ? (isReleasedThisSeason
+                                        ? 'Released in Season ${career.currentYear} — Eligible for signing'
+                                        : 'Unavailable until Year ${career.currentYear + 1} Offseason')
+                                  : null);
                         void openOffer() => Navigator.of(context).push(
                           MaterialPageRoute<void>(
                             builder: (_) => GmFreeAgentOfferScreen(
@@ -160,7 +184,11 @@ class _GmFreeAgentsScreenState extends State<GmFreeAgentsScreen> {
                           entry: entry,
                           valuation: valuation,
                           remainingAttempts: remaining,
-                          canOffer: canOffer,
+                          canOffer: entryCanOffer,
+                          lockedLabel: isRestrictedBySelf
+                              ? 'Re-Sign Restricted'
+                              : 'Offers Locked',
+                          availabilityLabel: availabilityLabel,
                           onTapProfile: () => Navigator.of(context).push(
                             MaterialPageRoute<void>(
                               builder: (_) => CareerPlayerProfileScreen(
@@ -173,7 +201,7 @@ class _GmFreeAgentsScreenState extends State<GmFreeAgentsScreen> {
                                         career,
                                         entry.id,
                                       ),
-                                  canOffer: canOffer && remaining > 0,
+                                  canOffer: entryCanOffer && remaining > 0,
                                   onMakeOffer: openOffer,
                                 ),
                               ),
@@ -392,6 +420,8 @@ class _FreeAgentCard extends StatelessWidget {
     required this.canOffer,
     required this.onTapProfile,
     required this.onMakeOffer,
+    this.lockedLabel = 'Offers Locked',
+    this.availabilityLabel,
   });
 
   final FreeAgentEntry entry;
@@ -400,6 +430,8 @@ class _FreeAgentCard extends StatelessWidget {
   final bool canOffer;
   final VoidCallback onTapProfile;
   final VoidCallback onMakeOffer;
+  final String lockedLabel;
+  final String? availabilityLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -485,6 +517,18 @@ class _FreeAgentCard extends StatelessWidget {
                 style: theme.textTheme.bodySmall,
               ),
               const SizedBox(height: 8),
+              if (availabilityLabel != null) ...[
+                Text(
+                  availabilityLabel!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: canOffer
+                        ? theme.colorScheme.primary
+                        : theme.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 6),
+              ],
               Align(
                 alignment: Alignment.centerRight,
                 child: FilledButton.tonal(
@@ -494,7 +538,7 @@ class _FreeAgentCard extends StatelessWidget {
                       : null,
                   child: Text(
                     !canOffer
-                        ? 'Offers Locked'
+                        ? lockedLabel
                         : (remainingAttempts > 0
                               ? 'Make Offer'
                               : 'No Offers Remaining'),

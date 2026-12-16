@@ -27,6 +27,44 @@ enum SeasonTransitionStage {
   final String description;
 }
 
+/// Non-mutating, non-oracle extension preview for human contract UI.
+///
+/// Omits deterministic willingness acceptance/rejection outcomes so callers
+/// cannot probe player acceptance without submitting a valid offer.
+@immutable
+final class ContractExtensionFinancialPreview {
+  const ContractExtensionFinancialPreview({
+    required this.isEligible,
+    required this.isFinanciallyLegal,
+    required this.reasonCode,
+    required this.explanation,
+    required this.activeContractId,
+    required this.category,
+    required this.extensionStartYear,
+    required this.annualSalaries,
+    required this.yearProjections,
+    required this.remainingAttempts,
+  });
+
+  final bool isEligible;
+  final bool isFinanciallyLegal;
+  final String reasonCode;
+  final String explanation;
+  final String? activeContractId;
+  final RosterCategory? category;
+  final int? extensionStartYear;
+  final List<int> annualSalaries;
+  final List<ExtensionYearlyProjection> yearProjections;
+  final int remainingAttempts;
+
+  int get totalCommitment => annualSalaries.fold(0, (a, b) => a + b);
+
+  int get guaranteedAmount =>
+      category == RosterCategory.twoWay ? 0 : totalCommitment;
+
+  bool get canSubmit => isEligible && isFinanciallyLegal;
+}
+
 /// Live progress snapshot while a multi-round regular-season batch runs.
 @immutable
 final class BatchSimulationProgress {
@@ -136,6 +174,10 @@ class GmCareerController extends ChangeNotifier {
   static const _regularSeasonScheduleService = RegularSeasonScheduleService();
   static const _playInEntryService = PlayInEntryService();
   static const _playoffEntryService = PlayoffEntryService();
+  static const _extensionService = ContractExtensionService();
+  static const _releaseService = PlayerReleaseService();
+  static const _freeAgentOfferSubmissionService =
+      FreeAgentOfferSubmissionService();
 
   GmCareer? get career => _career;
   bool get hasCareer => _career != null;
@@ -797,6 +839,143 @@ class GmCareerController extends ChangeNotifier {
     if (blocked != null) return Future.error(blocked);
     return _runCareerCommand(action: action, () async {
       await _saveCareerState(transaction(_requireCareer()), slot);
+    });
+  }
+
+  /// Pure non-mutating financial & eligibility preview for extending a human-rostered player.
+  ContractExtensionFinancialPreview prepareContractExtension({
+    required PlayerId playerId,
+    required int additionalYears,
+    required int firstYearSalary,
+  }) {
+    final current = _requireCareer();
+    final raw = _extensionService.prepareOffer(
+      career: current,
+      teamId: current.userFranchiseId,
+      playerId: playerId,
+      additionalYears: additionalYears,
+      firstYearSalary: firstYearSalary,
+    );
+    final canSubmit = raw.isEligible && raw.isFinanciallyLegal;
+    return ContractExtensionFinancialPreview(
+      isEligible: raw.isEligible,
+      isFinanciallyLegal: raw.isFinanciallyLegal,
+      reasonCode: canSubmit ? 'readyForSubmission' : raw.reasonCode,
+      explanation: canSubmit
+          ? 'Offer satisfies contract and future payroll rules.'
+          : raw.explanation,
+      activeContractId: raw.activeContractId,
+      category: raw.category,
+      extensionStartYear: raw.extensionStartYear,
+      annualSalaries: raw.annualSalaries,
+      yearProjections: raw.projections,
+      remainingAttempts: current.extensionOfferLedger.remainingAttempts(
+        playerId,
+        current.currentYear,
+      ),
+    );
+  }
+
+  /// Atomically submits and persists a contract extension offer (accepted or player-rejected).
+  Future<ExtensionSubmissionResult> submitContractExtension({
+    required PlayerId playerId,
+    required int additionalYears,
+    required int firstYearSalary,
+    required String expectedActiveContractId,
+    required String submissionId,
+    String slot = 'default',
+  }) {
+    final blocked = _exclusiveCommandBlocker('submit contract extension');
+    if (blocked != null) return Future.error(blocked);
+    return _runCareerCommand(action: 'submit contract extension', () async {
+      final current = _requireCareer();
+      final result = _extensionService.submitOffer(
+        career: current,
+        teamId: current.userFranchiseId,
+        playerId: playerId,
+        additionalYears: additionalYears,
+        firstYearSalary: firstYearSalary,
+        expectedActiveContractId: expectedActiveContractId,
+        submissionId: submissionId,
+      );
+      if (result.outcome == ExtensionSubmissionOutcome.accepted ||
+          result.outcome == ExtensionSubmissionOutcome.rejectedByPlayer) {
+        await _saveCareerState(result.career, slot);
+      }
+      return result;
+    });
+  }
+
+  /// Pure non-mutating preview of releasing a human-rostered player.
+  PlayerReleasePreview preparePlayerRelease({required PlayerId playerId}) {
+    final current = _requireCareer();
+    return _releaseService.prepareRelease(
+      career: current,
+      teamId: current.userFranchiseId,
+      playerId: playerId,
+    );
+  }
+
+  /// Atomically releases a human-rostered player and persists all financial/roster/ledger updates.
+  Future<PlayerReleaseResult> submitPlayerRelease({
+    required PlayerId playerId,
+    required String expectedActiveContractId,
+    String? expectedFutureExtensionContractId,
+    required String submissionId,
+    String slot = 'default',
+  }) {
+    final blocked = _exclusiveCommandBlocker('release player');
+    if (blocked != null) return Future.error(blocked);
+    return _runCareerCommand(action: 'release player', () async {
+      final current = _requireCareer();
+      final result = _releaseService.submitRelease(
+        career: current,
+        teamId: current.userFranchiseId,
+        playerId: playerId,
+        expectedActiveContractId: expectedActiveContractId,
+        expectedFutureExtensionContractId: expectedFutureExtensionContractId,
+        submissionId: submissionId,
+      );
+      if (result.outcome == PlayerReleaseOutcome.accepted) {
+        await _saveCareerState(result.career, slot);
+      }
+      return result;
+    });
+  }
+
+  /// Narrow regular-season signing path for players released during the current season.
+  Future<FreeAgentOfferSubmissionResult> signReleasedFreeAgent({
+    required PlayerId freeAgentId,
+    required RosterCategory category,
+    required int durationYears,
+    required int agreedFirstYearSalary,
+    String slot = 'default',
+  }) {
+    final blocked = _exclusiveCommandBlocker('sign released free agent');
+    if (blocked != null) return Future.error(blocked);
+    return _runCareerCommand(action: 'sign released free agent', () async {
+      final current = _requireCareer();
+      if (current.phase != CareerPhase.regularSeason ||
+          !current.releaseLedger.hasReleasedPlayerInSeason(
+            freeAgentId,
+            current.currentYear,
+          )) {
+        throw StateError(
+          'Regular-season signing is restricted to players released this season',
+        );
+      }
+      final result = _freeAgentOfferSubmissionService.submit(
+        career: current,
+        teamId: current.userFranchiseId,
+        freeAgentId: freeAgentId,
+        category: category,
+        durationYears: durationYears,
+        agreedFirstYearSalary: agreedFirstYearSalary,
+      );
+      if (result.recorded) {
+        await _saveCareerState(result.career, slot);
+      }
+      return result;
     });
   }
 

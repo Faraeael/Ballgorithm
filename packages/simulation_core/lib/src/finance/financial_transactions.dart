@@ -19,7 +19,23 @@ abstract final class FinancialTransactions {
     required CareerFinances finances,
     required PlayerContract contract,
     required List<int> annualSalaries,
+    int? guaranteedYears,
   }) {
+    final effectiveGuaranteedYears = guaranteedYears ?? contract.durationYears;
+    final minGuaranteed = contract.category == RosterCategory.standard ? 1 : 0;
+    if (effectiveGuaranteedYears < minGuaranteed ||
+        effectiveGuaranteedYears > contract.durationYears) {
+      throw DomainValidationException([
+        ValidationIssue(
+          code: ValidationCode.scheduleInvalid,
+          path: 'finances.schedules',
+          message:
+              'contract ${contract.id} guaranteedYears must be in '
+              '$minGuaranteed..${contract.durationYears} for '
+              '${contract.category.jsonValue}, got $effectiveGuaranteedYears',
+        ),
+      ]);
+    }
     if (annualSalaries.length != contract.durationYears) {
       throw DomainValidationException([
         ValidationIssue(
@@ -54,7 +70,7 @@ abstract final class FinancialTransactions {
           playerId: contract.playerId,
           teamId: contract.teamId,
           annualSalaries: annualSalaries,
-          guaranteedYears: contract.durationYears,
+          guaranteedYears: effectiveGuaranteedYears,
           source: contract.source,
           signedYear: contract.startYear,
         ),

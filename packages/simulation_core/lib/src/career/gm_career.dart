@@ -23,6 +23,10 @@ import '../models/player_career_profile.dart';
 import '../models/position.dart';
 import '../models/rookie_draft_class.dart';
 import '../models/rookie_signing_ledger.dart';
+import '../models/ai_contract_checkpoint.dart';
+import '../models/extension_offer_ledger.dart';
+import '../models/guaranteed_liability.dart';
+import '../models/release_ledger.dart';
 import '../models/player_contract.dart';
 import '../models/roster_category.dart';
 import '../models/roster_rules.dart';
@@ -116,6 +120,9 @@ final class GmCareer {
     this.developmentPolicyVersion =
         PlayerDevelopmentService.currentPolicyVersion,
     List<SeasonDevelopmentRecord> developmentHistory = const [],
+    ExtensionOfferLedger? extensionOfferLedger,
+    ReleaseLedger? releaseLedger,
+    List<AiContractCheckpoint> aiContractCheckpoints = const [],
   }) : draftExecutionState =
            draftExecutionState ?? DraftExecutionState.initial(),
        rookieSigningLedger = rookieSigningLedger ?? RookieSigningLedger.empty(),
@@ -191,6 +198,10 @@ final class GmCareer {
          autonomousTradeMarketCheckpoints,
        ),
        developmentHistory = List.unmodifiable(developmentHistory),
+       extensionOfferLedger =
+           extensionOfferLedger ?? ExtensionOfferLedger.empty(),
+       releaseLedger = releaseLedger ?? ReleaseLedger.empty(),
+       aiContractCheckpoints = List.unmodifiable(aiContractCheckpoints),
        marketHistory = List.unmodifiable(marketHistory) {
     this.staff =
         staff ??
@@ -249,7 +260,7 @@ final class GmCareer {
     );
   }
 
-  static const int currentSchemaVersion = 34;
+  static const int currentSchemaVersion = 35;
 
   final String id;
   final int schemaVersion;
@@ -332,6 +343,9 @@ final class GmCareer {
 
   /// Immutable per-season player development records (schema v34).
   final List<SeasonDevelopmentRecord> developmentHistory;
+  final ExtensionOfferLedger extensionOfferLedger;
+  final ReleaseLedger releaseLedger;
+  final List<AiContractCheckpoint> aiContractCheckpoints;
 
   /// Independent completion and migration-skip markers for offer generation.
   final List<IncomingTradeOfferCheckpoint> incomingTradeOfferCheckpoints;
@@ -841,6 +855,9 @@ final class GmCareer {
       );
     }
     final seenDevYears = <int>{};
+    extensionOfferLedger.validate();
+    _validateReleaseLedger({for (final team in league.teams) team.id});
+    _validateAiContractCheckpoints();
     for (final devRecord in developmentHistory) {
       devRecord.validate();
       if (devRecord.seasonYear >= currentYear) {
@@ -1001,6 +1018,7 @@ final class GmCareer {
       emergencyCapReliefByTeam: _emergencyReliefByTeam,
       tradeSigningTeams: _tradeOrigins,
       allowRolloverDeficit: currentYear >= 2,
+      releaseLedger: releaseLedger,
     );
     _validateRegularSeasonState();
     _validateSeasonHistory(teamIds);
@@ -1693,7 +1711,12 @@ final class GmCareer {
 
   /// Rejects free agents that collide with ownership, contracts or prospects.
   void _validateFreeAgentPool() {
-    freeAgentPool.validate();
+    freeAgentPool.validate(
+      releasedPlayerIds: {
+        for (final record in releaseLedger.records)
+          if (record.seasonYear == currentYear) record.playerId.value,
+      },
+    );
     if (freeAgentPool.seasonYear != currentYear) {
       throw FormatException(
         'FreeAgentPool seasonYear ${freeAgentPool.seasonYear} does not match '
@@ -1724,7 +1747,8 @@ final class GmCareer {
       }
     }
     for (final prospect in draftClass.prospects) {
-      if (freeAgentIds.contains(prospect.id.value)) {
+      if (freeAgentIds.contains(prospect.id.value) &&
+          !releaseLedger.hasReleasedPlayerInSeason(prospect.id, currentYear)) {
         throw FormatException(
           'Free agent ${prospect.id.value} collides with a draft prospect',
         );
@@ -1734,7 +1758,13 @@ final class GmCareer {
       final isActiveEmployment =
           currentYear >= contract.startYear &&
           currentYear < contract.startYear + contract.durationYears;
+      final wasReleased = releaseLedger.records.any(
+        (r) =>
+            r.playerId == contract.playerId &&
+            r.seasonYear >= contract.startYear,
+      );
       if (isActiveEmployment &&
+          !wasReleased &&
           freeAgentIds.contains(contract.playerId.value)) {
         throw FormatException(
           'Free agent ${contract.playerId.value} has an active rookie contract',
@@ -1742,14 +1772,22 @@ final class GmCareer {
       }
     }
     for (final rights in draftExecutionState.draftRights.values) {
-      if (freeAgentIds.contains(rights.prospectId.value)) {
+      if (freeAgentIds.contains(rights.prospectId.value) &&
+          !releaseLedger.hasReleasedPlayerInSeason(
+            rights.prospectId,
+            currentYear,
+          )) {
         throw FormatException(
           'Free agent ${rights.prospectId.value} has draft rights',
         );
       }
     }
     for (final decision in aiRookieSigning.decisions.values) {
-      if (freeAgentIds.contains(decision.prospectId.value)) {
+      if (freeAgentIds.contains(decision.prospectId.value) &&
+          !releaseLedger.hasReleasedPlayerInSeason(
+            decision.prospectId,
+            currentYear,
+          )) {
         throw FormatException(
           'Free agent ${decision.prospectId.value} has an AI decision',
         );
@@ -1787,11 +1825,18 @@ final class GmCareer {
     }
     for (final acquisition in freeAgentPool.acquisitions.entries.values) {
       final pid = acquisition.playerId.value;
-      if (!initialIds.contains(pid)) {
+      if (!initialIds.contains(pid) &&
+          !releaseLedger.hasReleasedPlayerInSeason(
+            acquisition.playerId,
+            currentYear,
+          )) {
         throw FormatException(
           'Acquisition ${acquisition.transactionId} references a player '
           'outside the initial free-agent snapshot',
         );
+      }
+      if (releaseLedger.hasTerminatedContract(acquisition.contractId)) {
+        continue;
       }
       if (freeAgentIds.contains(pid)) {
         throw FormatException(
@@ -1853,7 +1898,11 @@ final class GmCareer {
     };
     final teamById = {for (final team in league.teams) team.id.value: team};
     for (final offer in freeAgentMarket.allOffers) {
-      if (!initialIds.contains(offer.playerId.value)) {
+      if (!initialIds.contains(offer.playerId.value) &&
+          !releaseLedger.hasReleasedPlayerInSeason(
+            offer.playerId,
+            currentYear,
+          )) {
         throw FormatException(
           'Market offer ${offer.offerId} references a player outside the '
           'initial snapshot',
@@ -1919,14 +1968,21 @@ final class GmCareer {
             'Accepted market offer ${result.offerId} is missing',
           ),
         );
+        final wasReleased = releaseLedger.records.any(
+          (r) =>
+              r.teamId == result.teamId &&
+              r.playerId == outcome.playerId &&
+              r.seasonYear >= seasonYear,
+        );
         final contract = finances.contractForPlayer(outcome.playerId);
-        if (contract == null ||
-            contract.category != marketOffer.category ||
-            contract.durationYears != marketOffer.durationYears ||
-            contract.startYear != marketOffer.seasonYear ||
-            contract.source != ContractSource.freeAgent ||
-            finances.scheduleFor(contract.id)?.annualSalaries.first !=
-                marketOffer.firstYearSalary) {
+        if (!wasReleased &&
+            (contract == null ||
+                contract.category != marketOffer.category ||
+                contract.durationYears != marketOffer.durationYears ||
+                contract.startYear != marketOffer.seasonYear ||
+                contract.source != ContractSource.freeAgent ||
+                finances.scheduleFor(contract.id)?.annualSalaries.first !=
+                    marketOffer.firstYearSalary)) {
           throw FormatException(
             'Accepted market offer ${result.offerId} does not match its '
             'contract',
@@ -2048,7 +2104,11 @@ final class GmCareer {
     };
     final teamById = {for (final team in league.teams) team.id.value: team};
     for (final offer in clearance.allOffers) {
-      if (!initialIds.contains(offer.playerId.value) ||
+      if ((!initialIds.contains(offer.playerId.value) &&
+              !releaseLedger.hasReleasedPlayerInSeason(
+                offer.playerId,
+                currentYear,
+              )) ||
           !teamById.containsKey(offer.teamId.value)) {
         throw FormatException('Clearance offer references unknown identity');
       }
@@ -2209,7 +2269,11 @@ final class GmCareer {
     };
     final teamsById = {for (final team in league.teams) team.id.value: team};
     for (final offer in settlement.offers) {
-      if (!initialIds.contains(offer.playerId.value) ||
+      if ((!initialIds.contains(offer.playerId.value) &&
+              !releaseLedger.hasReleasedPlayerInSeason(
+                offer.playerId,
+                currentYear,
+              )) ||
           !teamsById.containsKey(offer.teamId.value) ||
           offer.seasonYear != settlement.seasonYear ||
           (offer.source == FreeAgentMarketOfferSource.human) !=
@@ -2638,7 +2702,11 @@ final class GmCareer {
     };
     final teamById = {for (final team in league.teams) team.id.value: team};
     for (final attempt in freeAgentOffers.entries.values) {
-      if (!initialIds.contains(attempt.playerId.value)) {
+      if (!initialIds.contains(attempt.playerId.value) &&
+          !releaseLedger.hasReleasedPlayerInSeason(
+            attempt.playerId,
+            currentYear,
+          )) {
         throw FormatException(
           'Offer ${attempt.offerId} references a player outside the initial '
           'free-agent snapshot',
@@ -2667,6 +2735,9 @@ final class GmCareer {
         throw FormatException(
           'Accepted offer ${attempt.offerId} does not match its acquisition',
         );
+      }
+      if (releaseLedger.hasTerminatedContract(acquisition.contractId)) {
+        continue;
       }
       final contract = finances.contractForPlayer(attempt.playerId);
       if (contract == null ||
@@ -2811,7 +2882,12 @@ final class GmCareer {
       final isActiveEmployment =
           currentYear >= contract.startYear &&
           currentYear < contract.startYear + contract.durationYears;
-      if (isActiveEmployment) {
+      final wasReleased = releaseLedger.records.any(
+        (r) =>
+            r.playerId == contract.playerId &&
+            r.seasonYear >= contract.startYear,
+      );
+      if (isActiveEmployment && !wasReleased) {
         final rosterTeam = rosterTeamByPlayerId[pid];
         if (rosterTeam == null) {
           throw FormatException(
@@ -2909,7 +2985,22 @@ final class GmCareer {
     StaffState? staff,
     int? developmentPolicyVersion,
     List<SeasonDevelopmentRecord>? developmentHistory,
+    ExtensionOfferLedger? extensionOfferLedger,
+    ReleaseLedger? releaseLedger,
+    List<AiContractCheckpoint>? aiContractCheckpoints,
   }) {
+    if (aiContractCheckpoints != null) {
+      if (aiContractCheckpoints.length < this.aiContractCheckpoints.length) {
+        throw const FormatException('AI contract checkpoints are append-only');
+      }
+      for (var i = 0; i < this.aiContractCheckpoints.length; i++) {
+        if (aiContractCheckpoints[i] != this.aiContractCheckpoints[i]) {
+          throw const FormatException(
+            'AI contract checkpoints are append-only',
+          );
+        }
+      }
+    }
     if (tradeHistory != null) {
       if (tradeHistory.length < this.tradeHistory.length) {
         throw const FormatException('Trade history is append-only');
@@ -3042,6 +3133,60 @@ final class GmCareer {
       developmentPolicyVersion:
           developmentPolicyVersion ?? this.developmentPolicyVersion,
       developmentHistory: developmentHistory ?? this.developmentHistory,
+      extensionOfferLedger: extensionOfferLedger ?? this.extensionOfferLedger,
+      releaseLedger: releaseLedger ?? this.releaseLedger,
+      aiContractCheckpoints:
+          aiContractCheckpoints ?? this.aiContractCheckpoints,
     );
+  }
+
+  void _validateAiContractCheckpoints() {
+    final seenKeys = <String>{};
+    for (final checkpoint in aiContractCheckpoints) {
+      checkpoint.validate();
+      if (checkpoint.seasonYear > currentYear) {
+        throw FormatException(
+          'AiContractCheckpoint ${checkpoint.key} exceeds currentYear $currentYear',
+        );
+      }
+      if (!seenKeys.add(checkpoint.key)) {
+        throw FormatException(
+          'Duplicate AiContractCheckpoint ${checkpoint.key}',
+        );
+      }
+    }
+  }
+
+  void _validateReleaseLedger(Set<TeamId> teamIds) {
+    releaseLedger.validate(currentYear: currentYear);
+    for (final record in releaseLedger.records) {
+      if (!teamIds.contains(record.teamId)) {
+        throw FormatException(
+          'ReleaseRecord ${record.releaseId} references unknown team '
+          '${record.teamId.value}',
+        );
+      }
+      for (final contractId in record.terminatedContractIds) {
+        if (finances.contracts.containsKey(contractId)) {
+          throw FormatException(
+            'ReleaseRecord ${record.releaseId} terminated contract '
+            '$contractId is still active in CareerFinances',
+          );
+        }
+      }
+      for (final liabilityId in record.createdLiabilityIds) {
+        final liability = finances.guaranteedLiabilities[liabilityId];
+        if (liability == null) continue;
+        if (liability.origin != LiabilityOrigin.release ||
+            liability.teamId != record.teamId ||
+            liability.playerId != record.playerId ||
+            liability.originYear != record.seasonYear) {
+          throw FormatException(
+            'ReleaseRecord ${record.releaseId} liability $liabilityId '
+            'ownership/origin mismatch',
+          );
+        }
+      }
+    }
   }
 }

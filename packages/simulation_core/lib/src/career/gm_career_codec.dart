@@ -4,6 +4,9 @@ import '../generation/draft_generator.dart';
 import '../models/draft_execution_state.dart';
 import '../models/draft_order.dart';
 import '../models/draft_rights.dart';
+import '../models/ai_contract_checkpoint.dart';
+import '../models/extension_offer_ledger.dart';
+import '../models/release_ledger.dart';
 import '../models/carried_unsigned_prospect.dart';
 import '../models/franchise_situation.dart';
 import '../models/future_draft_pick_inventory.dart';
@@ -51,7 +54,7 @@ import 'emergency_roster_service.dart';
 final class GmCareerCodec {
   const GmCareerCodec._();
 
-  static const int currentSchemaVersion = 34;
+  static const int currentSchemaVersion = 35;
 
   /// Serializes a validated [GmCareer] into a canonical JSON string.
   static String encode(GmCareer career) {
@@ -132,6 +135,12 @@ final class GmCareerCodec {
       'developmentPolicyVersion': career.developmentPolicyVersion,
       'developmentHistory': [
         for (final record in career.developmentHistory) record.toJson(),
+      ],
+      'extensionOfferLedger': career.extensionOfferLedger.toJson(),
+      'releaseLedger': career.releaseLedger.toJson(),
+      'aiContractCheckpoints': [
+        for (final checkpoint in career.aiContractCheckpoints)
+          checkpoint.toJson(),
       ],
     };
     return jsonEncode(map);
@@ -474,9 +483,24 @@ final class GmCareerCodec {
           'Missing seasonYear in freeAgentPool in career JSON v22',
         );
       }
+      final releasedPlayerIds = <String>{};
+      if (schemaVersion >= 35 && raw['releaseLedger'] is Map<String, dynamic>) {
+        final rawRecords =
+            (raw['releaseLedger'] as Map<String, dynamic>)['records'];
+        if (rawRecords is List) {
+          for (final rec in rawRecords) {
+            if (rec is Map<String, dynamic> &&
+                rec['seasonYear'] == currentYear &&
+                rec['playerId'] is String) {
+              releasedPlayerIds.add(rec['playerId'] as String);
+            }
+          }
+        }
+      }
       freeAgentPool = FreeAgentPool.fromJson(
         rawFreeAgentPool,
         fallbackSeasonYear: currentYear,
+        releasedPlayerIds: releasedPlayerIds,
       );
     } else {
       freeAgentPool = const FreeAgentGenerator().generate(seed: generationSeed);
@@ -997,6 +1021,76 @@ final class GmCareerCodec {
       developmentHistory = const [];
     }
 
+    final ExtensionOfferLedger extensionOfferLedger;
+    if (schemaVersion >= 35) {
+      final rawExtensionLedger = raw['extensionOfferLedger'];
+      if (!raw.containsKey('extensionOfferLedger') ||
+          rawExtensionLedger is! Map<String, dynamic>) {
+        throw const FormatException(
+          'Missing or invalid extensionOfferLedger in career JSON v35',
+        );
+      }
+      extensionOfferLedger = ExtensionOfferLedger.fromJson(rawExtensionLedger);
+    } else {
+      if (raw.containsKey('extensionOfferLedger')) {
+        throw const FormatException(
+          'extensionOfferLedger is not supported before career schema v35',
+        );
+      }
+      extensionOfferLedger = ExtensionOfferLedger.empty();
+    }
+
+    final ReleaseLedger releaseLedger;
+    if (schemaVersion >= 35) {
+      final rawReleaseLedger = raw['releaseLedger'];
+      if (!raw.containsKey('releaseLedger') ||
+          rawReleaseLedger is! Map<String, dynamic>) {
+        throw const FormatException(
+          'Missing or invalid releaseLedger in career JSON v35',
+        );
+      }
+      releaseLedger = ReleaseLedger.fromJson(rawReleaseLedger);
+    } else {
+      if (raw.containsKey('releaseLedger')) {
+        throw const FormatException(
+          'releaseLedger is not supported before career schema v35',
+        );
+      }
+      releaseLedger = ReleaseLedger.empty();
+    }
+
+    final List<AiContractCheckpoint> aiContractCheckpoints;
+    if (schemaVersion >= 35) {
+      final rawAiCheckpoints = raw['aiContractCheckpoints'];
+      if (!raw.containsKey('aiContractCheckpoints') ||
+          rawAiCheckpoints is! List) {
+        throw const FormatException(
+          'Missing or invalid aiContractCheckpoints in career JSON v35',
+        );
+      }
+      aiContractCheckpoints = [
+        for (final entry in rawAiCheckpoints)
+          entry is Map<String, dynamic>
+              ? AiContractCheckpoint.fromJson(entry)
+              : throw const FormatException(
+                  'Malformed AiContractCheckpoint entry',
+                ),
+      ];
+    } else {
+      if (raw.containsKey('aiContractCheckpoints')) {
+        throw const FormatException(
+          'aiContractCheckpoints is not supported before career schema v35',
+        );
+      }
+      aiContractCheckpoints = AiContractCheckpoint.migrationSkips(
+        seasonYear: currentYear,
+        phase: phase,
+        completedRounds: regularSeasonState?.completedRounds,
+        clearanceStarted:
+            offseasonClearance.status != OffseasonClearanceStatus.notStarted,
+      );
+    }
+
     final career = GmCareer(
       id: id,
       schemaVersion: schemaVersion == 17 ? 17 : currentSchemaVersion,
@@ -1038,6 +1132,9 @@ final class GmCareerCodec {
       emergencySettlement: emergencySettlement,
       developmentPolicyVersion: developmentPolicyVersion,
       developmentHistory: developmentHistory,
+      extensionOfferLedger: extensionOfferLedger,
+      releaseLedger: releaseLedger,
+      aiContractCheckpoints: aiContractCheckpoints,
     );
     if (schemaVersion == 17) _validateNativeCareer(career);
     final migrated = schemaVersion == 17 ? _migrateV17(career) : career;

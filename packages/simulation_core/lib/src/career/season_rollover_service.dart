@@ -284,6 +284,9 @@ final class SeasonRolloverService {
         if (rolloverPlan.developmentRecord.entries.isNotEmpty)
           rolloverPlan.developmentRecord,
       ],
+      extensionOfferLedger: current.extensionOfferLedger,
+      releaseLedger: current.releaseLedger,
+      aiContractCheckpoints: current.aiContractCheckpoints,
     );
 
     return SeasonRolloverResult(

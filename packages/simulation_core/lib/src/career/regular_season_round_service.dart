@@ -4,6 +4,7 @@ import '../season/season_fixture.dart';
 import '../simulation/game_fingerprint.dart';
 import '../simulation/game_simulator.dart';
 import '../simulation/game_versions.dart';
+import 'ai_contract_management_service.dart';
 import 'autonomous_trade_market_coordinator.dart';
 import 'incoming_trade_offer_coordinator.dart';
 import 'career_phase.dart';
@@ -155,8 +156,12 @@ final class RegularSeasonRoundService {
         AutonomousTradeMarketCoordinator.processEligibleCheckpoint(
           roundCareer,
         ).career;
+    final contractCareer =
+        AiContractManagementService.processRegularSeasonCheckpoint(
+          marketCareer,
+        ).career;
     return IncomingTradeOfferCoordinator.processCompletedRound(
-      marketCareer,
+      contractCareer,
     ).career;
   }
 

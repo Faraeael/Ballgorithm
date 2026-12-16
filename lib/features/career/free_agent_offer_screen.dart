@@ -345,6 +345,32 @@ class _GmFreeAgentOfferScreenState extends State<GmFreeAgentOfferScreen> {
     if (confirmed != true) return;
     setState(() => _submitting = true);
     try {
+      if (career.phase == CareerPhase.regularSeason) {
+        final result = await widget.controller.signReleasedFreeAgent(
+          freeAgentId: widget.freeAgentId,
+          category: _category,
+          durationYears: _durationYears,
+          agreedFirstYearSalary: _salary,
+        );
+        if (!mounted) return;
+        final accepted =
+            result.status == FreeAgentOfferSubmissionStatus.accepted;
+        await showDialog<void>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(accepted ? 'Contract Signed' : 'Offer Not Accepted'),
+            content: Text(result.decision.explanation),
+            actions: [
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+        if (mounted && accepted) Navigator.of(context).pop(true);
+        return;
+      }
       await widget.controller.stageFreeAgentOffer(
         freeAgentId: widget.freeAgentId,
         category: _category,

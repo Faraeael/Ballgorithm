@@ -118,13 +118,13 @@ final class ContractFinancials {
         ),
       );
     }
-    if (guaranteedYears < 1 || guaranteedYears > annualSalaries.length) {
+    if (guaranteedYears < 0 || guaranteedYears > annualSalaries.length) {
       issues.add(
         ValidationIssue(
           code: ValidationCode.scheduleInvalid,
           path: 'financials.guaranteedYears',
           message:
-              'guaranteedYears must be in 1..${annualSalaries.length}, '
+              'guaranteedYears must be in 0..${annualSalaries.length}, '
               'got $guaranteedYears',
         ),
       );

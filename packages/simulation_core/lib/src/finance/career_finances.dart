@@ -4,6 +4,7 @@ import '../models/guaranteed_liability.dart';
 import '../models/ids.dart';
 import '../models/league.dart';
 import '../models/player_contract.dart';
+import '../models/release_ledger.dart';
 import '../models/rookie_contract.dart';
 import '../models/rookie_signing_ledger.dart';
 import '../models/roster_category.dart';
@@ -291,7 +292,10 @@ final class CareerFinances {
   Map<String, PlayerContract> _buildContractsByPlayerId() {
     final map = <String, PlayerContract>{};
     for (final contract in contracts.values) {
-      map.putIfAbsent(contract.playerId.value, () => contract);
+      final existing = map[contract.playerId.value];
+      if (existing == null || contract.startYear < existing.startYear) {
+        map[contract.playerId.value] = contract;
+      }
     }
     return Map.unmodifiable(map);
   }
@@ -299,6 +303,19 @@ final class CareerFinances {
   PlayerContract? contractForPlayer(PlayerId playerId) {
     if (telemetryEnabled) telemetryContractForPlayer++;
     return _contractsByPlayerId[playerId.value];
+  }
+
+  List<PlayerContract> contractsForPlayer(PlayerId playerId) {
+    final list = contracts.values.where((c) => c.playerId == playerId).toList()
+      ..sort((a, b) => a.startYear.compareTo(b.startYear));
+    return List.unmodifiable(list);
+  }
+
+  PlayerContract? futureExtensionForPlayer(PlayerId playerId, int currentYear) {
+    for (final contract in contractsForPlayer(playerId)) {
+      if (contract.startYear > currentYear) return contract;
+    }
+    return null;
   }
 
   ContractFinancials? scheduleFor(String contractId) => schedules[contractId];
@@ -385,6 +402,7 @@ final class CareerFinances {
     Map<String, int> emergencyCapReliefByTeam = const {},
     Map<String, TeamId> tradeSigningTeams = const {},
     bool allowRolloverDeficit = false,
+    ReleaseLedger? releaseLedger,
   }) {
     final issues = <ValidationIssue>[];
     final teamsById = {for (final team in league.teams) team.id.value: team};
@@ -418,8 +436,31 @@ final class CareerFinances {
     void checkRecord(Iterable<ValidationIssue> recordIssues) =>
         issues.addAll(recordIssues);
 
+    final contractsByPlayer = <String, List<PlayerContract>>{};
     for (final contract in contracts.values) {
       checkRecord(contract.validationIssues());
+      contractsByPlayer
+          .putIfAbsent(contract.playerId.value, () => <PlayerContract>[])
+          .add(contract);
+    }
+    for (final entry in contractsByPlayer.entries) {
+      final list = entry.value
+        ..sort((a, b) => a.startYear.compareTo(b.startYear));
+      for (var i = 1; i < list.length; i++) {
+        final prev = list[i - 1];
+        final curr = list[i];
+        if (prev.startYear + prev.durationYears > curr.startYear) {
+          issues.add(
+            ValidationIssue(
+              code: ValidationCode.contractDuplicate,
+              path: 'finances.contracts',
+              message:
+                  'player ${entry.key} has overlapping contracts '
+                  '${prev.id} and ${curr.id}',
+            ),
+          );
+        }
+      }
     }
     for (final schedule in schedules.values) {
       checkRecord(schedule.validationIssues());
@@ -470,7 +511,8 @@ final class CareerFinances {
         );
       }
       if (contracts.containsKey(liability.originalContractId) ||
-          activePlayerIds.contains(liability.playerId.value)) {
+          (liability.origin == LiabilityOrigin.retirement &&
+              activePlayerIds.contains(liability.playerId.value))) {
         issues.add(
           ValidationIssue(
             code: ValidationCode.financialDuplicate,
@@ -662,7 +704,27 @@ final class CareerFinances {
           ),
         );
       }
-      if (!contract.isActiveIn(currentYear)) {
+      if (contract.source == ContractSource.extension &&
+          contract.startYear > currentYear) {
+        final playerContracts = contractsByPlayer[playerId] ?? const [];
+        final hasValidActive = playerContracts.any(
+          (active) =>
+              active.id != contract.id &&
+              active.isActiveIn(currentYear) &&
+              active.startYear + active.durationYears == contract.startYear,
+        );
+        if (!hasValidActive) {
+          issues.add(
+            ValidationIssue(
+              code: ValidationCode.contractInvalid,
+              path: 'finances.contracts',
+              message:
+                  'future extension ${contract.id} must immediately follow '
+                  'an active contract in year $currentYear',
+            ),
+          );
+        }
+      } else if (!contract.isActiveIn(currentYear)) {
         issues.add(
           ValidationIssue(
             code: ValidationCode.contractInvalid,
@@ -685,6 +747,20 @@ final class CareerFinances {
           ),
         );
       }
+      if (contract.category == RosterCategory.standard &&
+          (schedule.guaranteedYears < 1 ||
+              schedule.guaranteedYears > schedule.annualSalaries.length)) {
+        issues.add(
+          ValidationIssue(
+            code: ValidationCode.scheduleInvalid,
+            path: 'finances.schedules',
+            message:
+                'standard contract ${contract.id} guaranteedYears must be in '
+                '1..${schedule.annualSalaries.length}, '
+                'got ${schedule.guaranteedYears}',
+          ),
+        );
+      }
       if (schedule.durationYears != contract.durationYears ||
           schedule.signedYear != contract.startYear) {
         issues.add(
@@ -697,7 +773,8 @@ final class CareerFinances {
           ),
         );
       }
-      if (schedule.guaranteedYears != schedule.durationYears) {
+      if (contract.category == RosterCategory.standard &&
+          schedule.guaranteedYears != schedule.durationYears) {
         issues.add(
           ValidationIssue(
             code: ValidationCode.scheduleInvalid,
@@ -763,7 +840,16 @@ final class CareerFinances {
       final isStillActive =
           currentYear >= rookie.startYear &&
           currentYear < rookie.startYear + rookie.durationYears;
-      if (isStillActive && !linkedRookieContracts.contains(rookie.id)) {
+      final wasReleased =
+          releaseLedger?.records.any(
+            (r) =>
+                r.playerId == rookie.playerId &&
+                r.seasonYear >= rookie.startYear,
+          ) ??
+          false;
+      if (isStillActive &&
+          !wasReleased &&
+          !linkedRookieContracts.contains(rookie.id)) {
         issues.add(
           ValidationIssue(
             code: ValidationCode.rookieLinkMismatch,

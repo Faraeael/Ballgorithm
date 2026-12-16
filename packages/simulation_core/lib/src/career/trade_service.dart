@@ -161,6 +161,7 @@ enum PlayerTradeRejection {
   hardshipAuthorizationBound,
   manualRotationConflict,
   incomingOfferRequiresAcceptance,
+  releasedPlayerRestricted,
   invalidCareer,
 }
 
@@ -533,6 +534,17 @@ abstract final class PlayerTradeService {
           expectedContractId: asset.contractId,
         );
         if (eligibility != null) reject(eligibility);
+        if (career.releaseLedger.isRestrictedFromSigning(
+          teamId: to.id,
+          playerId: asset.playerId,
+          seasonYear: career.currentYear,
+        )) {
+          throw PlayerTradeRejected(
+            PlayerTradeRejection.releasedPlayerRestricted,
+            teamId: to.id,
+            playerId: asset.playerId,
+          );
+        }
         final current = career.finances.contractForPlayer(asset.playerId)!;
         final player = from.players
             .where((p) => p.id == asset.playerId)
@@ -729,14 +741,17 @@ abstract final class PlayerTradeService {
       }
     }
     final before = career.finances;
+    final movedTeamByPlayerId = <String, TeamId>{
+      for (final move in moves.values) move.player.id.value: move.to,
+    };
     final after = CareerFinances(
       contracts: [
         for (final c in before.contracts.values)
-          if (moves[c.id] case final move?)
+          if (movedTeamByPlayerId[c.playerId.value] case final toTeam?)
             PlayerContract(
               id: c.id,
               playerId: c.playerId,
-              teamId: move.to,
+              teamId: toTeam,
               category: c.category,
               startYear: c.startYear,
               durationYears: c.durationYears,
@@ -748,11 +763,11 @@ abstract final class PlayerTradeService {
       ],
       schedules: [
         for (final s in before.schedules.values)
-          if (moves[s.contractId] case final move?)
+          if (movedTeamByPlayerId[s.playerId.value] case final toTeam?)
             ContractFinancials(
               contractId: s.contractId,
               playerId: s.playerId,
-              teamId: move.to,
+              teamId: toTeam,
               annualSalaries: s.annualSalaries,
               guaranteedYears: s.guaranteedYears,
               source: s.source,

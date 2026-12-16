@@ -393,7 +393,10 @@ void main() {
           ..remove('tradeHistory')
           ..remove('futureDraftPicks')
           ..remove('autonomousTradeMarketCheckpoints')
-          ..remove('emergencySettlement');
+          ..remove('emergencySettlement')
+          ..remove('extensionOfferLedger')
+          ..remove('releaseLedger')
+          ..remove('aiContractCheckpoints');
         final migrated = GmCareerCodec.decode(jsonEncode(older));
         expect(migrated.schemaVersion, GmCareerCodec.currentSchemaVersion);
         expect(migrated.freeAgentOffers.isEmpty, isTrue);

@@ -170,7 +170,8 @@ final class FinancialRolloverService {
     };
     for (final liability in proposedLiabilities) {
       if (continuingContractIds.contains(liability.originalContractId) ||
-          continuingPlayerIds.contains(liability.playerId.value)) {
+          (liability.origin == LiabilityOrigin.retirement &&
+              continuingPlayerIds.contains(liability.playerId.value))) {
         throw StateError(
           'Double-counted contract/liability for ${liability.originalContractId}',
         );

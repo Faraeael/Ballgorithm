@@ -214,7 +214,7 @@ void main() {
     expect(GmCareerCodec.encode(opening), original);
     expect(GmCareerCodec.encode(GmCareerCodec.decode(original)), original);
     final current = jsonDecode(original) as Map<String, dynamic>;
-    expect(current['schemaVersion'], 34);
+    expect(current['schemaVersion'], 35);
     expect(current['tradeHistory'], isEmpty);
     final v27 = Map<String, dynamic>.of(current)
       ..['schemaVersion'] = 27
@@ -225,7 +225,10 @@ void main() {
       ..remove('incomingTradeOffers')
       ..remove('incomingTradeOfferCheckpoints')
       ..remove('developmentPolicyVersion')
-      ..remove('developmentHistory');
+      ..remove('developmentHistory')
+      ..remove('extensionOfferLedger')
+      ..remove('releaseLedger')
+      ..remove('aiContractCheckpoints');
     expect(GmCareerCodec.decode(jsonEncode(v27)).tradeHistory, isEmpty);
     expect(
       () => GmCareerCodec.decode(jsonEncode({...v27, 'tradeHistory': []})),
@@ -239,7 +242,10 @@ void main() {
           ..remove('incomingTradeOffers')
           ..remove('incomingTradeOfferCheckpoints')
           ..remove('developmentPolicyVersion')
-          ..remove('developmentHistory');
+          ..remove('developmentHistory')
+          ..remove('extensionOfferLedger')
+          ..remove('releaseLedger')
+          ..remove('aiContractCheckpoints');
     legacyTrade['tradeHistory'] = [
       for (final raw in legacyTrade['tradeHistory'] as List<dynamic>)
         Map<String, dynamic>.of(raw as Map<String, dynamic>)
@@ -250,8 +256,8 @@ void main() {
           ..remove('marketContext'),
     ];
     final migrated = GmCareerCodec.decode(jsonEncode(legacyTrade));
-    expect(migrated.schemaVersion, 34);
-    final future = Map<String, dynamic>.of(current)..['schemaVersion'] = 35;
+    expect(migrated.schemaVersion, 35);
+    final future = Map<String, dynamic>.of(current)..['schemaVersion'] = 36;
     expect(
       () => GmCareerCodec.decode(jsonEncode(future)),
       throwsFormatException,

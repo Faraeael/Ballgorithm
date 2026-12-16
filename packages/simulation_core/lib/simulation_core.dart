@@ -227,3 +227,11 @@ export 'src/career/trade_franchise_assessment.dart'
         TradeManagementObjective,
         TradePlayerAssessment,
         TradePositionQualityAssessment;
+export 'src/career/ai_contract_management_service.dart';
+export 'src/career/contract_extension_service.dart';
+export 'src/career/player_release_service.dart';
+export 'src/models/extension_offer_ledger.dart';
+export 'src/models/ai_contract_checkpoint.dart';
+export 'src/models/release_ledger.dart';
+export 'src/models/guaranteed_liability.dart'
+    show GuaranteedLiability, LiabilityOrigin;

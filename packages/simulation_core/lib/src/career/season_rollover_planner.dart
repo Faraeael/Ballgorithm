@@ -229,6 +229,42 @@ final class SeasonRolloverPlanner {
               ),
             );
           }
+          final futureExt = career.finances.futureExtensionForPlayer(
+            player.id,
+            completedYear,
+          );
+          if (futureExt != null) {
+            final extSchedule = career.finances.scheduleFor(futureExt.id)!;
+            final extEndExclusive =
+                futureExt.startYear + futureExt.durationYears;
+            if (targetYear < extEndExclusive) {
+              final extSalaries = <int, int>{};
+              final extSalaryList = <int>[];
+              for (var y = futureExt.startYear; y < extEndExclusive; y++) {
+                final amt = extSchedule.salaryForYear(y)!;
+                extSalaries[y] = amt;
+                extSalaryList.add(amt);
+              }
+              retiredContracts.add(
+                PlannedContractDecision(
+                  contract: futureExt,
+                  schedule: extSchedule,
+                  classification: ContractClassification.retiredWithGuarantees,
+                  remainingGuaranteedSalaries: extSalaryList,
+                ),
+              );
+              pendingLiabilities.add(
+                PendingGuaranteedLiability(
+                  contractId: futureExt.id,
+                  playerId: player.id,
+                  teamId: team.id,
+                  originalContract: futureExt,
+                  originalSchedule: extSchedule,
+                  futureYearSalaries: extSalaries,
+                ),
+              );
+            }
+          }
           continue;
         }
 
@@ -257,6 +293,10 @@ final class SeasonRolloverPlanner {
           trajectory: profile.trajectory,
         );
 
+        final futureExt = career.finances.futureExtensionForPlayer(
+          player.id,
+          completedYear,
+        );
         if (contract.isActiveIn(targetYear)) {
           continuingContracts.add(
             PlannedContractDecision(
@@ -265,6 +305,16 @@ final class SeasonRolloverPlanner {
               classification: ContractClassification.continuing,
             ),
           );
+          if (futureExt != null) {
+            final extSchedule = career.finances.scheduleFor(futureExt.id)!;
+            continuingContracts.add(
+              PlannedContractDecision(
+                contract: futureExt,
+                schedule: extSchedule,
+                classification: ContractClassification.continuing,
+              ),
+            );
+          }
           continuingEntries.add(
             PlannedRosterEntry(
               player: developedPlayer,
@@ -277,6 +327,36 @@ final class SeasonRolloverPlanner {
           if (category == RosterCategory.standard) {
             standardCount++;
           } else if (category == RosterCategory.twoWay) {
+            twoWayCount++;
+          }
+        } else if (futureExt != null && futureExt.isActiveIn(targetYear)) {
+          final extSchedule = career.finances.scheduleFor(futureExt.id)!;
+          expiredContracts.add(
+            PlannedContractDecision(
+              contract: contract,
+              schedule: schedule,
+              classification: ContractClassification.expired,
+            ),
+          );
+          continuingContracts.add(
+            PlannedContractDecision(
+              contract: futureExt,
+              schedule: extSchedule,
+              classification: ContractClassification.continuing,
+            ),
+          );
+          continuingEntries.add(
+            PlannedRosterEntry(
+              player: developedPlayer,
+              nextProfile: nextProfile,
+              category: futureExt.category,
+              contract: futureExt,
+              schedule: extSchedule,
+            ),
+          );
+          if (futureExt.category == RosterCategory.standard) {
+            standardCount++;
+          } else if (futureExt.category == RosterCategory.twoWay) {
             twoWayCount++;
           }
         } else {

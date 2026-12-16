@@ -175,7 +175,10 @@ void main() {
         ..remove('tradeHistory')
         ..remove('futureDraftPicks')
         ..remove('autonomousTradeMarketCheckpoints')
-        ..remove('emergencySettlement');
+        ..remove('emergencySettlement')
+        ..remove('extensionOfferLedger')
+        ..remove('releaseLedger')
+        ..remove('aiContractCheckpoints');
       final migrated = GmCareerCodec.decode(jsonEncode(v6));
 
       final expected = const FreeAgentGenerator().generate(seed: _seed);
@@ -232,7 +235,10 @@ void main() {
         ..remove('tradeHistory')
         ..remove('futureDraftPicks')
         ..remove('autonomousTradeMarketCheckpoints')
-        ..remove('emergencySettlement');
+        ..remove('emergencySettlement')
+        ..remove('extensionOfferLedger')
+        ..remove('releaseLedger')
+        ..remove('aiContractCheckpoints');
       final migrated = GmCareerCodec.decode(jsonEncode(v1));
       expect(migrated.freeAgentPool.length, 90);
       expect(

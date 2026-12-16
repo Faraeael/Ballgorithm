@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:simulation_core/simulation_core.dart';
 
 import '../../theme/hardwood_command_theme.dart';
+import 'career_controller.dart';
 import 'career_ui_labels.dart';
 import 'player_development_report_screen.dart';
 import 'widgets/hardwood_components.dart';
@@ -187,10 +188,12 @@ class CareerPlayerProfileScreen extends StatefulWidget {
     super.key,
     required this.dossier,
     this.initialTabIndex = 0,
+    this.controller,
   });
 
   final CareerPlayerDossier dossier;
   final int initialTabIndex;
+  final GmCareerController? controller;
 
   @override
   State<CareerPlayerProfileScreen> createState() =>
@@ -217,7 +220,10 @@ class _CareerPlayerProfileScreenState extends State<CareerPlayerProfileScreen> {
               child: switch (_tabIndex) {
                 0 => _OverviewTab(dossier: dossier),
                 1 => _AttributesTab(attributes: dossier.attributes),
-                _ => _ContractTab(dossier: dossier),
+                _ => _ContractTab(
+                  dossier: dossier,
+                  controller: widget.controller,
+                ),
               },
             ),
           ],
@@ -1066,13 +1072,50 @@ class _AttributesTab extends StatelessWidget {
 }
 
 class _ContractTab extends StatelessWidget {
-  const _ContractTab({required this.dossier});
+  const _ContractTab({required this.dossier, this.controller});
 
   final CareerPlayerDossier dossier;
+  final GmCareerController? controller;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    final ctrl = controller;
+    final d = dossier;
+    if (ctrl != null && d is RosteredPlayerDossier && d.isUserTeam) {
+      return ListenableBuilder(
+        listenable: ctrl,
+        builder: (context, _) {
+          final liveCareer = ctrl.career;
+          final liveContract = liveCareer?.finances.contractForPlayer(
+            d.player.id,
+          );
+          final liveSchedule = (liveCareer != null && liveContract != null)
+              ? liveCareer.finances.scheduleFor(liveContract.id)
+              : null;
+          final liveFutureExt = liveCareer?.finances.futureExtensionForPlayer(
+            d.player.id,
+            liveCareer.currentYear,
+          );
+          final liveFutureSchedule =
+              (liveCareer != null && liveFutureExt != null)
+              ? liveCareer.finances.scheduleFor(liveFutureExt.id)
+              : null;
+          return _buildRosteredContract(
+            context,
+            t,
+            contract: liveContract ?? d.contract,
+            schedule: liveSchedule ?? d.schedule,
+            category: d.category,
+            currentYear: liveCareer?.currentYear ?? d.currentYear,
+            rosteredDossier: d,
+            liveCareer: liveCareer,
+            futureExtension: liveFutureExt,
+            futureExtensionSchedule: liveFutureSchedule,
+          );
+        },
+      );
+    }
 
     return switch (dossier) {
       RosteredPlayerDossier(
@@ -1088,6 +1131,7 @@ class _ContractTab extends StatelessWidget {
           schedule: schedule,
           category: category,
           currentYear: currentYear,
+          rosteredDossier: dossier as RosteredPlayerDossier,
         ),
       FreeAgentPlayerDossier(
         :final valuation,
@@ -1189,6 +1233,10 @@ class _ContractTab extends StatelessWidget {
     required ContractFinancials? schedule,
     required RosterCategory category,
     required int currentYear,
+    required RosteredPlayerDossier rosteredDossier,
+    GmCareer? liveCareer,
+    PlayerContract? futureExtension,
+    ContractFinancials? futureExtensionSchedule,
   }) {
     if (contract == null) {
       return ListView(
@@ -1275,7 +1323,169 @@ class _ContractTab extends StatelessWidget {
             ),
           ),
         ],
+        if (futureExtension != null && futureExtensionSchedule != null) ...[
+          SizedBox(height: t.space300),
+          _sectionCard(
+            t,
+            title: 'SIGNED FUTURE EXTENSION',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: t.space400,
+                  runSpacing: t.space200,
+                  children: [
+                    _statTile(
+                      t,
+                      'Effective Season',
+                      'Season ${futureExtension.startYear}',
+                    ),
+                    _statTile(
+                      t,
+                      'Additional Term',
+                      '${futureExtension.durationYears} yr(s)',
+                    ),
+                    _statTile(
+                      t,
+                      'Guaranteed Years',
+                      '${futureExtensionSchedule.guaranteedYears} of '
+                          '${futureExtension.durationYears}',
+                    ),
+                  ],
+                ),
+                SizedBox(height: t.space200),
+                for (
+                  var i = 0;
+                  i < futureExtensionSchedule.annualSalaries.length;
+                  i++
+                )
+                  _salaryScheduleRow(
+                    t,
+                    year: futureExtension.startYear + i,
+                    salary: futureExtensionSchedule.annualSalaries[i],
+                    isCurrentYear: false,
+                    isGuaranteed: i < futureExtensionSchedule.guaranteedYears,
+                    isLast:
+                        i == futureExtensionSchedule.annualSalaries.length - 1,
+                  ),
+              ],
+            ),
+          ),
+        ],
+        if (controller != null &&
+            rosteredDossier.isUserTeam &&
+            liveCareer != null) ...[
+          SizedBox(height: t.space300),
+          _buildContractActionsSection(
+            context,
+            t,
+            career: liveCareer,
+            player: rosteredDossier.player,
+            contract: contract,
+            category: category,
+          ),
+        ],
       ],
+    );
+  }
+
+  Widget _buildContractActionsSection(
+    BuildContext context,
+    HardwoodCommandTokens t, {
+    required GmCareer career,
+    required Player player,
+    required PlayerContract contract,
+    required RosterCategory category,
+  }) {
+    final ctrl = controller!;
+    final remainingAttempts = career.extensionOfferLedger.remainingAttempts(
+      player.id,
+      career.currentYear,
+    );
+    final extPreview = ctrl.prepareContractExtension(
+      playerId: player.id,
+      additionalYears: 1,
+      firstYearSalary: category == RosterCategory.twoWay
+          ? FinancialRules.twoWaySalary
+          : FinancialRules.minimumSalary,
+    );
+    final relPreview = ctrl.preparePlayerRelease(playerId: player.id);
+
+    return _sectionCard(
+      t,
+      title: 'CONTRACT MANAGEMENT',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Remaining extension offers this season: '
+            '$remainingAttempts / ${ExtensionOfferLedger.maxAttemptsPerPlayerPerSeason}',
+            key: const ValueKey('extension-attempts-remaining'),
+            style: TextStyle(
+              color: t.textSecondary,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          SizedBox(height: t.space200),
+          Wrap(
+            spacing: t.space200,
+            runSpacing: t.space200,
+            children: [
+              ElevatedButton(
+                key: const ValueKey('extend-contract-button'),
+                onPressed: extPreview.isEligible
+                    ? () => showDialog<void>(
+                        context: context,
+                        builder: (_) => _ContractExtensionDialog(
+                          controller: ctrl,
+                          player: player,
+                          category: category,
+                          activeContract: contract,
+                        ),
+                      )
+                    : null,
+                child: const Text('Extend Contract'),
+              ),
+              OutlinedButton(
+                key: const ValueKey('release-player-button'),
+                onPressed: relPreview.isEligible
+                    ? () => showDialog<void>(
+                        context: context,
+                        builder: (_) => _PlayerReleaseDialog(
+                          controller: ctrl,
+                          player: player,
+                          preview: relPreview,
+                          onReleased: () {
+                            if (context.mounted) {
+                              Navigator.of(context).maybePop();
+                            }
+                          },
+                        ),
+                      )
+                    : null,
+                child: const Text('Release Player'),
+              ),
+            ],
+          ),
+          if (!extPreview.isEligible) ...[
+            SizedBox(height: t.space200),
+            Text(
+              'Extension unavailable: ${extPreview.explanation}',
+              key: const ValueKey('extension-ineligible-reason'),
+              style: TextStyle(color: t.textMuted, fontSize: 12.5),
+            ),
+          ],
+          if (!relPreview.isEligible) ...[
+            SizedBox(height: t.space100),
+            Text(
+              'Release unavailable: ${relPreview.explanation}',
+              key: const ValueKey('release-ineligible-reason'),
+              style: TextStyle(color: t.textMuted, fontSize: 12.5),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -1399,4 +1609,400 @@ Widget _statTile(HardwoodCommandTokens t, String label, Object value) {
       ),
     ],
   );
+}
+
+class _ContractExtensionDialog extends StatefulWidget {
+  const _ContractExtensionDialog({
+    required this.controller,
+    required this.player,
+    required this.category,
+    required this.activeContract,
+  });
+
+  final GmCareerController controller;
+  final Player player;
+  final RosterCategory category;
+  final PlayerContract activeContract;
+
+  @override
+  State<_ContractExtensionDialog> createState() =>
+      _ContractExtensionDialogState();
+}
+
+class _ContractExtensionDialogState extends State<_ContractExtensionDialog> {
+  late int _years = 1;
+  late final TextEditingController _salaryController;
+  String? _statusMessage;
+  bool _submitting = false;
+  int _submissionSeq = 0;
+
+  bool get _isTwoWay => widget.category == RosterCategory.twoWay;
+  int get _maxYears => FinancialRules.maxDurationForCategory(widget.category);
+
+  int get _salary => _isTwoWay
+      ? FinancialRules.twoWaySalary
+      : (int.tryParse(_salaryController.text.trim()) ?? 0);
+
+  @override
+  void initState() {
+    super.initState();
+    _salaryController = TextEditingController(
+      text:
+          (_isTwoWay
+                  ? FinancialRules.twoWaySalary
+                  : FinancialRules.minimumSalary)
+              .toString(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _salaryController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final preview = widget.controller.prepareContractExtension(
+      playerId: widget.player.id,
+      additionalYears: _years,
+      firstYearSalary: _salary,
+    );
+
+    return AlertDialog(
+      key: const ValueKey('contract-extension-dialog'),
+      title: Text('Extend ${widget.player.fullName}'),
+      content: SizedBox(
+        width: 440,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Original contract (${widget.activeContract.startYear}–'
+                '${widget.activeContract.startYear + widget.activeContract.durationYears - 1}) '
+                'remains unchanged. Remaining offers: ${preview.remainingAttempts}.',
+                style: TextStyle(color: t.textSecondary, fontSize: 13),
+              ),
+              SizedBox(height: t.space200),
+              Text(
+                'Additional Years (1–$_maxYears)',
+                style: TextStyle(
+                  color: t.textPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              SizedBox(height: t.space100),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (var y = 1; y <= _maxYears; y++)
+                    ChoiceChip(
+                      key: ValueKey('ext-years-$y'),
+                      label: Text('$y yr${y == 1 ? '' : 's'}'),
+                      selected: _years == y,
+                      onSelected: _submitting
+                          ? null
+                          : (_) => setState(() {
+                              _years = y;
+                              _statusMessage = null;
+                            }),
+                    ),
+                ],
+              ),
+              SizedBox(height: t.space200),
+              if (_isTwoWay)
+                Text(
+                  'Two-Way Extension Salary: '
+                  '${FinancialRules.twoWaySalary} CU / yr (0 guaranteed years)',
+                  style: TextStyle(color: t.textPrimary, fontSize: 13.5),
+                )
+              else
+                TextField(
+                  key: const ValueKey('ext-salary-input'),
+                  controller: _salaryController,
+                  enabled: !_submitting,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Year-1 Extension Salary (CU)',
+                    helperText:
+                        'Standard range: 400–8,000 CU (+5% annual raises)',
+                  ),
+                  onChanged: (_) => setState(() => _statusMessage = null),
+                ),
+              SizedBox(height: t.space200),
+              if (preview.annualSalaries.isNotEmpty) ...[
+                Text(
+                  'Effective Season: Season ${preview.extensionStartYear}',
+                  style: TextStyle(
+                    color: t.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Schedule: ${preview.annualSalaries.join(' / ')} CU • '
+                  'Total: ${preview.totalCommitment} CU '
+                  '(Guaranteed: ${preview.guaranteedAmount} CU)',
+                  style: TextStyle(color: t.textSecondary, fontSize: 13),
+                ),
+                SizedBox(height: t.space100),
+                for (final proj in preview.yearProjections)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text(
+                      'Season ${proj.seasonYear}: Cap ${proj.projectedCapPayroll} / '
+                      '${FinancialRules.salaryCap} CU '
+                      '(Room ${proj.capRoomRemaining >= 0 ? '+${proj.capRoomRemaining}' : '${proj.capRoomRemaining}'}) • '
+                      'Cash Payroll ${proj.projectedCashPayroll} CU',
+                      style: TextStyle(
+                        color: proj.capRoomRemaining < 0
+                            ? t.accentSecondaryFg
+                            : t.textSecondary,
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ),
+                Text(
+                  'Note: Projected cash uses current baseline revenue and is not guaranteed future revenue.',
+                  style: TextStyle(color: t.textMuted, fontSize: 11.5),
+                ),
+              ],
+              if (!preview.canSubmit) ...[
+                SizedBox(height: t.space200),
+                Text(
+                  preview.explanation,
+                  key: const ValueKey('ext-preview-error'),
+                  style: TextStyle(
+                    color: t.accentSecondaryFg,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+              if (_statusMessage != null) ...[
+                SizedBox(height: t.space200),
+                Text(
+                  _statusMessage!,
+                  key: const ValueKey('ext-submission-status'),
+                  style: TextStyle(
+                    color: t.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _submitting ? null : () => Navigator.of(context).pop(),
+          child: const Text('Close'),
+        ),
+        ElevatedButton(
+          key: const ValueKey('submit-extension-button'),
+          onPressed: (_submitting || !preview.canSubmit)
+              ? null
+              : () async {
+                  setState(() {
+                    _submitting = true;
+                    _statusMessage = null;
+                  });
+                  _submissionSeq++;
+                  final subId =
+                      'ui-ext-${widget.activeContract.id}-$_submissionSeq-${DateTime.now().microsecondsSinceEpoch}';
+                  final navigator = Navigator.of(context);
+                  try {
+                    final res = await widget.controller.submitContractExtension(
+                      playerId: widget.player.id,
+                      additionalYears: _years,
+                      firstYearSalary: _salary,
+                      expectedActiveContractId: widget.activeContract.id,
+                      submissionId: subId,
+                    );
+                    if (!mounted) return;
+                    if (res.outcome == ExtensionSubmissionOutcome.accepted) {
+                      navigator.pop();
+                    } else {
+                      setState(() {
+                        _statusMessage = res.explanation;
+                      });
+                    }
+                  } catch (e) {
+                    if (mounted) {
+                      setState(() => _statusMessage = '$e');
+                    }
+                  } finally {
+                    if (mounted) {
+                      setState(() => _submitting = false);
+                    }
+                  }
+                },
+          child: const Text('Submit Offer'),
+        ),
+      ],
+    );
+  }
+}
+
+class _PlayerReleaseDialog extends StatefulWidget {
+  const _PlayerReleaseDialog({
+    required this.controller,
+    required this.player,
+    required this.preview,
+    required this.onReleased,
+  });
+
+  final GmCareerController controller;
+  final Player player;
+  final PlayerReleasePreview preview;
+  final VoidCallback onReleased;
+
+  @override
+  State<_PlayerReleaseDialog> createState() => _PlayerReleaseDialogState();
+}
+
+class _PlayerReleaseDialogState extends State<_PlayerReleaseDialog> {
+  bool _submitting = false;
+  String? _error;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final p = widget.preview;
+    final capDelta = p.afterCapPayroll - p.beforeCapPayroll;
+    final cashDelta = p.afterCashPayroll - p.beforeCashPayroll;
+
+    return AlertDialog(
+      key: const ValueKey('player-release-dialog'),
+      title: Text('Release ${widget.player.fullName}?'),
+      content: SizedBox(
+        width: 440,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Active Contract: ${p.activeContractId}'
+                '${p.futureExtensionContractId != null ? ' • Terminates Future Extension: ${p.futureExtensionContractId}' : ''}',
+                style: TextStyle(color: t.textSecondary, fontSize: 13),
+              ),
+              SizedBox(height: t.space200),
+              Text(
+                'Current-Year Salary Retained: '
+                '${p.retainedCurrentYearSalary} CU',
+                style: TextStyle(
+                  color: t.textPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              if (p.retainedFutureGuaranteedByYear.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  'Future Guaranteed Dead Salary: '
+                  '${p.retainedFutureGuaranteedByYear.entries.map((e) => 'S${e.key}: ${e.value} CU').join(', ')}',
+                  style: TextStyle(color: t.textSecondary, fontSize: 13),
+                ),
+              ] else ...[
+                const SizedBox(height: 4),
+                Text(
+                  'Future Guaranteed Dead Salary: 0 CU',
+                  style: TextStyle(color: t.textSecondary, fontSize: 13),
+                ),
+              ],
+              SizedBox(height: t.space100),
+              Text(
+                'Cap Payroll: ${p.beforeCapPayroll} -> ${p.afterCapPayroll} CU '
+                '(${capDelta >= 0 ? '+$capDelta' : '$capDelta'})',
+                style: TextStyle(color: t.textSecondary, fontSize: 13),
+              ),
+              Text(
+                'Cash Payroll: ${p.beforeCashPayroll} -> ${p.afterCashPayroll} CU '
+                '(${cashDelta >= 0 ? '+$cashDelta' : '$cashDelta'})',
+                style: TextStyle(color: t.textSecondary, fontSize: 13),
+              ),
+              SizedBox(height: t.space100),
+              Text(
+                'Roster Slot Freed: ${p.category?.displayName ?? 'Roster'} • '
+                'Destination: Free Agency',
+                style: TextStyle(color: t.textSecondary, fontSize: 13),
+              ),
+              Text(
+                'Restriction: Your franchise cannot re-sign or trade back for '
+                '${widget.player.fullName} this season.',
+                style: TextStyle(color: t.textSecondary, fontSize: 13),
+              ),
+              if (p.repairsManualRotation) ...[
+                SizedBox(height: t.space200),
+                Text(
+                  'Warning: Releasing this player will reset your manual rotation to AUTO.',
+                  key: const ValueKey('release-rotation-warning'),
+                  style: TextStyle(
+                    color: t.accentSecondaryFg,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+              if (_error != null) ...[
+                SizedBox(height: t.space200),
+                Text(
+                  _error!,
+                  key: const ValueKey('release-dialog-error'),
+                  style: TextStyle(color: t.accentSecondaryFg),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          key: const ValueKey('cancel-release-button'),
+          onPressed: _submitting ? null : () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          key: const ValueKey('confirm-release-button'),
+          onPressed: _submitting
+              ? null
+              : () async {
+                  setState(() {
+                    _submitting = true;
+                    _error = null;
+                  });
+                  final navigator = Navigator.of(context);
+                  try {
+                    final res = await widget.controller.submitPlayerRelease(
+                      playerId: widget.player.id,
+                      expectedActiveContractId: p.activeContractId!,
+                      expectedFutureExtensionContractId:
+                          p.futureExtensionContractId,
+                      submissionId:
+                          'ui-rel-${p.activeContractId}-${DateTime.now().microsecondsSinceEpoch}',
+                    );
+                    if (!mounted) return;
+                    if (res.outcome == PlayerReleaseOutcome.accepted) {
+                      navigator.pop();
+                      widget.onReleased();
+                    } else {
+                      setState(() => _error = res.explanation);
+                    }
+                  } catch (e) {
+                    if (mounted) {
+                      setState(() => _error = '$e');
+                    }
+                  } finally {
+                    if (mounted) {
+                      setState(() => _submitting = false);
+                    }
+                  }
+                },
+          child: const Text('Confirm Release'),
+        ),
+      ],
+    );
+  }
 }

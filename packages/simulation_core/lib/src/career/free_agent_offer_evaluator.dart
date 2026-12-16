@@ -354,10 +354,23 @@ final class FreeAgentOfferEvaluator {
     required bool clearanceOffer,
     required String? hardshipOfferId,
   }) {
-    if (career.phase != CareerPhase.openingOffseason) {
+    final isReleasedThisSeason = career.releaseLedger.hasReleasedPlayerInSeason(
+      entry.id,
+      career.currentYear,
+    );
+    if (career.releaseLedger.isRestrictedFromSigning(
+      teamId: team.id,
+      playerId: entry.id,
+      seasonYear: career.currentYear,
+    )) {
+      return 'releasingTeamRestricted';
+    }
+    if (career.phase != CareerPhase.openingOffseason &&
+        !(career.phase == CareerPhase.regularSeason && isReleasedThisSeason)) {
       return 'wrongPhase';
     }
-    if (career.freeAgentPool.acquisitions.hasPlayer(entry.id)) {
+    if (career.freeAgentPool.acquisitions.hasPlayer(entry.id) &&
+        !isReleasedThisSeason) {
       return 'alreadyAcquired';
     }
     final roster = team.roster.withPlayer(entry.player, category: category);
@@ -584,6 +597,8 @@ final class FreeAgentOfferEvaluator {
     'rosterCapacityExceeded' => 'Franchise roster category is full.',
     'alreadyAcquired' => 'Player has already been acquired.',
     'wrongPhase' => 'Acquisition is not allowed in this career phase.',
+    'releasingTeamRestricted' =>
+      'Releasing franchise cannot re-sign this player in the same season.',
     _ => 'Offer is not financially legal.',
   };
 

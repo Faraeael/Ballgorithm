@@ -9,6 +9,7 @@ import '../models/roster_category.dart';
 import '../models/roster_rules.dart';
 import '../models/team_finances.dart';
 import '../validation/validation_result.dart';
+import 'ai_contract_management_service.dart';
 import 'competitive_offer_ranker.dart';
 import 'free_agent_acquisition_service.dart';
 import 'free_agent_market_value_service.dart';
@@ -40,7 +41,11 @@ final class OffseasonClearanceService {
         OffseasonClearanceStatus.notStarted) {
       throw StateError('Clearance has already started');
     }
-    final granted = _grantApprovedExceptions(career);
+    final afterContracts =
+        AiContractManagementService.processOpeningOffseasonCheckpoint(
+          career,
+        ).career;
+    final granted = _grantApprovedExceptions(afterContracts);
     return _replace(
       granted,
       granted.offseasonClearance.copyWith(

@@ -1766,6 +1766,8 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
       'Repair the active manual rotation or switch to AUTO, then preview again.',
     PlayerTradeRejection.incomingOfferRequiresAcceptance =>
       'Accept this unchanged package through its incoming offer.',
+    PlayerTradeRejection.releasedPlayerRestricted =>
+      'Your franchise cannot reacquire a player it released this season.',
     PlayerTradeRejection.invalidCareer =>
       'The resulting career would be invalid.',
     null => 'The trade cannot be evaluated.',

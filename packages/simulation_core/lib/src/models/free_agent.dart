@@ -111,17 +111,19 @@ final class FreeAgentPool {
     required List<FreeAgentEntry> entries,
     List<PlayerId>? initialPlayerIds,
     FreeAgentAcquisitionLedger? acquisitions,
+    Set<String> releasedPlayerIds = const {},
   }) : entries = List.unmodifiable(entries),
        initialPlayerIds = List.unmodifiable(
          initialPlayerIds ?? [for (final entry in entries) entry.id],
        ),
        acquisitions = acquisitions ?? FreeAgentAcquisitionLedger.empty() {
-    validate();
+    validate(releasedPlayerIds: releasedPlayerIds);
   }
 
   factory FreeAgentPool.fromJson(
     Map<String, dynamic> json, {
     int fallbackSeasonYear = 1,
+    Set<String> releasedPlayerIds = const {},
   }) {
     final rawSeasonYear = json['seasonYear'];
     if (rawSeasonYear != null && rawSeasonYear is! int) {
@@ -139,11 +141,17 @@ final class FreeAgentPool {
       if (rawEntry is! Map<String, dynamic>) {
         throw const FormatException('Malformed free-agent entry');
       }
+      final rawPlayer = rawEntry['player'];
+      final playerId = rawPlayer is Map<String, dynamic>
+          ? rawPlayer['id'] as String?
+          : null;
+      final isReleased =
+          playerId != null && releasedPlayerIds.contains(playerId);
       entries.add(
         FreeAgentEntry.fromJson(
           rawEntry,
-          minAge: entryMinAge,
-          maxAge: entryMaxAge,
+          minAge: isReleased ? PlayerCareerProfile.minAge : entryMinAge,
+          maxAge: isReleased ? PlayerCareerProfile.maxAge : entryMaxAge,
         ),
       );
     }
@@ -174,6 +182,7 @@ final class FreeAgentPool {
       entries: entries,
       initialPlayerIds: initialPlayerIds,
       acquisitions: acquisitions,
+      releasedPlayerIds: releasedPlayerIds,
     );
   }
 
@@ -204,7 +213,7 @@ final class FreeAgentPool {
 
   bool contains(PlayerId id) => byId(id) != null;
 
-  void validate() {
+  void validate({Set<String> releasedPlayerIds = const {}}) {
     if (seasonYear < 1) {
       throw FormatException(
         'FreeAgentPool seasonYear must be >= 1, got $seasonYear',
@@ -214,7 +223,11 @@ final class FreeAgentPool {
     final entryMinAge = seasonYear == 1 ? minAge : PlayerCareerProfile.minAge;
     final entryMaxAge = seasonYear == 1 ? maxAge : PlayerCareerProfile.maxAge;
     for (final entry in entries) {
-      entry.validate(minAge: entryMinAge, maxAge: entryMaxAge);
+      final isReleased = releasedPlayerIds.contains(entry.id.value);
+      entry.validate(
+        minAge: isReleased ? PlayerCareerProfile.minAge : entryMinAge,
+        maxAge: isReleased ? PlayerCareerProfile.maxAge : entryMaxAge,
+      );
       if (!seen.add(entry.id.value)) {
         throw FormatException('Duplicate free-agent ID: ${entry.id.value}');
       }
@@ -226,7 +239,7 @@ final class FreeAgentPool {
       }
     }
     for (final id in playerIds) {
-      if (!initialSeen.contains(id)) {
+      if (!initialSeen.contains(id) && !releasedPlayerIds.contains(id)) {
         throw FormatException(
           'Free-agent $id is not part of the initial identity snapshot',
         );
@@ -241,18 +254,19 @@ final class FreeAgentPool {
         );
       }
       final id = acquisition.playerId.value;
-      if (!initialSeen.contains(id)) {
+      final isReleased = releasedPlayerIds.contains(id);
+      if (!initialSeen.contains(id) && !isReleased) {
         throw FormatException(
           'Acquisition references unknown free-agent identity $id',
         );
       }
-      if (!acquiredPlayerIds.add(id)) {
+      if (!acquiredPlayerIds.add(id) && !isReleased) {
         throw FormatException(
           'Free-agent $id has multiple acquisition records',
         );
       }
       final stillAvailable = playerIds.contains(id);
-      if (stillAvailable) {
+      if (stillAvailable && !isReleased) {
         throw FormatException(
           'Acquired free-agent $id is still in the available pool',
         );
@@ -261,7 +275,7 @@ final class FreeAgentPool {
     for (final id in initialPlayerIds) {
       final available = playerIds.contains(id.value);
       final acquired = acquisitions.hasPlayer(id);
-      if (available == acquired) {
+      if (available == acquired && !releasedPlayerIds.contains(id.value)) {
         throw FormatException(
           available
               ? 'Initial free-agent ${id.value} is both available and acquired'

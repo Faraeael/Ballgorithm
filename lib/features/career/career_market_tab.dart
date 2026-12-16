@@ -49,12 +49,12 @@ class CareerMarketTab extends StatelessWidget {
                               '${CareerTradeWindowPolicy.lastTradeRound} '
                               '(${window.roundsRemaining ?? 0} round'
                               '${window.roundsRemaining == 1 ? '' : 's'} remaining). '
-                              'Free agency and the rookie draft remain in '
-                              'read-only mode until Year ${career.currentYear + 1} Offseason.'
+                              'Ordinary free agency and the rookie draft remain closed until Year ${career.currentYear + 1} Offseason; '
+                              'players released during Season ${career.currentYear} may be signed (except by their releasing franchise).'
                         : 'The Round ${CareerTradeWindowPolicy.lastTradeRound} '
                               'regular-season trade deadline has passed. '
-                              'Trading, free agency, and the rookie draft are '
-                              'closed until Year ${career.currentYear + 1} Offseason.')
+                              'Trading, ordinary free agency, and the rookie draft are closed until Year ${career.currentYear + 1} Offseason; '
+                              'players released during Season ${career.currentYear} may still be signed (except by their releasing franchise).')
                   : 'Trading, free agency, and the rookie draft are closed '
                         'during ${CareerUiLabels.phaseName(career.phase)}. '
                         'Draft results and the free-agent pool remain available in '

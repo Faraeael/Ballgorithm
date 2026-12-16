@@ -87,6 +87,8 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
               SizedBox(height: t.space300),
               _buildMultiYearCommitmentsCard(t, career, team),
               SizedBox(height: t.space300),
+              _buildDeadSalaryCard(context, t, career, team),
+              SizedBox(height: t.space300),
               _buildExpiringContractsSection(context, t, career, team),
               SizedBox(height: t.space300),
               _buildAllContractsSection(context, t, career, team),
@@ -577,6 +579,10 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
     final yearsLeft = contract == null
         ? null
         : (contract.startYear + contract.durationYears) - career.currentYear;
+    final futureExt = career.finances.futureExtensionForPlayer(
+      player.id,
+      career.currentYear,
+    );
     final isTwoWay = category == RosterCategory.twoWay;
     final latestDev = PlayerDevelopmentUiHelpers.latestEntryFor(
       career,
@@ -711,7 +717,8 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
                               : moneySpan(context, salary),
                           TextSpan(
                             text:
-                                ' (${yearsLeft == null || yearsLeft <= 0 ? 'Exp' : '${yearsLeft}y'})',
+                                ' (${yearsLeft == null || yearsLeft <= 1 ? 'Expiring' : '${yearsLeft}y'})'
+                                '${futureExt != null ? ' • Ext. Y${futureExt.startYear}' : ''}',
                           ),
                           if (latestDev != null)
                             TextSpan(
@@ -861,18 +868,9 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
     Team team,
   ) {
     final years = [for (var i = 0; i < 4; i++) career.currentYear + i];
-    final schedules = career.finances.schedulesForTeam(team.id);
 
-    int totalForYear(int year) {
-      var sum = 0;
-      for (final s in schedules) {
-        final sal = s.salaryForYear(year);
-        if (sal != null) {
-          sum += sal;
-        }
-      }
-      return sum;
-    }
+    int capForYear(int year) => career.finances.capPayrollFor(team.id, year);
+    int cashForYear(int year) => career.finances.cashPayrollFor(team.id, year);
 
     return Container(
       key: const ValueKey('team-multiyear-commitments-card'),
@@ -923,10 +921,19 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
                   ),
                   SizedBox(width: t.space200),
                   Text.rich(
-                    moneySpan(context, totalForYear(years[i])),
+                    TextSpan(
+                      children: [
+                        const TextSpan(text: 'Cap '),
+                        moneySpan(context, capForYear(years[i])),
+                        if (cashForYear(years[i]) != capForYear(years[i])) ...[
+                          const TextSpan(text: ' • Cash '),
+                          moneySpan(context, cashForYear(years[i])),
+                        ],
+                      ],
+                    ),
                     style: TextStyle(
                       color: i == 0 ? t.accentPrimary : t.textPrimary,
-                      fontSize: 14,
+                      fontSize: 13.5,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -934,6 +941,88 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDeadSalaryCard(
+    BuildContext context,
+    HardwoodCommandTokens t,
+    GmCareer career,
+    Team team,
+  ) {
+    final liabilities = [
+      for (final l in career.finances.guaranteedLiabilities.values)
+        if (l.teamId == team.id &&
+            l.salariesByYear.keys.any((y) => y >= career.currentYear))
+          l,
+    ]..sort((a, b) => a.id.compareTo(b.id));
+
+    return Container(
+      key: const ValueKey('team-dead-salary-card'),
+      padding: EdgeInsets.all(t.space300),
+      decoration: BoxDecoration(
+        color: t.bgSurface,
+        borderRadius: BorderRadius.circular(t.radiusLg),
+        border: Border.all(color: t.borderSubtle),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'DEAD SALARY & RETAINED LIABILITIES (${liabilities.length})',
+            style: TextStyle(
+              color: t.textSecondary,
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.6,
+            ),
+          ),
+          SizedBox(height: t.space200),
+          if (liabilities.isEmpty)
+            Text(
+              'No retained release or retirement liabilities.',
+              style: TextStyle(color: t.textMuted, fontSize: 13.5),
+            )
+          else
+            for (final l in liabilities)
+              Padding(
+                padding: EdgeInsets.only(bottom: t.space100),
+                child: Container(
+                  padding: EdgeInsets.all(t.space200),
+                  decoration: BoxDecoration(
+                    color: t.bgElevated,
+                    borderRadius: BorderRadius.circular(t.radiusSm),
+                    border: Border.all(color: t.borderSubtle),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l.origin == LiabilityOrigin.release
+                            ? 'Release Dead Salary (S${l.originYear}) • ${l.originalCategory.displayName}'
+                            : 'Retirement Liability • ${l.originalCategory.displayName}',
+                        style: TextStyle(
+                          color: t.textPrimary,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Player ${l.playerId.value} • '
+                        '${[for (final e in l.salariesByYear.entries)
+                          if (e.key >= career.currentYear) 'S${e.key}: ${e.value} CU'].join(', ')}',
+                        style: TextStyle(
+                          color: t.textSecondary,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
         ],
       ),
     );
@@ -1053,6 +1142,10 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
     final yearsLeft = contract == null
         ? 0
         : (contract.startYear + contract.durationYears) - career.currentYear;
+    final futureExt = career.finances.futureExtensionForPlayer(
+      player.id,
+      career.currentYear,
+    );
     final category = team.roster.categoryOf(player.id);
     final isTwoWay = category == RosterCategory.twoWay;
 
@@ -1088,7 +1181,8 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
                     Text(
                       '${player.position.shortName} • ${isTwoWay ? '2-Way' : 'Standard'} • '
                       '${yearsLeft <= 1 ? 'Expiring' : '$yearsLeft yrs left'} • '
-                      '${schedule?.guaranteedYears ?? 0} gtd',
+                      '${schedule?.guaranteedYears ?? 0} gtd'
+                      '${futureExt != null ? ' • Ext. Signed (Y${futureExt.startYear})' : ''}',
                       style: TextStyle(color: t.textSecondary, fontSize: 13.5),
                     ),
                   ],
@@ -1147,6 +1241,7 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
       MaterialPageRoute<void>(
         builder: (_) => CareerPlayerProfileScreen(
           initialTabIndex: initialTab,
+          controller: widget.controller,
           dossier: RosteredPlayerDossier(
             player: player,
             team: team,
