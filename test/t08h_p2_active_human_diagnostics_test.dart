@@ -231,6 +231,9 @@ void main() {
                 ..remove('incomingTradeOfferCheckpoints')
                 ..remove('developmentPolicyVersion')
                 ..remove('developmentHistory')
+                ..remove('extensionOfferLedger')
+                ..remove('releaseLedger')
+                ..remove('aiContractCheckpoints')
                 ..remove('emergencySettlement');
           (migratedV15['regularSeasonState'] as Map<String, dynamic>).remove(
             'schedule',
@@ -328,6 +331,9 @@ void main() {
                 ..remove('incomingTradeOfferCheckpoints')
                 ..remove('developmentPolicyVersion')
                 ..remove('developmentHistory')
+                ..remove('extensionOfferLedger')
+                ..remove('releaseLedger')
+                ..remove('aiContractCheckpoints')
                 ..remove('emergencySettlement');
           (scheduledV16['regularSeasonState'] as Map<String, dynamic>).remove(
             'gameInputSnapshots',
@@ -524,6 +530,9 @@ void main() {
                 ..remove('incomingTradeOfferCheckpoints')
                 ..remove('developmentPolicyVersion')
                 ..remove('developmentHistory')
+                ..remove('extensionOfferLedger')
+                ..remove('releaseLedger')
+                ..remove('aiContractCheckpoints')
                 ..remove('emergencySettlement');
           final legacySeason =
               legacyV17['regularSeasonState'] as Map<String, dynamic>;
@@ -2813,6 +2822,9 @@ Future<GmCareer?> _reportStartingSituationSeasons(
             ..remove('incomingTradeOfferCheckpoints')
             ..remove('developmentPolicyVersion')
             ..remove('developmentHistory')
+            ..remove('extensionOfferLedger')
+            ..remove('releaseLedger')
+            ..remove('aiContractCheckpoints')
             ..remove('emergencySettlement');
       final migratedPartialV19 = GmCareerCodec.decode(
         jsonEncode(partialV19Save),
@@ -2891,6 +2903,9 @@ Future<GmCareer?> _reportStartingSituationSeasons(
             ..remove('incomingTradeOfferCheckpoints')
             ..remove('developmentPolicyVersion')
             ..remove('developmentHistory')
+            ..remove('extensionOfferLedger')
+            ..remove('releaseLedger')
+            ..remove('aiContractCheckpoints')
             ..remove('emergencySettlement');
       final migratedV19PlayIn = GmCareerCodec.decode(jsonEncode(v19PlayInSave));
       expect(migratedV19PlayIn.schemaVersion, GmCareer.currentSchemaVersion);
@@ -3477,6 +3492,9 @@ String _v18Json(GmCareer career) {
     ..remove('incomingTradeOfferCheckpoints')
     ..remove('developmentPolicyVersion')
     ..remove('developmentHistory')
+    ..remove('extensionOfferLedger')
+    ..remove('releaseLedger')
+    ..remove('aiContractCheckpoints')
     ..remove('emergencySettlement');
   return jsonEncode(save);
 }
@@ -3500,6 +3518,9 @@ String _v19Json(GmCareer career) {
     ..remove('incomingTradeOfferCheckpoints')
     ..remove('developmentPolicyVersion')
     ..remove('developmentHistory')
+    ..remove('extensionOfferLedger')
+    ..remove('releaseLedger')
+    ..remove('aiContractCheckpoints')
     ..remove('emergencySettlement');
   return jsonEncode(save);
 }

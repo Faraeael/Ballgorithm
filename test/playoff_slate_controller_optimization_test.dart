@@ -255,7 +255,10 @@ GmCareer _buildPlayoffCareer() {
       );
     }
     updatedRounds.add(
-      RegularSeasonRound(roundNumber: round.roundNumber, fixtures: updatedFixtures),
+      RegularSeasonRound(
+        roundNumber: round.roundNumber,
+        fixtures: updatedFixtures,
+      ),
     );
   }
   c = c.copyWith(

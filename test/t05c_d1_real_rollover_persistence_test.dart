@@ -470,7 +470,7 @@ void main() {
 
       // Current schema v33 persists receipts, provenance, and checkpoint state.
       expect(reloaded.schemaVersion, GmCareer.currentSchemaVersion);
-      expect(GmCareer.currentSchemaVersion, 34);
+      expect(GmCareer.currentSchemaVersion, 35);
       final reencoded = GmCareerCodec.encode(reloaded);
       final redecoded = GmCareerCodec.decode(reencoded);
       expect(redecoded.currentYear, 2);

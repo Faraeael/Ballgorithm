@@ -307,6 +307,9 @@ void main() {
         v24Map.remove('incomingTradeOfferCheckpoints');
         v24Map.remove('developmentPolicyVersion');
         v24Map.remove('developmentHistory');
+        v24Map.remove('extensionOfferLedger');
+        v24Map.remove('releaseLedger');
+        v24Map.remove('aiContractCheckpoints');
         v24Map.remove('emergencySettlement');
         File(
           '${s.resolvePath('legacy_slot')}.bak',

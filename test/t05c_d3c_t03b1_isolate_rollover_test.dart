@@ -25,6 +25,9 @@ String _projectV27Sha(String encoded) {
     ..remove('incomingTradeOfferCheckpoints')
     ..remove('developmentPolicyVersion')
     ..remove('developmentHistory')
+    ..remove('extensionOfferLedger')
+    ..remove('releaseLedger')
+    ..remove('aiContractCheckpoints')
     ..remove('emergencySettlement');
   return _sha256(jsonEncode(value));
 }
