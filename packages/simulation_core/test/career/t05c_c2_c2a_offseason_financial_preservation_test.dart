@@ -220,6 +220,13 @@ GmCareer _buildYear2CareerForClearance({
     freeAgentMarket: FreeAgentMarketState.initial(seasonYear: 2),
     offseasonClearance: OffseasonClearanceState.initial(seasonYear: 2),
     hardshipSettlement: HardshipSettlement.initial(seasonYear: 2),
+    aiContractCheckpoints: const [
+      AiContractCheckpoint(
+        seasonYear: 2,
+        kind: AiContractCheckpointKind.openingOffseason,
+        disposition: AiContractCheckpointDisposition.completed,
+      ),
+    ],
     finances: y2Finances,
     retiredPlayers: [
       RetiredPlayerRecord(

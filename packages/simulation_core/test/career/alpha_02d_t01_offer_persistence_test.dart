@@ -100,10 +100,13 @@ void main() {
             ..remove('incomingTradeOffers')
             ..remove('incomingTradeOfferCheckpoints')
             ..remove('developmentPolicyVersion')
-            ..remove('developmentHistory');
+            ..remove('developmentHistory')
+            ..remove('extensionOfferLedger')
+            ..remove('releaseLedger')
+            ..remove('aiContractCheckpoints');
       final migrated = GmCareerCodec.decode(jsonEncode(raw));
 
-      expect(migrated.schemaVersion, 34);
+      expect(migrated.schemaVersion, 35);
       expect(migrated.incomingTradeOffers, isEmpty);
       expect(
         migrated.incomingTradeOfferCheckpoints.map(

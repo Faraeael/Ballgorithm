@@ -350,6 +350,9 @@ void main() {
       v17Map.remove('incomingTradeOfferCheckpoints');
       v17Map.remove('developmentPolicyVersion');
       v17Map.remove('developmentHistory');
+      v17Map.remove('extensionOfferLedger');
+      v17Map.remove('releaseLedger');
+      v17Map.remove('aiContractCheckpoints');
       v17Map.remove('seasonHistory');
       v17Map.remove('retiredPlayers');
       v17Map.remove('seasonSettlements');
@@ -374,7 +377,16 @@ void main() {
       }
       final migrated = GmCareerCodec.decode(jsonEncode(v17Map));
       expect(migrated.schemaVersion, GmCareer.currentSchemaVersion);
-      expect(GmCareerCodec.encode(migrated), equals(v20Json));
+      expect(migrated.extensionOfferLedger.attempts, isEmpty);
+      expect(migrated.releaseLedger.records, isEmpty);
+      final migratedMap =
+          jsonDecode(GmCareerCodec.encode(migrated)) as Map<String, dynamic>;
+      final expectedMap =
+          Map<String, dynamic>.of(jsonDecode(v20Json) as Map<String, dynamic>)
+            ..['extensionOfferLedger'] = migratedMap['extensionOfferLedger']
+            ..['releaseLedger'] = migratedMap['releaseLedger']
+            ..['aiContractCheckpoints'] = migratedMap['aiContractCheckpoints'];
+      expect(migratedMap, equals(expectedMap));
     });
   });
 }

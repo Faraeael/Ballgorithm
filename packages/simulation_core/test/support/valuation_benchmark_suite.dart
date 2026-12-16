@@ -108,6 +108,7 @@ GmCareer cachedBaseYear2Season() {
       );
     }
   }
+  next = _skipAiContractCheckpoints(next);
   next = clearOffseason(next);
   return _cachedY2Season = scheduledSeason(next);
 }
@@ -143,7 +144,7 @@ GmCareer buildBenchLeague({
           situation: userSituation,
         );
   if (completeDraftAndSignings) {
-    career = clearOffseason(career);
+    career = clearOffseason(_skipAiContractCheckpoints(career));
   }
   if (enterRegularSeason) {
     career = scheduledSeason(career);
@@ -169,6 +170,22 @@ GmCareer buildBenchLeague({
     );
   }
   return career;
+}
+
+GmCareer _skipAiContractCheckpoints(GmCareer career) {
+  final existingKeys = {for (final c in career.aiContractCheckpoints) c.key};
+  return career.copyWith(
+    aiContractCheckpoints: [
+      ...career.aiContractCheckpoints,
+      for (final kind in AiContractCheckpointKind.values)
+        if (!existingKeys.contains('${career.currentYear}:${kind.jsonValue}'))
+          AiContractCheckpoint(
+            seasonYear: career.currentYear,
+            kind: kind,
+            disposition: AiContractCheckpointDisposition.skippedByMigration,
+          ),
+    ],
+  );
 }
 
 GmCareer customizeBenchCareer(
@@ -273,6 +290,12 @@ GmCareer _applyFinancesOverrides(
   Map<String, int> customGuaranteedYears = const {},
 }) {
   final finances = career.finances;
+  final overriddenPlayerIds = {
+    for (final contract in finances.contracts.values)
+      if (customAnnualSalaries.containsKey(contract.id) ||
+          customGuaranteedYears.containsKey(contract.id))
+        contract.playerId,
+  };
   final updatedContracts = <PlayerContract>[];
   final updatedSchedules = <ContractFinancials>[];
   for (final contract in finances.contracts.values) {
@@ -281,6 +304,10 @@ GmCareer _applyFinancesOverrides(
         customAnnualSalaries.containsKey(contract.id) ||
         customGuaranteedYears.containsKey(contract.id);
     if (!hasOverride) {
+      if (contract.source == ContractSource.extension &&
+          overriddenPlayerIds.contains(contract.playerId)) {
+        continue;
+      }
       updatedContracts.add(contract);
       updatedSchedules.add(schedule);
       continue;

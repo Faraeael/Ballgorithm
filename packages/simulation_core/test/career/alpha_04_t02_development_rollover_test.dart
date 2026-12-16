@@ -436,6 +436,9 @@ void main() {
           ..remove('developmentHistory')
           ..remove('extensionOfferLedger')
           ..remove('releaseLedger')
+          ..remove('aiContractCheckpoints')
+          ..remove('extensionOfferLedger')
+          ..remove('releaseLedger')
           ..remove('aiContractCheckpoints');
 
         final migrated = GmCareerCodec.decode(jsonEncode(v33Map));

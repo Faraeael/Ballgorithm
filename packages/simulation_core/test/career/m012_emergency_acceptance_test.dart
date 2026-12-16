@@ -285,7 +285,10 @@ void main() {
         ..remove('incomingTradeOffers')
         ..remove('incomingTradeOfferCheckpoints')
         ..remove('developmentPolicyVersion')
-        ..remove('developmentHistory');
+        ..remove('developmentHistory')
+        ..remove('extensionOfferLedger')
+        ..remove('releaseLedger')
+        ..remove('aiContractCheckpoints');
       final migratedV32 = GmCareerCodec.decode(jsonEncode(v32));
       expect(
         migratedV32.emergencySettlement!.toJson(),

@@ -105,7 +105,7 @@ void main() {
       expect(traded.userRotation, same(scheduled.userRotation));
 
       final reloaded = GmCareerCodec.decode(GmCareerCodec.encode(traded));
-      expect(reloaded.schemaVersion, 34);
+      expect(reloaded.schemaVersion, 35);
       expect(reloaded.tradeHistory.last.completedRounds, 1);
       expect(reloaded.tradeHistory.last.phase, CareerPhase.regularSeason);
     },
@@ -372,6 +372,9 @@ void main() {
         ..remove('incomingTradeOfferCheckpoints')
         ..remove('developmentPolicyVersion')
         ..remove('developmentHistory')
+        ..remove('extensionOfferLedger')
+        ..remove('releaseLedger')
+        ..remove('aiContractCheckpoints')
         ..['tradeHistory'] = [
           Map<String, dynamic>.of(baseReceipt)
             ..remove('phase')
@@ -384,7 +387,7 @@ void main() {
         legacyPayload.remove('emergencySettlement');
       }
       final migrated = GmCareerCodec.decode(jsonEncode(legacyPayload));
-      expect(migrated.schemaVersion, 34);
+      expect(migrated.schemaVersion, 35);
       expect(migrated.tradeHistory.single.phase, CareerPhase.openingOffseason);
       expect(migrated.tradeHistory.single.completedRounds, isNull);
 
@@ -397,6 +400,9 @@ void main() {
         ..remove('incomingTradeOfferCheckpoints')
         ..remove('developmentPolicyVersion')
         ..remove('developmentHistory')
+        ..remove('extensionOfferLedger')
+        ..remove('releaseLedger')
+        ..remove('aiContractCheckpoints')
         ..['tradeHistory'] = [
           Map<String, dynamic>.of(baseReceipt)
             ..remove('origin')

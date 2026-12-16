@@ -273,7 +273,7 @@ void main() {
         final rollover = const SeasonRolloverService()
             .prepareArchiveAndRollover(current: playoffs);
         expect(rollover.rolloverResult.nextCareer.currentYear, 2);
-        expect(rollover.rolloverResult.nextCareer.schemaVersion, 34);
+        expect(rollover.rolloverResult.nextCareer.schemaVersion, 35);
       },
     );
 
@@ -292,7 +292,10 @@ void main() {
           ..remove('incomingTradeOffers')
           ..remove('incomingTradeOfferCheckpoints')
           ..remove('developmentPolicyVersion')
-          ..remove('developmentHistory');
+          ..remove('developmentHistory')
+          ..remove('extensionOfferLedger')
+          ..remove('releaseLedger')
+          ..remove('aiContractCheckpoints');
         final migratedV28 = GmCareerCodec.decode(jsonEncode(v28Map));
         expect(migratedV28.futureDraftPicks.length, 180);
 
@@ -304,7 +307,10 @@ void main() {
           ..remove('incomingTradeOffers')
           ..remove('incomingTradeOfferCheckpoints')
           ..remove('developmentPolicyVersion')
-          ..remove('developmentHistory');
+          ..remove('developmentHistory')
+          ..remove('extensionOfferLedger')
+          ..remove('releaseLedger')
+          ..remove('aiContractCheckpoints');
         final migratedV29 = GmCareerCodec.decode(jsonEncode(v29Map));
         expect(migratedV29.futureDraftPicks.length, 180);
         expect(CareerTradeWindowPolicy.evaluate(opening).isOpen, isTrue);
@@ -314,7 +320,7 @@ void main() {
           opening.copyWith(futureDraftPicks: migratedV29.futureDraftPicks),
         );
         final roundTripped = GmCareerCodec.decode(v31Json);
-        expect(roundTripped.schemaVersion, 34);
+        expect(roundTripped.schemaVersion, 35);
         expect(
           roundTripped.futureDraftPicks,
           equals(migratedV29.futureDraftPicks),

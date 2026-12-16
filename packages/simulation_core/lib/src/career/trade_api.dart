@@ -728,6 +728,7 @@ abstract final class TradeOfferService {
     );
     return _supersedeCounteroffer(current, executed, offerId);
   }
+
   static GmCareer _supersedeCounteroffer(
     GmCareer career,
     GmCareer executedCareer,

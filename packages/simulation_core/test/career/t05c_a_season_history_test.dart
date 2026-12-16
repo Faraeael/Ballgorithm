@@ -354,6 +354,9 @@ String _asV20Json(GmCareer career) {
   map.remove('incomingTradeOfferCheckpoints');
   map.remove('developmentPolicyVersion');
   map.remove('developmentHistory');
+  map.remove('extensionOfferLedger');
+  map.remove('releaseLedger');
+  map.remove('aiContractCheckpoints');
   map.remove('seasonHistory');
   map.remove('retiredPlayers');
   map.remove('seasonSettlements');
@@ -455,6 +458,9 @@ void main() {
               ..remove('incomingTradeOfferCheckpoints')
               ..remove('developmentPolicyVersion')
               ..remove('developmentHistory')
+              ..remove('extensionOfferLedger')
+              ..remove('releaseLedger')
+              ..remove('aiContractCheckpoints')
               ..remove('seasonHistory')
               ..remove('retiredPlayers')
               ..remove('seasonSettlements')
@@ -659,6 +665,9 @@ void main() {
       v17Map.remove('incomingTradeOfferCheckpoints');
       v17Map.remove('developmentPolicyVersion');
       v17Map.remove('developmentHistory');
+      v17Map.remove('extensionOfferLedger');
+      v17Map.remove('releaseLedger');
+      v17Map.remove('aiContractCheckpoints');
       v17Map.remove('seasonHistory');
       v17Map.remove('retiredPlayers');
       v17Map.remove('seasonSettlements');
@@ -684,7 +693,16 @@ void main() {
       final migrated = GmCareerCodec.decode(jsonEncode(v17Map));
       expect(migrated.schemaVersion, GmCareerCodec.currentSchemaVersion);
       expect(migrated.seasonHistory, isEmpty);
-      expect(GmCareerCodec.encode(migrated), equals(v21Json));
+      expect(migrated.extensionOfferLedger.attempts, isEmpty);
+      expect(migrated.releaseLedger.records, isEmpty);
+      final migratedMap =
+          jsonDecode(GmCareerCodec.encode(migrated)) as Map<String, dynamic>;
+      final expectedMap =
+          Map<String, dynamic>.of(jsonDecode(v21Json) as Map<String, dynamic>)
+            ..['extensionOfferLedger'] = migratedMap['extensionOfferLedger']
+            ..['releaseLedger'] = migratedMap['releaseLedger']
+            ..['aiContractCheckpoints'] = migratedMap['aiContractCheckpoints'];
+      expect(migratedMap, equals(expectedMap));
     });
   });
 }

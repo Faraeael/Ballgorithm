@@ -228,6 +228,9 @@ void main() {
       ..remove('developmentHistory')
       ..remove('extensionOfferLedger')
       ..remove('releaseLedger')
+      ..remove('aiContractCheckpoints')
+      ..remove('extensionOfferLedger')
+      ..remove('releaseLedger')
       ..remove('aiContractCheckpoints');
     expect(GmCareerCodec.decode(jsonEncode(v27)).tradeHistory, isEmpty);
     expect(
@@ -243,6 +246,9 @@ void main() {
           ..remove('incomingTradeOfferCheckpoints')
           ..remove('developmentPolicyVersion')
           ..remove('developmentHistory')
+          ..remove('extensionOfferLedger')
+          ..remove('releaseLedger')
+          ..remove('aiContractCheckpoints')
           ..remove('extensionOfferLedger')
           ..remove('releaseLedger')
           ..remove('aiContractCheckpoints');

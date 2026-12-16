@@ -629,8 +629,14 @@ void main() {
         v24Map.remove('aiContractCheckpoints');
         v24Map.remove('developmentPolicyVersion');
         v24Map.remove('developmentHistory');
+        v24Map.remove('extensionOfferLedger');
+        v24Map.remove('releaseLedger');
+        v24Map.remove('aiContractCheckpoints');
         v24Map.remove('developmentPolicyVersion');
         v24Map.remove('developmentHistory');
+        v24Map.remove('extensionOfferLedger');
+        v24Map.remove('releaseLedger');
+        v24Map.remove('aiContractCheckpoints');
         // Injecting marketHistory on v24 fails
         expect(
           () => GmCareerCodec.decode(jsonEncode(v24Map)),

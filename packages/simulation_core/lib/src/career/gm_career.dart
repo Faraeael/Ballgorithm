@@ -2307,14 +2307,18 @@ final class GmCareer {
       final schedule = contract == null
           ? null
           : finances.scheduleFor(contract.id);
+      final baseContractId = PlayerContract.idFor(
+        acquisition.playerId,
+        settlement.seasonYear,
+      );
+      final expectedContractId =
+          releaseLedger.hasTerminatedContract(baseContractId)
+          ? '$baseContractId-r${releaseLedger.releasesForPlayerInSeason(acquisition.playerId, settlement.seasonYear).length}'
+          : baseContractId;
       if (contract == null ||
           schedule == null ||
           acquisition.contractId != contract.id ||
-          contract.id !=
-              PlayerContract.idFor(
-                acquisition.playerId,
-                settlement.seasonYear,
-              ) ||
+          contract.id != expectedContractId ||
           contract.teamId != offer.teamId ||
           contract.category != RosterCategory.standard ||
           contract.durationYears != offer.durationYears ||

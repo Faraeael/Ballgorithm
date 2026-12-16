@@ -349,6 +349,9 @@ void main() {
         v23Map.remove('incomingTradeOfferCheckpoints');
         v23Map.remove('developmentPolicyVersion');
         v23Map.remove('developmentHistory');
+        v23Map.remove('extensionOfferLedger');
+        v23Map.remove('releaseLedger');
+        v23Map.remove('aiContractCheckpoints');
         v23Map.remove('carriedUnsignedProspects');
         v23Map.remove('marketHistory');
         v23Map.remove('userRotation');
@@ -366,14 +369,20 @@ void main() {
               ..remove('autonomousTradeMarketCheckpoints')
               ..remove('incomingTradeOfferCheckpoints')
               ..remove('developmentPolicyVersion')
-              ..remove('developmentHistory');
+              ..remove('developmentHistory')
+              ..remove('extensionOfferLedger')
+              ..remove('releaseLedger')
+              ..remove('aiContractCheckpoints');
         final currentJson =
             jsonDecode(GmCareerCodec.encode(completedChamp))
                   as Map<String, dynamic>
               ..remove('autonomousTradeMarketCheckpoints')
               ..remove('incomingTradeOfferCheckpoints')
               ..remove('developmentPolicyVersion')
-              ..remove('developmentHistory');
+              ..remove('developmentHistory')
+              ..remove('extensionOfferLedger')
+              ..remove('releaseLedger')
+              ..remove('aiContractCheckpoints');
         expect(migratedJson, equals(currentJson));
         expect(
           migratedFromV23.autonomousTradeMarketCheckpoints

@@ -280,9 +280,9 @@ void main() {
     final user = _career.userFranchiseId;
     final salaryByContract = {
       for (final contract in _career.finances.contracts.values)
-        contract.id: _career.finances
-            .scheduleFor(contract.id)!
-            .salaryForYear(_career.currentYear)!,
+        contract.id: ?_career.finances
+            .scheduleFor(contract.id)
+            ?.salaryForYear(_career.currentYear),
     };
     int salary(String contractId) => salaryByContract[contractId]!;
     var originalCashDelta = 0;

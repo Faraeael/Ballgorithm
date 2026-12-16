@@ -94,16 +94,27 @@ void main() {
         ..remove('incomingTradeOffers')
         ..remove('incomingTradeOfferCheckpoints')
         ..remove('developmentPolicyVersion')
-        ..remove('developmentHistory');
+        ..remove('developmentHistory')
+        ..remove('extensionOfferLedger')
+        ..remove('releaseLedger')
+        ..remove('aiContractCheckpoints');
       final migrated26 = GmCareerCodec.decode(jsonEncode(v26));
-      expect(migrated26.schemaVersion, 34);
+      expect(migrated26.schemaVersion, 35);
       expect(migrated26.tradeHistory, isEmpty);
       expect(migrated26.staff.coachingEnabled, isFalse);
       expect(
         jsonEncode(migrated26.finances.toJson()),
         jsonEncode(cleared.finances.toJson()),
       );
-      expect(GmCareerCodec.encode(migrated26), GmCareerCodec.encode(cleared));
+      expect(migrated26.extensionOfferLedger.attempts, isEmpty);
+      expect(migrated26.releaseLedger.records, isEmpty);
+      final migratedMap =
+          jsonDecode(GmCareerCodec.encode(migrated26)) as Map<String, dynamic>;
+      final expectedMap = Map<String, dynamic>.of(current)
+        ..['extensionOfferLedger'] = migratedMap['extensionOfferLedger']
+        ..['releaseLedger'] = migratedMap['releaseLedger']
+        ..['aiContractCheckpoints'] = migratedMap['aiContractCheckpoints'];
+      expect(migratedMap, equals(expectedMap));
 
       final v27 = Map<String, dynamic>.of(current)
         ..['schemaVersion'] = 27
@@ -114,9 +125,12 @@ void main() {
         ..remove('incomingTradeOffers')
         ..remove('incomingTradeOfferCheckpoints')
         ..remove('developmentPolicyVersion')
-        ..remove('developmentHistory');
+        ..remove('developmentHistory')
+        ..remove('extensionOfferLedger')
+        ..remove('releaseLedger')
+        ..remove('aiContractCheckpoints');
       final migrated27 = GmCareerCodec.decode(jsonEncode(v27));
-      expect(migrated27.schemaVersion, 34);
+      expect(migrated27.schemaVersion, 35);
       expect(migrated27.tradeHistory, isEmpty);
       expect(migrated27.finances.toJson(), cleared.finances.toJson());
 

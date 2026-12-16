@@ -501,6 +501,9 @@ void main() {
       raw.remove('incomingTradeOfferCheckpoints');
       raw.remove('developmentPolicyVersion');
       raw.remove('developmentHistory');
+      raw.remove('extensionOfferLedger');
+      raw.remove('releaseLedger');
+      raw.remove('aiContractCheckpoints');
       for (final receipt in raw['tradeHistory'] as List) {
         receipt
           ..remove('origin')
@@ -530,7 +533,10 @@ void main() {
             ..remove('incomingTradeOffers')
             ..remove('incomingTradeOfferCheckpoints')
             ..remove('developmentPolicyVersion')
-            ..remove('developmentHistory');
+            ..remove('developmentHistory')
+            ..remove('extensionOfferLedger')
+            ..remove('releaseLedger')
+            ..remove('aiContractCheckpoints');
       expect(
         () => GmCareerCodec.decode(jsonEncode(preV32WithMarker)),
         throwsA(isA<FormatException>()),
@@ -565,6 +571,9 @@ void main() {
       beforeRaw.remove('incomingTradeOfferCheckpoints');
       beforeRaw.remove('developmentPolicyVersion');
       beforeRaw.remove('developmentHistory');
+      beforeRaw.remove('extensionOfferLedger');
+      beforeRaw.remove('releaseLedger');
+      beforeRaw.remove('aiContractCheckpoints');
       final beforeMigration = GmCareerCodec.decode(jsonEncode(beforeRaw));
       expect(beforeMigration.autonomousTradeMarketCheckpoints, isEmpty);
     },

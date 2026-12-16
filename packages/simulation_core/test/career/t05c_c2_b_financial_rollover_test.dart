@@ -312,6 +312,9 @@ void main() {
         v23Map.remove('incomingTradeOfferCheckpoints');
         v23Map.remove('developmentPolicyVersion');
         v23Map.remove('developmentHistory');
+        v23Map.remove('extensionOfferLedger');
+        v23Map.remove('releaseLedger');
+        v23Map.remove('aiContractCheckpoints');
         v23Map.remove('carriedUnsignedProspects');
         v23Map.remove('marketHistory');
         v23Map.remove('userRotation');
@@ -340,6 +343,9 @@ void main() {
               ..remove('developmentHistory')
               ..remove('extensionOfferLedger')
               ..remove('releaseLedger')
+              ..remove('aiContractCheckpoints')
+              ..remove('extensionOfferLedger')
+              ..remove('releaseLedger')
               ..remove('aiContractCheckpoints');
         final nativeState =
             jsonDecode(GmCareerCodec.encode(completedChamp))
@@ -348,6 +354,9 @@ void main() {
               ..remove('incomingTradeOfferCheckpoints')
               ..remove('developmentPolicyVersion')
               ..remove('developmentHistory')
+              ..remove('extensionOfferLedger')
+              ..remove('releaseLedger')
+              ..remove('aiContractCheckpoints')
               ..remove('extensionOfferLedger')
               ..remove('releaseLedger')
               ..remove('aiContractCheckpoints');
@@ -820,6 +829,9 @@ void main() {
         badV23.remove('incomingTradeOfferCheckpoints');
         badV23.remove('developmentPolicyVersion');
         badV23.remove('developmentHistory');
+        badV23.remove('extensionOfferLedger');
+        badV23.remove('releaseLedger');
+        badV23.remove('aiContractCheckpoints');
         finMap['schemaVersion'] = 1;
         finMap.remove('guaranteedLiabilities');
         finMap.remove('debtByTeam');

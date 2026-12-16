@@ -46,7 +46,20 @@ GmCareer _marketCareerWithRosterSurplus() {
     agreedFirstYearSalary: FinancialRules.minimumSalary,
   );
   return completedRegularSeasonThrough(
-    scheduledSeason(clearOffseason(acquired)),
+    scheduledSeason(
+      clearOffseason(
+        acquired.copyWith(
+          aiContractCheckpoints: [
+            for (final kind in AiContractCheckpointKind.values)
+              AiContractCheckpoint(
+                seasonYear: acquired.currentYear,
+                kind: kind,
+                disposition: AiContractCheckpointDisposition.skippedByMigration,
+              ),
+          ],
+        ),
+      ),
+    ),
     completedRounds: 10,
   );
 }

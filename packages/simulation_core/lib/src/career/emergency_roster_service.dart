@@ -497,6 +497,11 @@ final class EmergencyRosterService {
             if (!acquiredIds.contains(entry.id.value)) entry,
         ],
         initialPlayerIds: career.freeAgentPool.initialPlayerIds,
+        releasedPlayerIds: {
+          for (final record in career.releaseLedger.records)
+            if (record.seasonYear == career.freeAgentPool.seasonYear)
+              record.playerId.value,
+        },
         acquisitions: acquisitions,
       ),
       finances: finances,

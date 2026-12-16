@@ -10,6 +10,9 @@ String _asV21Json(GmCareer career) {
   map.remove('incomingTradeOfferCheckpoints');
   map.remove('developmentPolicyVersion');
   map.remove('developmentHistory');
+  map.remove('extensionOfferLedger');
+  map.remove('releaseLedger');
+  map.remove('aiContractCheckpoints');
   map.remove('retiredPlayers');
   map.remove('seasonSettlements');
   map.remove('careerDraftRights');

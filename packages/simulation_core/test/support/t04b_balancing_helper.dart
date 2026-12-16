@@ -1132,7 +1132,30 @@ Map<String, Object?> computeConsolidatedBalancingComparison() {
   );
   final afterStep1 = step1Cand;
   // Advance Year 1 through rollover into Year 2!
-  final y1RegDone = completeSeason(scheduledSeason(clearOffseason(afterStep1)));
+  final existingKeys = {
+    for (final c in afterStep1.aiContractCheckpoints) c.key,
+  };
+  final y1RegDone = completeSeason(
+    scheduledSeason(
+      clearOffseason(
+        afterStep1.copyWith(
+          aiContractCheckpoints: [
+            ...afterStep1.aiContractCheckpoints,
+            for (final kind in AiContractCheckpointKind.values)
+              if (!existingKeys.contains(
+                '${afterStep1.currentYear}:${kind.jsonValue}',
+              ))
+                AiContractCheckpoint(
+                  seasonYear: afterStep1.currentYear,
+                  kind: kind,
+                  disposition:
+                      AiContractCheckpointDisposition.skippedByMigration,
+                ),
+          ],
+        ),
+      ),
+    ),
+  );
   final y2AfterRollover = const SeasonRolloverService()
       .prepareArchiveAndRollover(
         current: y1RegDone,
