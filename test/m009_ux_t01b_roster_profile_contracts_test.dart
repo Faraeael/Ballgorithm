@@ -207,6 +207,11 @@ void main() {
           findsOneWidget,
         );
         expect(find.textContaining('41,000'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.textContaining('EXPIRING CONTRACTS'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
         expect(find.textContaining('EXPIRING CONTRACTS'), findsOneWidget);
         await tester.scrollUntilVisible(
           find.textContaining('ACTIVE CONTRACT COMMITMENTS'),

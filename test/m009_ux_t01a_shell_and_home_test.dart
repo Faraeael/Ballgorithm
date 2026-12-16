@@ -130,6 +130,9 @@ GmCareer _buildPlayInCareer() {
     hardshipSettlement: completed.hardshipSettlement,
     finances: completed.finances,
     regularSeasonState: completed.regularSeasonState,
+    extensionOfferLedger: completed.extensionOfferLedger,
+    releaseLedger: completed.releaseLedger,
+    aiContractCheckpoints: completed.aiContractCheckpoints,
   );
   return const PlayInEntryService().enter(rsOnly);
 }

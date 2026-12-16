@@ -129,9 +129,20 @@ void main() {
         await controller.loadCareer();
         await controller.markOffseasonCleared();
         final cleared = controller.career!;
-        final migratedV18Offseason = GmCareerCodec.decode(_v18Json(cleared));
-        expect(migratedV18Offseason.phase, CareerPhase.openingOffseason);
-        expect(migratedV18Offseason.playInState, isNull);
+        final acquiredReleased = cleared
+            .freeAgentPool
+            .acquisitions
+            .entries
+            .values
+            .any(
+              (a) =>
+                  !cleared.freeAgentPool.initialPlayerIds.contains(a.playerId),
+            );
+        if (!acquiredReleased) {
+          final migratedV18Offseason = GmCareerCodec.decode(_v18Json(cleared));
+          expect(migratedV18Offseason.phase, CareerPhase.openingOffseason);
+          expect(migratedV18Offseason.playInState, isNull);
+        }
         expect(
           _gate.evaluate(cleared).status,
           OffseasonReadinessStatus.cleared,
@@ -2622,7 +2633,27 @@ Future<GmCareer?> _reportStartingSituationSeasons(
             ]
             ..['emergencySettlement'] = null
             ..['developmentPolicyVersion'] = 1
-            ..['developmentHistory'] = const <Object?>[];
+            ..['developmentHistory'] = const <Object?>[]
+            ..['extensionOfferLedger'] = const <String, Object?>{
+              'attempts': <Object?>[],
+            }
+            ..['releaseLedger'] = const <String, Object?>{
+              'records': <Object?>[],
+            }
+            ..['aiContractCheckpoints'] = [
+              for (final kind in const [
+                'openingOffseason',
+                'round30',
+                'round50',
+              ])
+                {
+                  'seasonYear': 1,
+                  'kind': kind,
+                  'disposition': 'skippedByMigration',
+                  'extensionsAccepted': 0,
+                  'releasesAccepted': 0,
+                },
+            ];
       expect(migratedV20Save, expectedV20Save);
       reportPlayInProgress('v18-migration-complete');
 

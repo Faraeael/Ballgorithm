@@ -72,9 +72,9 @@ void main() {
   // schemaVersion 26 restored, the career hashes are exactly the v26 values
   // f3b6dbbf… (Y2) and 0b02462c… (Y3); archive digests are unchanged.
   // (v26 itself was v25 30bbf735…/d900d14c… plus M010 `userRotation`.)
-  // ALPHA-04 schema v34 deterministic Y2 baseline with annual player development:
+  // ALPHA-05 schema v35 deterministic Y2 baseline with AI contract management:
   const baselineY2CareerSha =
-      '7873f024dce69d2f386cd3b878923716a83346ef99ed79c00dcd4099b7017b43';
+      '446316c146626a980796dd7294683b24c6992dc705820ffe2beaa102f7dc2d31';
 
   late GmCareer y1Completed;
   late GmCareer y2Completed;
