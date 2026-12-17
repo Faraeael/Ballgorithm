@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:simulation_core/simulation_core.dart';
+import '../../theme/hardwood_franchise_theme.dart';
 import '../game/game_center_adapters.dart';
 import '../game/game_center_view.dart';
+import 'widgets/hardwood_artwork.dart';
 
 class RegularSeasonResultsScreen extends StatelessWidget {
   const RegularSeasonResultsScreen({super.key, required this.career});
@@ -25,6 +27,26 @@ class RegularSeasonResultsScreen extends StatelessWidget {
               .fixtures[i % fixturesPerRound];
           final result = state.gameResults[f.id];
           return ListTile(
+            leading: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                HardwoodFranchiseLogo(
+                  identity: HardwoodFranchiseCatalog.forTeamId(
+                    f.homeTeamId.value,
+                    fallbackName: teams[f.homeTeamId.value],
+                  ),
+                  size: 24,
+                ),
+                const SizedBox(width: 4),
+                HardwoodFranchiseLogo(
+                  identity: HardwoodFranchiseCatalog.forTeamId(
+                    f.awayTeamId.value,
+                    fallbackName: teams[f.awayTeamId.value],
+                  ),
+                  size: 24,
+                ),
+              ],
+            ),
             title: Text(
               '${teams[f.homeTeamId.value]} vs ${teams[f.awayTeamId.value]}',
             ),
@@ -100,7 +122,23 @@ class RegularSeasonStandingsScreen extends StatelessWidget {
         itemBuilder: (context, i) {
           final row = table[i];
           return ListTile(
-            leading: Text('${i + 1}'),
+            leading: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 24,
+                  child: Text('${i + 1}', textAlign: TextAlign.center),
+                ),
+                const SizedBox(width: 8),
+                HardwoodFranchiseLogo(
+                  identity: HardwoodFranchiseCatalog.forTeamId(
+                    row.teamId.value,
+                    fallbackName: teams[row.teamId.value],
+                  ),
+                  size: 28,
+                ),
+              ],
+            ),
             title: Text(teams[row.teamId.value] ?? row.teamId.value),
             subtitle: Text(
               'GP ${row.gamesPlayed} • ${row.wins}-${row.losses} • PF ${row.pointsFor} • PA ${row.pointsAgainst} • Diff ${row.pointDifferential}',

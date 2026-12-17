@@ -9,9 +9,11 @@ import 'career_league_tab.dart';
 import 'career_market_tab.dart';
 import 'career_team_tab.dart';
 import 'career_ui_labels.dart';
+import 'widgets/hardwood_artwork.dart';
 import 'widgets/hardwood_components.dart';
+import 'widgets/hardwood_editorial_components.dart';
 
-/// Persistent 5-tab navigation shell (`HOME | TEAM | LEAGUE | MARKET | CAREER`)
+/// Persistent 4-destination Hardwood navigation shell (`Home | My Team | Market | League`)
 /// across all four GM Career phases (`openingOffseason`, `regularSeason`,
 /// `playIn`, `playoffs`).
 class CareerShellScaffold extends StatefulWidget {
@@ -36,21 +38,25 @@ class _CareerShellScaffoldState extends State<CareerShellScaffold> {
   @override
   void initState() {
     super.initState();
-    _selectedIndex = widget.initialTabIndex.clamp(0, 4);
+    _selectedIndex = widget.initialTabIndex.clamp(0, 3);
   }
 
   void _selectTab(int index) {
-    if (_selectedIndex == index) return;
-    setState(() => _selectedIndex = index);
+    final bounded = index.clamp(0, 3);
+    if (_selectedIndex == bounded) return;
+    setState(() => _selectedIndex = bounded);
   }
 
   Future<void> _openCareerMenu(BuildContext context, GmCareer career) async {
     final t = context.tokens;
+    final type = context.typeScale;
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: t.bgSurface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(t.radiusLg)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(t.radiusControl),
+        ),
         side: BorderSide(color: t.borderSubtle),
       ),
       builder: (sheetContext) => SafeArea(
@@ -62,22 +68,39 @@ class _CareerShellScaffoldState extends State<CareerShellScaffold> {
             children: [
               Text(
                 '${career.userTeam.name} • Season ${career.currentYear}',
-                style: TextStyle(
-                  color: t.textPrimary,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                ),
+                style: type.screenTitle.copyWith(color: t.textPrimary),
               ),
               SizedBox(height: t.space100),
               Text(
-                'Phase: ${CareerUiLabels.phaseName(career.phase)} • Offline Local Save',
-                style: TextStyle(color: t.textSecondary, fontSize: 13),
+                '${CareerUiLabels.phaseName(career.phase)} • Offline Local Save',
+                style: type.secondaryLabel.copyWith(color: t.textSecondary),
               ),
               SizedBox(height: t.space400),
               HardwoodSecondaryButton(
+                key: const ValueKey('menu-open-career-history'),
+                label: 'Career History & Trophy Cabinet',
+                onPressed: () {
+                  Navigator.of(sheetContext).pop();
+                  Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => Scaffold(
+                        backgroundColor: t.bgCanvas,
+                        appBar: AppBar(
+                          title: const Text('Career History & Trophy Cabinet'),
+                        ),
+                        body: CareerCareerTab(
+                          controller: widget.controller,
+                          onReturnToMainMenu: widget.onReturnToMainMenu,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+              SizedBox(height: t.space200),
+              HardwoodSecondaryButton(
                 key: const ValueKey('return-to-main-menu-button'),
                 label: 'Return to Main Menu',
-                icon: Icons.home_outlined,
                 onPressed:
                     widget.controller.isLoading ||
                         widget.controller.isBatchSimulating
@@ -101,7 +124,6 @@ class _CareerShellScaffoldState extends State<CareerShellScaffold> {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -119,10 +141,16 @@ class _CareerShellScaffoldState extends State<CareerShellScaffold> {
           final career = widget.controller.career;
           if (career == null) {
             return Scaffold(
-              backgroundColor: t.bgCanvas,
+              backgroundColor: context.tokens.bgCanvas,
               body: const Center(child: CircularProgressIndicator()),
             );
           }
+
+          final identity = HardwoodFranchiseCatalog.forTeamId(
+            career.userFranchiseId.value,
+            fallbackName: career.userTeam.name,
+            fallbackAbbreviation: career.userTeam.abbreviation,
+          );
 
           final body = IndexedStack(
             index: _selectedIndex,
@@ -132,279 +160,159 @@ class _CareerShellScaffoldState extends State<CareerShellScaffold> {
                 onSelectTab: _selectTab,
               ),
               CareerTeamTab(controller: widget.controller),
-              CareerLeagueTab(controller: widget.controller),
               CareerMarketTab(controller: widget.controller),
-              CareerCareerTab(
+              CareerLeagueTab(
                 controller: widget.controller,
-                onReturnToMainMenu: () {
-                  if (widget.controller.isLoading ||
-                      widget.controller.isBatchSimulating) {
-                    return;
-                  }
-                  widget.onReturnToMainMenu();
-                },
+                onReturnToMainMenu: widget.onReturnToMainMenu,
               ),
             ],
           );
 
-          return LayoutBuilder(
-            builder: (context, constraints) {
-              final useRail = constraints.maxWidth >= 600;
-              return Scaffold(
-                backgroundColor: t.bgCanvas,
-                body: SafeArea(
-                  bottom: !useRail,
-                  child: Column(
-                    children: [
-                      _buildFranchiseHeader(context, t, career),
-                      Expanded(
-                        child: useRail
-                            ? Row(
-                                children: [
-                                  _buildNavigationRail(
-                                    t,
-                                    extended: constraints.maxWidth >= 960,
-                                  ),
-                                  VerticalDivider(
-                                    width: 1,
-                                    color: t.borderSubtle,
-                                  ),
-                                  Expanded(child: body),
-                                ],
-                              )
-                            : body,
+          return Theme(
+            data: buildHardwoodCommandTheme(franchise: identity),
+            child: Builder(
+              builder: (context) {
+                final t = context.tokens;
+                return LayoutBuilder(
+                  builder: (context, constraints) {
+                    final useRail = constraints.maxWidth >= 600;
+                    return Scaffold(
+                      backgroundColor: t.bgCanvas,
+                      body: SafeArea(
+                        bottom: !useRail,
+                        child: Column(
+                          children: [
+                            HardwoodFranchiseHeader(
+                              identity: identity,
+                              subtitle: _headerSubtitle(career),
+                              menuButtonKey: const ValueKey(
+                                'career-shell-menu-button',
+                              ),
+                              onMenuPressed:
+                                  widget.controller.isLoading ||
+                                      widget.controller.isBatchSimulating
+                                  ? null
+                                  : () => _openCareerMenu(context, career),
+                            ),
+                            Expanded(
+                              child: useRail
+                                  ? Row(
+                                      children: [
+                                        _buildNavigationRail(
+                                          context,
+                                          t,
+                                          extended: constraints.maxWidth >= 960,
+                                        ),
+                                        VerticalDivider(
+                                          width: 1,
+                                          color: t.hairlineDivider,
+                                        ),
+                                        Expanded(child: body),
+                                      ],
+                                    )
+                                  : body,
+                            ),
+                          ],
+                        ),
                       ),
-                    ],
-                  ),
-                ),
-                bottomNavigationBar: useRail ? null : _buildBottomNav(t),
-              );
-            },
+                      bottomNavigationBar: useRail
+                          ? null
+                          : HardwoodBottomNavBar(
+                              selected:
+                                  HardwoodNavDestination.values[_selectedIndex],
+                              onSelected: (dest) => _selectTab(dest.index),
+                              itemKeys: const <String>[
+                                'nav-tab-home',
+                                'nav-tab-team',
+                                'nav-tab-market',
+                                'nav-tab-league',
+                              ],
+                            ),
+                    );
+                  },
+                );
+              },
+            ),
           );
         },
       ),
     );
   }
 
-  Widget _buildFranchiseHeader(
-    BuildContext context,
-    HardwoodCommandTokens t,
-    GmCareer career,
-  ) {
-    final team = career.userTeam;
+  String _headerSubtitle(GmCareer career) {
     final phaseLabel = CareerUiLabels.phaseName(career.phase);
     final season = career.regularSeasonState;
-    String? recordRankText;
-    if (season != null) {
-      final ranked = season.standings.ranked;
-      final idx = ranked.indexWhere(
-        (row) => row.teamId == career.userFranchiseId,
-      );
-      if (idx != -1) {
-        final row = ranked[idx];
-        recordRankText = '${row.wins}–${row.losses} • #${idx + 1} of 30';
-      }
+    if (season == null) {
+      return 'Season ${career.currentYear} • $phaseLabel';
     }
-
-    return Container(
-      decoration: BoxDecoration(
-        color: t.bgGlassHeader,
-        border: Border(bottom: BorderSide(color: t.borderSubtle)),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            left: 0,
-            top: 0,
-            bottom: 0,
-            width: 4,
-            child: ColoredBox(color: t.teamPrimary),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
-            child: Row(
-              children: [
-                FranchiseCrestBadge(abbreviation: team.abbreviation, size: 38),
-                SizedBox(width: t.space200),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        team.name.toUpperCase(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: t.textPrimary,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.35,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Wrap(
-                        spacing: 6,
-                        children: [
-                          Text(
-                            'Season ${career.currentYear} • $phaseLabel',
-                            style: TextStyle(
-                              color: t.textSecondary,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          if (recordRankText != null)
-                            Text(
-                              recordRankText,
-                              style: TextStyle(
-                                color: t.accentPrimary,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                AppPressable(
-                  key: const ValueKey('career-shell-menu-button'),
-                  semanticLabel: 'Open career menu',
-                  onPressed:
-                      widget.controller.isLoading ||
-                          widget.controller.isBatchSimulating
-                      ? null
-                      : () => _openCareerMenu(context, career),
-                  borderRadius: BorderRadius.circular(t.radiusMd),
-                  child: Container(
-                    width: t.touchMin,
-                    height: t.touchMin,
-                    decoration: BoxDecoration(
-                      color: t.bgElevated,
-                      borderRadius: BorderRadius.circular(t.radiusMd),
-                      border: Border.all(color: t.borderSubtle),
-                    ),
-                    child: Icon(Icons.menu_rounded, color: t.textPrimary),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+    final ranked = season.standings.ranked;
+    final idx = ranked.indexWhere(
+      (row) => row.teamId == career.userFranchiseId,
     );
+    if (idx == -1) {
+      return 'Season ${career.currentYear} • Round ${season.completedRounds} of 82';
+    }
+    final row = ranked[idx];
+    return 'Season ${career.currentYear} • Round ${season.completedRounds} of 82 • ${row.wins}–${row.losses} (#${idx + 1} of 30)';
   }
 
-  static const _destinations = <({String label, IconData icon, String key})>[
-    (label: 'HOME', icon: Icons.dashboard_rounded, key: 'nav-tab-home'),
-    (label: 'TEAM', icon: Icons.groups_rounded, key: 'nav-tab-team'),
-    (label: 'LEAGUE', icon: Icons.leaderboard_rounded, key: 'nav-tab-league'),
-    (label: 'MARKET', icon: Icons.storefront_rounded, key: 'nav-tab-market'),
-    (label: 'CAREER', icon: Icons.emoji_events_rounded, key: 'nav-tab-career'),
-  ];
-
-  Widget _buildBottomNav(HardwoodCommandTokens t) {
-    return Container(
-      decoration: BoxDecoration(
-        color: t.bgGlassHeader,
-        border: Border(top: BorderSide(color: t.borderSubtle)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 64,
-          child: Row(
-            children: [
-              for (var i = 0; i < _destinations.length; i++)
-                Expanded(
-                  child: AppPressable(
-                    key: ValueKey(_destinations[i].key),
-                    semanticLabel: _destinations[i].label,
-                    minHeight: 48,
-                    onPressed: () => _selectTab(i),
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        if (_selectedIndex == i)
-                          Positioned(
-                            top: 0,
-                            left: 12,
-                            right: 12,
-                            height: 3,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: t.accentPrimary,
-                                borderRadius: const BorderRadius.vertical(
-                                  bottom: Radius.circular(3),
-                                ),
-                              ),
-                            ),
-                          ),
-                        Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              _destinations[i].icon,
-                              size: 20,
-                              color: _selectedIndex == i
-                                  ? t.accentPrimary
-                                  : t.textSecondary,
-                            ),
-                            const SizedBox(height: 4),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                _destinations[i].label,
-                                maxLines: 1,
-                                style: TextStyle(
-                                  color: _selectedIndex == i
-                                      ? t.accentPrimary
-                                      : t.textSecondary,
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.35,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
+  static const _railMeta =
+      <({String label, HardwoodNavDestination dest, String key})>[
+        (label: 'Home', dest: HardwoodNavDestination.home, key: 'nav-tab-home'),
+        (
+          label: 'My Team',
+          dest: HardwoodNavDestination.myTeam,
+          key: 'nav-tab-team',
         ),
-      ),
-    );
-  }
+        (
+          label: 'Market',
+          dest: HardwoodNavDestination.market,
+          key: 'nav-tab-market',
+        ),
+        (
+          label: 'League',
+          dest: HardwoodNavDestination.league,
+          key: 'nav-tab-league',
+        ),
+      ];
 
   Widget _buildNavigationRail(
+    BuildContext context,
     HardwoodCommandTokens t, {
     required bool extended,
   }) {
+    final type = context.typeScale;
     return NavigationRail(
-      backgroundColor: t.bgGlassHeader,
+      backgroundColor: t.bgSurface,
       selectedIndex: _selectedIndex,
       extended: extended,
       onDestinationSelected: _selectTab,
-      selectedIconTheme: IconThemeData(color: t.accentPrimary),
-      unselectedIconTheme: IconThemeData(color: t.textSecondary),
-      selectedLabelTextStyle: TextStyle(
+      indicatorColor: t.accentPrimaryTint,
+      selectedLabelTextStyle: type.secondaryLabel.copyWith(
         color: t.accentPrimary,
         fontWeight: FontWeight.w800,
-        fontSize: 12,
       ),
-      unselectedLabelTextStyle: TextStyle(
+      unselectedLabelTextStyle: type.secondaryLabel.copyWith(
         color: t.textSecondary,
-        fontWeight: FontWeight.w600,
-        fontSize: 12,
       ),
       destinations: [
-        for (final dest in _destinations)
+        for (final item in _railMeta)
           NavigationRailDestination(
-            icon: Icon(dest.icon, key: ValueKey(dest.key)),
-            label: Text(dest.label),
+            icon: KeyedSubtree(
+              key: ValueKey(item.key),
+              child: HardwoodNavIcon(
+                destination: item.dest,
+                color: t.textSecondary,
+              ),
+            ),
+            selectedIcon: KeyedSubtree(
+              key: ValueKey(item.key),
+              child: HardwoodNavIcon(
+                destination: item.dest,
+                color: t.accentPrimary,
+              ),
+            ),
+            label: Text(item.label),
           ),
       ],
     );

@@ -195,7 +195,7 @@ void main() {
       // A. New GM Career opens setup
       await tester.tap(find.byKey(const ValueKey('open-career-preview')));
       await tester.pumpAndSettle();
-      expect(find.text('GM Career: Select Team'), findsOneWidget);
+      expect(find.text('Choose Your Franchise'), findsOneWidget);
     });
 
     testWidgets(
@@ -226,12 +226,11 @@ void main() {
         );
         expect(identical(shellState.controller, controller), isTrue);
 
-        // C & D. Visit all 5 destinations without recreating controller or mutating career
+        // C & D. Visit all 4 destinations without recreating controller or mutating career
         for (final key in [
           'nav-tab-team',
           'nav-tab-league',
           'nav-tab-market',
-          'nav-tab-career',
           'nav-tab-home',
         ]) {
           await tester.tap(find.byKey(ValueKey(key)));
@@ -285,7 +284,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.byType(CareerShellScaffold), findsOneWidget);
           expect(find.byKey(const ValueKey('nav-tab-home')), findsOneWidget);
-          expect(find.byKey(const ValueKey('nav-tab-career')), findsOneWidget);
+          expect(find.byKey(const ValueKey('nav-tab-league')), findsOneWidget);
           expect(
             find.descendant(
               of: find.byKey(const ValueKey('home-primary-cta')),
@@ -295,7 +294,7 @@ void main() {
           );
         }
 
-        await pumpCareer(offseasonCareer, 'Start Rookie Draft');
+        await pumpCareer(offseasonCareer, 'Enter Draft');
         await pumpCareer(regularSeasonCareer, 'Simulate Next Round');
         await pumpCareer(playInCareer, 'Open Play-In Bracket');
         await pumpCareer(playoffCareer, 'Continue to Next Season');
@@ -445,12 +444,7 @@ void main() {
       final homeEx = tester.takeException();
       expect(homeEx, isNull, reason: homeEx?.toString());
 
-      for (final key in [
-        'nav-tab-team',
-        'nav-tab-league',
-        'nav-tab-market',
-        'nav-tab-career',
-      ]) {
+      for (final key in ['nav-tab-team', 'nav-tab-league', 'nav-tab-market']) {
         await tester.tap(find.byKey(ValueKey(key)));
         await tester.pumpAndSettle();
         final tabEx = tester.takeException();

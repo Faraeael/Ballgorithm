@@ -6,6 +6,7 @@ import 'career_controller.dart';
 import 'career_player_profile_screen.dart';
 import 'career_rotation_screen.dart';
 import 'career_ui_labels.dart';
+import 'widgets/hardwood_artwork.dart';
 import 'widgets/hardwood_components.dart';
 
 enum _TradeAssetCategory {
@@ -786,9 +787,24 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
                           for (final team in teams)
                             DropdownMenuItem(
                               value: team.id,
-                              child: Text(
-                                team.name,
-                                overflow: TextOverflow.ellipsis,
+                              child: Row(
+                                children: [
+                                  HardwoodFranchiseLogo(
+                                    identity:
+                                        HardwoodFranchiseCatalog.forTeamId(
+                                          team.id.value,
+                                          fallbackName: team.name,
+                                        ),
+                                    size: 24,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      team.name,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                         ],
@@ -899,7 +915,7 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Active manual starters and positive-minute targets must stay on your roster. Repair the plan or switch to AUTO before trading; saved retainedManual settings stay preserved.',
+                      'Players in your active rotation must remain on your roster. Adjust your rotation or switch to automatic lineup management before completing a trade. Your saved manual lineup will be preserved.',
                     ),
                     SizedBox(height: t.space200),
                     HardwoodSecondaryButton(
@@ -957,7 +973,11 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
             TextSpan(text: ' — ${asset.summary}'),
             if (asset.salary case final salary?) ...[
               const TextSpan(text: ' • '),
-              moneySpan(context, salary),
+              moneySpan(
+                context,
+                salary,
+                style: TextStyle(color: t.textPrimary, fontSize: 13),
+              ),
             ],
           ],
         ),
@@ -989,14 +1009,23 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
           Row(
             children: [
               if (first != null)
-                FranchiseCrestBadge(abbreviation: first.abbreviation, size: 30),
+                HardwoodFranchiseLogo(
+                  identity: HardwoodFranchiseCatalog.forTeamId(
+                    first.id.value,
+                    fallbackName: first.name,
+                  ),
+                  size: 30,
+                ),
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: t.space200),
                 child: Icon(Icons.swap_horiz, color: t.accentPrimary, size: 20),
               ),
               if (second != null)
-                FranchiseCrestBadge(
-                  abbreviation: second.abbreviation,
+                HardwoodFranchiseLogo(
+                  identity: HardwoodFranchiseCatalog.forTeamId(
+                    second.id.value,
+                    fallbackName: second.name,
+                  ),
                   size: 30,
                 ),
               SizedBox(width: t.space200),
@@ -1034,12 +1063,14 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
                 moneySpan(
                   context,
                   receipt.firstTeamImpact.capPayrollDelta,
+                  style: TextStyle(color: t.textSecondary, fontSize: 12),
                   signed: true,
                 ),
                 const TextSpan(text: '; cash '),
                 moneySpan(
                   context,
                   receipt.firstTeamImpact.cashPayrollDelta,
+                  style: TextStyle(color: t.textSecondary, fontSize: 12),
                   signed: true,
                 ),
               ],
@@ -1386,7 +1417,14 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
                       TextSpan(text: asset.summary),
                       if (asset.salary case final salary?) ...[
                         const TextSpan(text: ' • '),
-                        moneySpan(context, salary),
+                        moneySpan(
+                          context,
+                          salary,
+                          style: TextStyle(
+                            color: t.textSecondary,
+                            fontSize: 12,
+                          ),
+                        ),
                       ],
                       if (asset.unavailableReason case final reason?)
                         TextSpan(text: ' • $reason'),
@@ -1586,7 +1624,13 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
         children: [
           Row(
             children: [
-              FranchiseCrestBadge(abbreviation: team.abbreviation, size: 28),
+              HardwoodFranchiseLogo(
+                identity: HardwoodFranchiseCatalog.forTeamId(
+                  team.id.value,
+                  fallbackName: team.name,
+                ),
+                size: 28,
+              ),
               SizedBox(width: t.space200),
               Expanded(
                 child: Text(
@@ -1839,7 +1883,13 @@ class _TeamIdentityRow extends StatelessWidget {
     return Row(
       key: const ValueKey('trade-partner-identity'),
       children: [
-        FranchiseCrestBadge(abbreviation: team.abbreviation, size: 44),
+        HardwoodFranchiseLogo(
+          identity: HardwoodFranchiseCatalog.forTeamId(
+            team.id.value,
+            fallbackName: team.name,
+          ),
+          size: 44,
+        ),
         SizedBox(width: t.space300),
         Expanded(
           child: Column(
@@ -1861,7 +1911,11 @@ class _TeamIdentityRow extends StatelessWidget {
                       text:
                           '${team.roster.standardCount} standard players • cap room ',
                     ),
-                    moneySpan(context, capRoom),
+                    moneySpan(
+                      context,
+                      capRoom,
+                      style: TextStyle(color: t.textSecondary, fontSize: 12),
+                    ),
                   ],
                 ),
               ),

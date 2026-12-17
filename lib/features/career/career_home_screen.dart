@@ -14,10 +14,12 @@ import 'player_development_report_screen.dart';
 import 'playoff_tournament_screen.dart';
 import 'trade_inbox_screen.dart';
 import 'regular_season_results_screen.dart';
+import 'widgets/hardwood_artwork.dart';
 import 'regular_season_round_screen.dart';
 import 'regular_season_schedule_screen.dart';
 import 'rookie_signing_screen.dart';
 import 'widgets/hardwood_components.dart';
+import 'widgets/hardwood_editorial_components.dart';
 
 /// Data-driven Career Home dashboard implementing the approved D02 layout.
 class CareerHomeScreen extends StatelessWidget {
@@ -82,6 +84,11 @@ class CareerHomeScreen extends StatelessWidget {
         _buildNextActionHero(context, t, career),
         SizedBox(height: t.space300),
 
+        if (career.phase == CareerPhase.regularSeason) ...[
+          _buildStartingFiveStrip(context, t, career),
+          SizedBox(height: t.space300),
+        ],
+
         if (career.phase == CareerPhase.openingOffseason) ...[
           _buildOffseasonChecklist(t, career),
           SizedBox(height: t.space300),
@@ -120,6 +127,88 @@ class CareerHomeScreen extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  Widget _buildStartingFiveStrip(
+    BuildContext context,
+    HardwoodCommandTokens t,
+    GmCareer career,
+  ) {
+    final starters = _resolveStartingFive(career);
+    if (starters.isEmpty) return const SizedBox.shrink();
+    const slots = ['PG', 'SG', 'SF', 'PF', 'C'];
+
+    return Column(
+      key: const ValueKey('home-starting-five-strip'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        HardwoodSectionHeading(
+          title: 'Starting Five',
+          trailingLabel: career.userRotation.isManual ? '(Manual)' : '(Auto)',
+          actionLabel: 'Adjust Rotation >',
+          onActionPressed: () => openCareerRotationEditor(context, controller),
+        ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final isCompact = constraints.maxWidth < 340;
+            if (isCompact) {
+              return Wrap(
+                spacing: t.space200,
+                runSpacing: t.space200,
+                children: [
+                  for (var i = 0; i < starters.length && i < 5; i++)
+                    HardwoodCourtPlayerMarker(
+                      slotLabel: slots[i],
+                      surname: starters[i].fullName.split(' ').last,
+                      overall: starters[i].attributes.overallRating,
+                      onTap: () =>
+                          openCareerRotationEditor(context, controller),
+                    ),
+                ],
+              );
+            }
+            return Row(
+              children: [
+                for (var i = 0; i < starters.length && i < 5; i++) ...[
+                  if (i > 0) SizedBox(width: t.space100),
+                  Expanded(
+                    child: HardwoodCourtPlayerMarker(
+                      slotLabel: slots[i],
+                      surname: starters[i].fullName.split(' ').last,
+                      overall: starters[i].attributes.overallRating,
+                      onTap: () =>
+                          openCareerRotationEditor(context, controller),
+                    ),
+                  ),
+                ],
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  List<Player> _resolveStartingFive(GmCareer career) {
+    final byId = {for (final p in career.userTeam.players) p.id.value: p};
+    List<String> ids = const [];
+    try {
+      final resolved = CareerRotationService.resolveForCareer(career);
+      final lineup = resolved.lineup;
+      if (lineup != null && lineup.playerIds.length == 5) {
+        ids = lineup.playerIds;
+      }
+    } catch (_) {}
+    if (ids.length != 5) {
+      try {
+        final std = RegularSeasonGameAdapter.standardTeamFor(career.userTeam);
+        ids = CourtLineup.defaultFor(std).playerIds;
+      } catch (_) {}
+    }
+    if (ids.length == 5 && ids.every(byId.containsKey)) {
+      return [for (final id in ids) byId[id]!];
+    }
+    return career.userTeam.players.take(5).toList();
   }
 
   Widget _buildIncomingOffersCard(
@@ -335,8 +424,12 @@ class CareerHomeScreen extends StatelessWidget {
       key: const ValueKey('home-next-action-card'),
       decoration: BoxDecoration(
         color: t.bgSurface,
-        borderRadius: BorderRadius.circular(t.radiusLg),
-        border: Border.all(color: t.borderActive, width: 1.5),
+        border: Border(
+          top: BorderSide(color: t.borderActive, width: t.borderAccent),
+          bottom: BorderSide(color: t.hairlineDivider, width: t.borderHairline),
+          left: BorderSide(color: t.hairlineDivider, width: t.borderHairline),
+          right: BorderSide(color: t.hairlineDivider, width: t.borderHairline),
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
@@ -415,17 +508,37 @@ class CareerHomeScreen extends StatelessWidget {
                 ),
                 if (action.secondaryButtons.isNotEmpty) ...[
                   SizedBox(height: t.space200),
-                  Row(
-                    children: [
-                      for (
-                        var i = 0;
-                        i < action.secondaryButtons.length;
-                        i++
-                      ) ...[
-                        if (i > 0) SizedBox(width: t.space200),
-                        Expanded(child: action.secondaryButtons[i]),
-                      ],
-                    ],
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final scale = MediaQuery.textScalerOf(context).scale(1.0);
+                      if (constraints.maxWidth < 340 ||
+                          (scale > 1.15 &&
+                              action.secondaryButtons.length > 2)) {
+                        return Wrap(
+                          spacing: t.space200,
+                          runSpacing: t.space200,
+                          children: [
+                            for (final btn in action.secondaryButtons)
+                              SizedBox(
+                                width: (constraints.maxWidth - t.space200) / 2,
+                                child: btn,
+                              ),
+                          ],
+                        );
+                      }
+                      return Row(
+                        children: [
+                          for (
+                            var i = 0;
+                            i < action.secondaryButtons.length;
+                            i++
+                          ) ...[
+                            if (i > 0) SizedBox(width: t.space200),
+                            Expanded(child: action.secondaryButtons[i]),
+                          ],
+                        ],
+                      );
+                    },
                   ),
                 ],
               ],
@@ -441,10 +554,8 @@ class CareerHomeScreen extends StatelessWidget {
     GmCareer career, {
     required bool blocked,
   }) {
-    final t = context.tokens;
     switch (career.phase) {
       case CareerPhase.openingOffseason:
-        final draft = career.draftExecutionState;
         final userUnsignedCount = _userEligibleUnsignedRightsCount(career);
         final latestDevelopment = career.developmentHistory.isNotEmpty
             ? career.developmentHistory.last
@@ -474,119 +585,119 @@ class CareerHomeScreen extends StatelessWidget {
               ),
             ),
         ];
-        if (draft.isNotStarted) {
-          return _HomePrimaryAction(
-            badgeLabel: 'Next Action • Rookie Draft',
-            statusRight: 'Year ${career.currentYear}',
-            description:
-                'The ${career.draftOrder.totalPicks}-pick Rookie Draft is ready to begin.',
-            ctaLabel: 'Start Rookie Draft',
-            onPressed: () => Navigator.of(context).push<void>(
-              MaterialPageRoute<void>(
-                builder: (_) => GmDraftBoardScreen(controller: controller),
-              ),
-            ),
-            secondaryButtons: offseasonSecondaryButtons,
-          );
-        }
-        if (draft.isInProgress) {
-          return _HomePrimaryAction(
-            badgeLabel: 'Next Action • Draft Active',
-            statusRight:
-                '${draft.completedSelectionsCount}/${career.draftOrder.totalPicks} Picks',
-            description: 'Resume the Rookie Draft on the draft board.',
-            ctaLabel: 'Continue Draft',
-            onPressed: () => Navigator.of(context).push<void>(
-              MaterialPageRoute<void>(
-                builder: (_) => GmDraftBoardScreen(controller: controller),
-              ),
-            ),
-            secondaryButtons: offseasonSecondaryButtons,
-          );
-        }
-        final readiness = const OffseasonReadinessGate().evaluate(
+        final progression = const OffseasonProgressionResolver().evaluate(
           career,
           recoveryRequired: controller.draftRecoveryRequired,
         );
-        if (readiness.status == OffseasonReadinessStatus.cleared) {
-          return _HomePrimaryAction(
-            badgeLabel: 'Next Action • Tip-Off Ready',
-            statusRight: '30/30 Teams Ready',
-            description:
-                'All 30 franchises meet roster and cap rules for Season ${career.currentYear}.',
-            ctaLabel: 'Start Regular Season',
-            onPressed: () => _confirmStartRegularSeason(context, career),
-            secondaryButtons: offseasonSecondaryButtons,
-          );
-        }
-        if (const RookieAiSigningService().pendingRights(career).isNotEmpty) {
-          return _HomePrimaryAction(
-            badgeLabel: 'Next Action • AI Rookie Signing',
-            statusRight: 'AI Decisions',
-            description: userUnsignedCount > 0
-                ? 'Resolve AI franchise rookie signing decisions. You can sign or keep your $userUnsignedCount unsigned right(s) at any time.'
-                : 'Resolve remaining AI franchise rookie signing decisions.',
-            ctaLabel: 'Resolve AI Rookie Signing',
-            onPressed: blocked
-                ? null
-                : () async {
-                    try {
-                      await controller.advanceAiRookieSigning();
-                    } catch (_) {}
-                  },
-            secondaryButtons: offseasonSecondaryButtons,
-          );
-        }
-        if (career.offseasonClearance.status !=
-            OffseasonClearanceStatus.notStarted) {
-          return _HomePrimaryAction(
-            badgeLabel: 'Next Action • Clearance',
-            statusRight: 'Offseason Gate',
-            description:
-                'Complete remaining league signings and confirm offseason clearance.',
-            ctaLabel: 'Review Offseason Clearance',
-            onPressed: () => Navigator.of(context).push<void>(
-              MaterialPageRoute<void>(
-                builder: (_) =>
-                    GmOffseasonClearanceScreen(controller: controller),
+        final prepStatus = controller.preparationStatus;
+        switch (progression.kind) {
+          case OffseasonNextActionKind.recoveryRequired:
+            return _HomePrimaryAction(
+              badgeLabel: progression.badgeLabel,
+              statusRight: progression.statusRight,
+              description: progression.description,
+              ctaLabel: progression.ctaLabel,
+              onPressed: controller.isLoading
+                  ? null
+                  : () => controller.loadCareer(),
+              secondaryButtons: offseasonSecondaryButtons,
+            );
+          case OffseasonNextActionKind.enterDraft:
+          case OffseasonNextActionKind.continueDraft:
+            return _HomePrimaryAction(
+              badgeLabel: 'Next Action • ${progression.badgeLabel}',
+              statusRight: progression.statusRight,
+              description: progression.description,
+              ctaLabel: progression.ctaLabel,
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => GmDraftBoardScreen(controller: controller),
+                ),
               ),
-            ),
-            secondaryButtons: offseasonSecondaryButtons,
-          );
-        }
-        final needsPlayers =
-            career.userTeam.roster.standardCount <
-                RosterRules.minRegularSeasonStandard ||
-            Position.values.any((p) => !career.userTeam.roster.covers(p));
-        if (needsPlayers) {
-          return _HomePrimaryAction(
-            badgeLabel: 'Next Action • Free Agency',
-            statusRight: 'Round ${career.freeAgentMarket.roundNumber}',
-            description:
-                'Sign free agents to reach at least ${RosterRules.minRegularSeasonStandard} standard players across all 5 positions.',
-            ctaLabel: 'Resolve Free Agency',
-            onPressed: () => Navigator.of(context).push<void>(
-              MaterialPageRoute<void>(
-                builder: (_) => GmFreeAgentsScreen(controller: controller),
+              secondaryButtons: offseasonSecondaryButtons,
+            );
+          case OffseasonNextActionKind.reviewRookieSignings:
+            return _HomePrimaryAction(
+              badgeLabel: 'Next Action • ${progression.badgeLabel}',
+              statusRight: progression.statusRight,
+              description: progression.description,
+              ctaLabel: progression.ctaLabel,
+              onPressed: blocked
+                  ? null
+                  : () async {
+                      try {
+                        await controller.advanceAiRookieSigning();
+                      } catch (_) {}
+                    },
+              secondaryButtons: offseasonSecondaryButtons,
+            );
+          case OffseasonNextActionKind.enterFreeAgency:
+          case OffseasonNextActionKind.completeFreeAgency:
+            return _HomePrimaryAction(
+              badgeLabel: 'Next Action • ${progression.badgeLabel}',
+              statusRight: progression.statusRight,
+              description: progression.description,
+              ctaLabel: progression.ctaLabel,
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => GmFreeAgentsScreen(controller: controller),
+                ),
               ),
-            ),
-            secondaryButtons: offseasonSecondaryButtons,
-          );
+              secondaryButtons: offseasonSecondaryButtons,
+            );
+          case OffseasonNextActionKind.resolveTeamNeeds:
+            final needsClearanceOrHardship =
+                career.offseasonClearance.isCollecting ||
+                career.hardshipSettlement.status !=
+                    HardshipSettlementStatus.notStarted ||
+                career.freeAgentPool.entries.isEmpty;
+            return _HomePrimaryAction(
+              badgeLabel: 'Next Action • ${progression.badgeLabel}',
+              statusRight: progression.statusRight,
+              description: progression.description,
+              ctaLabel: progression.ctaLabel,
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => needsClearanceOrHardship
+                      ? GmOffseasonClearanceScreen(controller: controller)
+                      : GmFreeAgentsScreen(controller: controller),
+                ),
+              ),
+              secondaryButtons: offseasonSecondaryButtons,
+            );
+          case OffseasonNextActionKind.repairRotation:
+            return _HomePrimaryAction(
+              badgeLabel: 'Next Action • ${progression.badgeLabel}',
+              statusRight: progression.statusRight,
+              description: progression.description,
+              ctaLabel: progression.ctaLabel,
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => CareerRotationScreen(controller: controller),
+                ),
+              ),
+              secondaryButtons: offseasonSecondaryButtons,
+            );
+          case OffseasonNextActionKind.startSeason:
+            return _HomePrimaryAction(
+              badgeLabel: 'Next Action • ${progression.badgeLabel}',
+              statusRight: progression.statusRight,
+              description: prepStatus ?? progression.description,
+              ctaLabel: prepStatus != null ? 'Preparing...' : 'Start Season',
+              onPressed: blocked
+                  ? null
+                  : () async {
+                      try {
+                        await controller.prepareAndStartSeason(confirmed: true);
+                      } on CareerRotationInvalidException catch (error) {
+                        if (context.mounted) {
+                          await _showRotationBlocked(context, error);
+                        }
+                      } catch (_) {}
+                    },
+              secondaryButtons: offseasonSecondaryButtons,
+            );
         }
-        return _HomePrimaryAction(
-          badgeLabel: 'Next Action • Clearance',
-          statusRight: 'Offseason Gate',
-          description:
-              'Complete remaining league signings and confirm offseason clearance.',
-          ctaLabel: 'Review Offseason Clearance',
-          onPressed: () => Navigator.of(context).push<void>(
-            MaterialPageRoute<void>(
-              builder: (_) =>
-                  GmOffseasonClearanceScreen(controller: controller),
-            ),
-          ),
-          secondaryButtons: offseasonSecondaryButtons,
-        );
 
       case CareerPhase.regularSeason:
         final state = career.regularSeasonState!;
@@ -638,116 +749,29 @@ class CareerHomeScreen extends StatelessWidget {
           final oppRank = ranked.indexWhere((r) => r.teamId == oppId) + 1;
           final userRow = ranked[userRank - 1];
           final oppRow = ranked[oppRank - 1];
-          matchupWidget = Container(
-            padding: EdgeInsets.all(t.space200),
-            decoration: BoxDecoration(
-              color: t.bgCanvas,
-              borderRadius: BorderRadius.circular(t.radiusMd),
-              border: Border.all(color: t.borderSubtle),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Row(
-                    children: [
-                      FranchiseCrestBadge(
-                        abbreviation: career.userTeam.abbreviation,
-                        size: 30,
-                      ),
-                      SizedBox(width: t.space200),
-                      Flexible(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${career.userTeam.abbreviation} (${isHome ? 'Home' : 'Away'})',
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: t.textPrimary,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            Text(
-                              state.completedRounds == 0
-                                  ? 'Preseason • 0–0'
-                                  : '${userRow.wins}–${userRow.losses} • #$userRank of 30',
-                              style: TextStyle(
-                                color: t.textSecondary,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  margin: EdgeInsets.symmetric(horizontal: t.space200),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: t.accentSecondaryBg,
-                    borderRadius: BorderRadius.circular(t.radiusSm),
-                    border: Border.all(
-                      color: t.accentSecondary.withValues(alpha: 0.4),
-                    ),
-                  ),
-                  child: Text(
-                    'VS',
-                    style: TextStyle(
-                      color: t.accentSecondaryFg,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Flexible(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              oppTeam.abbreviation,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: t.textPrimary,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            Text(
-                              state.completedRounds == 0
-                                  ? 'Preseason • 0–0'
-                                  : '${oppRow.wins}–${oppRow.losses} • #$oppRank of 30',
-                              style: TextStyle(
-                                color: t.textSecondary,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(width: t.space200),
-                      FranchiseCrestBadge(
-                        abbreviation: oppTeam.abbreviation,
-                        size: 30,
-                        primaryColor: t.bgElevated,
-                        accentColor: t.statusWarning,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+          final userIdentity = HardwoodFranchiseCatalog.forTeamId(
+            career.userTeam.id.value,
+            fallbackName: career.userTeam.name,
+            fallbackAbbreviation: career.userTeam.abbreviation,
+          );
+          final oppIdentity = HardwoodFranchiseCatalog.forTeamId(
+            oppTeam.id.value,
+            fallbackName: oppTeam.name,
+            fallbackAbbreviation: oppTeam.abbreviation,
+          );
+          final userRec = state.completedRounds == 0
+              ? '0–0'
+              : '${userRow.wins}–${userRow.losses} • #$userRank';
+          final oppRec = state.completedRounds == 0
+              ? '0–0'
+              : '${oppRow.wins}–${oppRow.losses} • #$oppRank';
+          matchupWidget = HardwoodMatchupHero(
+            awayTeam: isHome ? oppIdentity : userIdentity,
+            homeTeam: isHome ? userIdentity : oppIdentity,
+            awayRecord: isHome ? oppRec : userRec,
+            homeRecord: isHome ? userRec : oppRec,
+            roundLabel: 'ROUND $nextRound • ${isHome ? 'HOME' : 'AWAY'}',
+            matchupTag: 'TIP-OFF MATCHUP',
           );
         }
 
@@ -947,38 +971,24 @@ class CareerHomeScreen extends StatelessWidget {
   }
 
   Widget _buildOffseasonChecklist(HardwoodCommandTokens t, GmCareer career) {
-    final draftDone = career.draftExecutionState.isCompleted;
-    final rookiesDone =
-        draftDone &&
-        const RookieAiSigningService().pendingRights(career).isEmpty;
-    final userRosterReady =
-        career.userTeam.roster.standardCount >=
-            RosterRules.minRegularSeasonStandard &&
-        Position.values.every(career.userTeam.roster.covers);
-    final readiness = const OffseasonReadinessGate().evaluate(
+    final p = const OffseasonProgressionResolver().evaluate(
       career,
       recoveryRequired: controller.draftRecoveryRequired,
     );
-    final cleared = readiness.status == OffseasonReadinessStatus.cleared;
 
     final steps = [
-      (label: 'Draft', done: draftDone, active: !draftDone),
+      (label: 'Draft', done: p.draftComplete, active: !p.draftComplete),
       (
         label: 'Sign Rookies',
-        done: rookiesDone,
-        active: draftDone && !rookiesDone,
+        done: p.rookieSigningsComplete,
+        active: p.draftComplete && !p.rookieSigningsComplete,
       ),
       (
         label: 'Free Agency',
-        done: rookiesDone && userRosterReady,
-        active: rookiesDone && !userRosterReady,
+        done: p.freeAgencyComplete,
+        active: p.rookieSigningsComplete && !p.freeAgencyComplete,
       ),
-      (
-        label: 'Clearance',
-        done: cleared,
-        active: rookiesDone && userRosterReady && !cleared,
-      ),
-      (label: 'Tip-Off', done: false, active: cleared),
+      (label: 'Tip-Off', done: false, active: p.freeAgencyComplete),
     ];
 
     return Container(
@@ -1028,7 +1038,7 @@ class CareerHomeScreen extends StatelessWidget {
                     ),
                   ),
                   child: Text(
-                    '${i + 1}. ${steps[i].label}${steps[i].done ? ' ✓' : ''}',
+                    '${i + 1}. ${steps[i].label}${steps[i].done ? ' (Done)' : ''}',
                     style: TextStyle(
                       color: steps[i].done
                           ? t.statusSuccessFg
@@ -1164,7 +1174,7 @@ class CareerHomeScreen extends StatelessWidget {
         ),
       ),
       child: Text(
-        '$label${covered ? '✓' : '!'}',
+        '$label${covered ? '' : ' !'}',
         textAlign: TextAlign.center,
         style: TextStyle(
           color: covered ? t.statusSuccessFg : t.statusDangerFg,
@@ -1491,7 +1501,32 @@ class CareerHomeScreen extends StatelessWidget {
             ),
       children: [
         _cell('$rank', textColor, weight),
-        _cell('${team.abbreviation} • ${team.name}', textColor, weight),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+          child: Row(
+            children: [
+              HardwoodFranchiseLogo(
+                identity: HardwoodFranchiseCatalog.forTeamId(
+                  team.id.value,
+                  fallbackName: team.name,
+                ),
+                size: 20,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  '${team.abbreviation} • ${team.name}',
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: textColor,
+                    fontSize: 12,
+                    fontWeight: weight,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
         _cell('${row.wins}–${row.losses}', textColor, weight, alignEnd: true),
         _cell(pctText, textColor, weight, alignEnd: true),
         _cell(row.streak, textColor, weight, alignEnd: true),
@@ -1609,40 +1644,6 @@ class CareerHomeScreen extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  Future<void> _confirmStartRegularSeason(
-    BuildContext context,
-    GmCareer career,
-  ) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Start Regular Season?'),
-        content: Text(
-          'Enter Season ${career.currentYear} (82 games per franchise, '
-          '41 home and 41 away). All 30 franchises passed offseason readiness.',
-        ),
-        actions: [
-          TextButton(
-            key: const ValueKey('cancel-start-regular-season'),
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            key: const ValueKey('confirm-start-regular-season'),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Start Season'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !context.mounted) return;
-    try {
-      await controller.startRegularSeason(confirmed: true);
-    } on CareerRotationInvalidException catch (error) {
-      if (context.mounted) await _showRotationBlocked(context, error);
-    } catch (_) {}
   }
 
   /// Season entry blocked by an obsolete manual plan (M010 D2): explain it and

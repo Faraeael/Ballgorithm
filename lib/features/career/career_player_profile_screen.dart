@@ -5,6 +5,7 @@ import '../../theme/hardwood_command_theme.dart';
 import 'career_controller.dart';
 import 'career_ui_labels.dart';
 import 'player_development_report_screen.dart';
+import 'widgets/hardwood_artwork.dart';
 import 'widgets/hardwood_components.dart';
 
 /// Public-safe player dossier union for [CareerPlayerProfileScreen].
@@ -237,7 +238,21 @@ class _CareerPlayerProfileScreenState extends State<CareerPlayerProfileScreen> {
     HardwoodCommandTokens t,
     CareerPlayerDossier dossier,
   ) {
+    final type = context.typeScale;
+    final c = context.componentTokens;
     final ovr = dossier.attributes.overallRating;
+    final identity = switch (dossier) {
+      RosteredPlayerDossier(:final team) => HardwoodFranchiseCatalog.forTeamId(
+        team.id.value,
+        fallbackName: team.name,
+        fallbackAbbreviation: team.abbreviation,
+      ),
+      _ => context.franchiseTheme.identity,
+    };
+    final portraitStyle =
+        HardwoodPortraitStyle.values[dossier.playerId.hashCode.abs() %
+            HardwoodPortraitStyle.values.length];
+    final jerseyNumber = (dossier.playerId.hashCode.abs() % 98) + 1;
     final subtitleParts = <String>[
       dossier.position.shortName,
       'Age ${dossier.age}',
@@ -258,63 +273,105 @@ class _CareerPlayerProfileScreenState extends State<CareerPlayerProfileScreen> {
         t.space300,
       ),
       decoration: BoxDecoration(
-        color: t.bgGlassHeader,
-        border: Border(bottom: BorderSide(color: t.borderSubtle)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [identity.matchupSurface, t.bgCanvas],
+        ),
+        border: Border(
+          bottom: BorderSide(color: t.accentPrimary, width: t.borderAccent),
+        ),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+      child: Stack(
         children: [
-          AppPressable(
-            key: const ValueKey('player-profile-back'),
-            minWidth: t.touchMin,
-            minHeight: t.touchMin,
-            semanticLabel: 'Back',
-            onPressed: () => Navigator.of(context).pop(),
-            child: Container(
-              width: t.touchMin,
-              height: t.touchMin,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: t.bgElevated,
-                borderRadius: BorderRadius.circular(t.radiusMd),
-                border: Border.all(color: t.borderSubtle),
-              ),
-              child: Icon(
-                Icons.arrow_back_rounded,
-                color: t.textPrimary,
-                size: 20,
+          Positioned(
+            right: 8,
+            top: -10,
+            child: ExcludeSemantics(
+              child: Text(
+                '$jerseyNumber',
+                style: type.gameWordmark.copyWith(
+                  fontSize: 72,
+                  color: t.textPrimary.withValues(
+                    alpha: c.playerWatermarkOpacity,
+                  ),
+                ),
               ),
             ),
           ),
-          SizedBox(width: t.space200),
-          PlayerMonogramBadge(fullName: dossier.fullName, size: 38),
-          SizedBox(width: t.space200),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  dossier.fullName,
-                  style: TextStyle(
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              AppPressable(
+                key: const ValueKey('player-profile-back'),
+                minWidth: t.touchMin,
+                minHeight: t.touchMin,
+                semanticLabel: 'Back',
+                onPressed: () => Navigator.of(context).pop(),
+                child: Container(
+                  width: t.touchMin,
+                  height: t.touchMin,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: t.bgElevated,
+                    borderRadius: BorderRadius.circular(t.radiusControl),
+                    border: Border.all(color: t.borderSubtle),
+                  ),
+                  child: Icon(
+                    Icons.arrow_back_rounded,
                     color: t.textPrimary,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
+                    size: 20,
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitleParts.join(' • '),
-                  style: TextStyle(
-                    color: t.textSecondary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
+              ),
+              SizedBox(width: t.space200),
+              HardwoodPlayerPortrait(
+                identity: identity,
+                jerseyNumber: jerseyNumber,
+                style: portraitStyle,
+                size: 46,
+              ),
+              SizedBox(width: t.space200),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      dossier.fullName,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: type.playerName.copyWith(color: t.textPrimary),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitleParts.join(' • '),
+                      style: type.secondaryLabel.copyWith(
+                        color: t.textSecondary,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              SizedBox(width: t.space200),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '$ovr',
+                    style: type.overallRating.copyWith(color: t.accentPrimary),
+                  ),
+                  Text(
+                    'OVR',
+                    style: type.secondaryLabel.copyWith(
+                      color: t.textSecondary,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-          SizedBox(width: t.space200),
-          OverallRatingBadge(overall: ovr),
         ],
       ),
     );

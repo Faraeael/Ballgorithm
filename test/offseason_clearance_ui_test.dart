@@ -104,7 +104,7 @@ void main() {
         MaterialApp(home: GmOffseasonClearanceScreen(controller: controller)),
       );
       await tester.pumpAndSettle();
-      expect(find.text('financialExceptionRequired'), findsOneWidget);
+      expect(find.text('Financial & Roster Review'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('start-clearance')));
       await tester.pumpAndSettle();
 

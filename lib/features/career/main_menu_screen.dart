@@ -9,6 +9,7 @@ import 'career_controller.dart';
 import 'career_setup_screens.dart';
 import 'career_storage.dart';
 import 'career_ui_labels.dart';
+import 'widgets/hardwood_artwork.dart';
 import 'widgets/hardwood_components.dart';
 
 /// Primary launch menu prioritizing the 30-team GM Career while preserving
@@ -54,31 +55,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       if (hasSave || widget.careerController.hasCareer) {
         final confirmed = await showDialog<bool>(
           context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: const Text('Replace Existing Career?'),
-            content: const Text(
-              'A GM Career save already exists in local storage. Only one '
-              'career slot is currently supported.\n\n'
-              'Continuing to New GM Career will overwrite your existing save '
-              'when you confirm creation.',
-            ),
-            actions: [
-              TextButton(
-                key: const ValueKey('cancel-new-career-replace'),
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('Cancel'),
-              ),
-              FilledButton(
-                key: const ValueKey('confirm-new-career-replace'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: context.tokens.statusDanger,
-                  foregroundColor: Colors.white,
-                ),
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: const Text('Continue to Setup'),
-              ),
-            ],
-          ),
+          builder: (dialogContext) => _HardwoodReplaceCareerDialog(),
         );
         if (confirmed != true || !context.mounted) return;
       }
@@ -126,6 +103,8 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    final type = context.typeScale;
+
     return ListenableBuilder(
       listenable: widget.careerController,
       builder: (context, _) {
@@ -133,297 +112,127 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
         final error =
             _localStorageError ?? widget.careerController.errorMessage;
         final hasCareer = career != null;
+        final activeIdentity = hasCareer
+            ? HardwoodFranchiseCatalog.forTeamId(
+                career.userFranchiseId.value,
+                fallbackName: career.userTeam.name,
+                fallbackAbbreviation: career.userTeam.abbreviation,
+              )
+            : HardwoodFranchiseCatalog.auroraComets;
 
-        return Scaffold(
-          backgroundColor: t.bgCanvas,
-          body: SafeArea(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 460),
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.all(t.space400),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(height: t.space300),
-                      // Brand Identity Header
-                      Container(
-                        padding: EdgeInsets.all(t.space400),
-                        decoration: BoxDecoration(
-                          color: t.bgSurface,
-                          borderRadius: BorderRadius.circular(t.radiusLg),
-                          border: Border.all(color: t.borderSubtle),
+        return Theme(
+          data: buildHardwoodCommandTheme(franchise: activeIdentity),
+          child: Scaffold(
+            backgroundColor: t.bgCanvas,
+            body: HardwoodArenaBackdrop(
+              child: SafeArea(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    return SingleChildScrollView(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: t.space400,
+                        vertical: t.space400,
+                      ),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: (constraints.maxHeight - t.space400 * 2)
+                              .clamp(0.0, double.infinity),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 460),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                const FranchiseCrestBadge(
-                                  abbreviation: 'BG',
-                                  size: 46,
+                                Padding(
+                                  padding: EdgeInsets.only(top: t.space400),
+                                  child: const BallgorithmWordmark(),
                                 ),
-                                SizedBox(width: t.space300),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'BALLGORITHM',
-                                        style: TextStyle(
-                                          color: t.textPrimary,
-                                          fontSize: 22,
-                                          fontWeight: FontWeight.w800,
-                                          letterSpacing: 0.8,
-                                        ),
+                                SizedBox(height: t.space600),
+                                Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    if (error != null) ...[
+                                      _StorageErrorBanner(
+                                        error: error,
+                                        isLoading:
+                                            widget.careerController.isLoading,
+                                        onRetry: () {
+                                          setState(
+                                            () => _localStorageError = null,
+                                          );
+                                          widget.careerController.loadCareer();
+                                        },
                                       ),
-                                      SizedBox(height: 2),
-                                      Text(
-                                        'Hardwood Command • 30-Team GM Career',
-                                        style: TextStyle(
-                                          color: t.accentPrimary,
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
+                                      SizedBox(height: t.space400),
                                     ],
-                                  ),
+                                    if (hasCareer) ...[
+                                      _ActiveFranchisePanel(
+                                        career: career,
+                                        identity: activeIdentity,
+                                        summary: _careerSummarySubtitle(career),
+                                        recordPair: _careerRecordText(career),
+                                        onContinue: widget.onContinueCareer,
+                                      ),
+                                      SizedBox(height: t.space300),
+                                      _MenuActionRow(
+                                        key: const ValueKey(
+                                          'open-career-preview',
+                                        ),
+                                        label: _checkingNewCareer
+                                            ? 'Checking Local Save…'
+                                            : 'Start New Franchise',
+                                        accent: true,
+                                        enabled: !_checkingNewCareer,
+                                        onTap: () => _handleNewCareer(context),
+                                      ),
+                                    ] else ...[
+                                      HardwoodPrimaryCta(
+                                        key: const ValueKey(
+                                          'open-career-preview',
+                                        ),
+                                        label: 'Start New Franchise',
+                                        isBusy: _checkingNewCareer,
+                                        onPressed: _checkingNewCareer
+                                            ? null
+                                            : () => _handleNewCareer(context),
+                                      ),
+                                      SizedBox(height: t.space300),
+                                      Text(
+                                        'Draft, manage contracts, and guide a 30-team franchise across 82-game seasons.',
+                                        style: type.bodyText.copyWith(
+                                          color: t.textSecondary,
+                                        ),
+                                      ),
+                                      SizedBox(height: t.space300),
+                                    ],
+                                    _MenuActionRow(
+                                      key: const ValueKey(
+                                        'open-classic-mode-button',
+                                      ),
+                                      label: 'Classic Season',
+                                      accent: false,
+                                      enabled: true,
+                                      onTap: () => _openClassicMode(context),
+                                    ),
+                                    SizedBox(height: t.space100),
+                                    Text(
+                                      '8-team single-season mode • Offline Local Save',
+                                      style: type.secondaryLabel.copyWith(
+                                        color: t.textMuted,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
-                            SizedBox(height: t.space300),
-                            Container(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: t.space200,
-                                vertical: t.space100,
-                              ),
-                              decoration: BoxDecoration(
-                                color: t.statusSuccessBg,
-                                borderRadius: BorderRadius.circular(
-                                  t.radiusPill,
-                                ),
-                                border: Border.all(
-                                  color: t.statusSuccess.withValues(alpha: 0.4),
-                                ),
-                              ),
-                              child: Text(
-                                'OFFLINE LOCAL SAVE',
-                                style: TextStyle(
-                                  color: t.statusSuccessFg,
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.6,
-                                ),
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
-                      SizedBox(height: t.space400),
-
-                      // Visible Persistence / Recovery Error Banner
-                      if (error != null) ...[
-                        Container(
-                          key: const ValueKey('main-menu-storage-error'),
-                          padding: EdgeInsets.all(t.space300),
-                          decoration: BoxDecoration(
-                            color: t.statusDangerBg,
-                            borderRadius: BorderRadius.circular(t.radiusMd),
-                            border: Border.all(color: t.statusDanger),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Icon(
-                                    Icons.error_outline,
-                                    color: t.statusDangerFg,
-                                    size: 20,
-                                  ),
-                                  SizedBox(width: t.space200),
-                                  Expanded(
-                                    child: Text(
-                                      'Save Storage Notice',
-                                      style: TextStyle(
-                                        color: t.statusDangerFg,
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              SizedBox(height: t.space200),
-                              Text(
-                                error,
-                                style: TextStyle(
-                                  color: t.textPrimary,
-                                  fontSize: 13,
-                                ),
-                              ),
-                              SizedBox(height: t.space300),
-                              HardwoodSecondaryButton(
-                                key: const ValueKey('main-menu-retry-load'),
-                                label: 'Retry Load Saved Career',
-                                icon: Icons.refresh,
-                                onPressed: widget.careerController.isLoading
-                                    ? null
-                                    : () {
-                                        setState(
-                                          () => _localStorageError = null,
-                                        );
-                                        widget.careerController.loadCareer();
-                                      },
-                              ),
-                            ],
-                          ),
-                        ),
-                        SizedBox(height: t.space400),
-                      ],
-
-                      // Primary 30-Team GM Career Entry
-                      if (hasCareer) ...[
-                        Container(
-                          padding: EdgeInsets.all(t.space400),
-                          decoration: BoxDecoration(
-                            color: t.bgSurface,
-                            borderRadius: BorderRadius.circular(t.radiusLg),
-                            border: Border.all(
-                              color: t.borderActive,
-                              width: 1.5,
-                            ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'ACTIVE FRANCHISE SAVE',
-                                style: TextStyle(
-                                  color: t.accentPrimary,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.7,
-                                ),
-                              ),
-                              SizedBox(height: t.space200),
-                              Row(
-                                children: [
-                                  FranchiseCrestBadge(
-                                    abbreviation: career.userTeam.abbreviation,
-                                    size: 40,
-                                  ),
-                                  SizedBox(width: t.space300),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          career.userTeam.name,
-                                          style: TextStyle(
-                                            color: t.textPrimary,
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.w800,
-                                          ),
-                                        ),
-                                        SizedBox(height: 2),
-                                        Text(
-                                          _careerSummarySubtitle(career),
-                                          style: TextStyle(
-                                            color: t.textSecondary,
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              SizedBox(height: t.space400),
-                              HardwoodPrimaryCta(
-                                key: const ValueKey(
-                                  'continue-gm-career-button',
-                                ),
-                                label: 'Continue GM Career',
-                                icon: Icons.play_arrow_rounded,
-                                onPressed: widget.onContinueCareer,
-                              ),
-                            ],
-                          ),
-                        ),
-                        SizedBox(height: t.space300),
-                        HardwoodSecondaryButton(
-                          key: const ValueKey('open-career-preview'),
-                          label: _checkingNewCareer
-                              ? 'Checking Local Save…'
-                              : 'New GM Career',
-                          icon: Icons.add_circle_outline,
-                          onPressed: _checkingNewCareer
-                              ? null
-                              : () => _handleNewCareer(context),
-                        ),
-                      ] else ...[
-                        HardwoodPrimaryCta(
-                          key: const ValueKey('open-career-preview'),
-                          label: 'New GM Career',
-                          icon: Icons.add_circle_outline,
-                          isBusy: _checkingNewCareer,
-                          onPressed: _checkingNewCareer
-                              ? null
-                              : () => _handleNewCareer(context),
-                        ),
-                        SizedBox(height: t.space200),
-                        Container(
-                          padding: EdgeInsets.all(t.space300),
-                          decoration: BoxDecoration(
-                            color: t.bgSurface,
-                            borderRadius: BorderRadius.circular(t.radiusMd),
-                            border: Border.all(color: t.borderSubtle),
-                          ),
-                          child: Text(
-                            'No active 30-team GM Career save found. Start a new '
-                            'career to draft, sign free agents, and manage a '
-                            'franchise across full 82-game seasons.',
-                            style: TextStyle(
-                              color: t.textSecondary,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ),
-                      ],
-
-                      SizedBox(height: t.space600),
-                      Divider(color: t.borderSubtle),
-                      SizedBox(height: t.space300),
-
-                      // Secondary Entry: Classic Season
-                      Text(
-                        'OTHER MODES',
-                        style: TextStyle(
-                          color: t.textMuted,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.7,
-                        ),
-                      ),
-                      SizedBox(height: t.space200),
-                      HardwoodSecondaryButton(
-                        key: const ValueKey('open-classic-mode-button'),
-                        label: 'Classic Season',
-                        icon: Icons.sports_basketball_outlined,
-                        onPressed: () => _openClassicMode(context),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '8-team single-season mode',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: t.textMuted, fontSize: 12),
-                      ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
               ),
             ),
@@ -439,14 +248,289 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     if (season == null) {
       return 'Season ${career.currentYear} • $phase';
     }
+    return 'Season ${career.currentYear} • Round ${season.completedRounds} • $phase';
+  }
+
+  String? _careerRecordText(GmCareer career) {
+    final season = career.regularSeasonState;
+    if (season == null) return null;
     final ranked = season.standings.ranked;
     final idx = ranked.indexWhere(
       (row) => row.teamId == career.userFranchiseId,
     );
-    if (idx == -1) {
-      return 'Season ${career.currentYear} • $phase';
-    }
+    if (idx == -1) return null;
     final row = ranked[idx];
-    return 'Season ${career.currentYear} • $phase • ${row.wins}–${row.losses} (#${idx + 1} of 30)';
+    return '${row.wins}–${row.losses}';
+  }
+}
+
+class _ActiveFranchisePanel extends StatelessWidget {
+  const _ActiveFranchisePanel({
+    required this.career,
+    required this.identity,
+    required this.summary,
+    required this.recordPair,
+    required this.onContinue,
+  });
+
+  final GmCareer career;
+  final HardwoodFranchiseIdentity identity;
+  final String summary;
+  final String? recordPair;
+  final VoidCallback onContinue;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final type = context.typeScale;
+    return Container(
+      decoration: BoxDecoration(
+        color: t.bgSurface,
+        border: Border(
+          top: BorderSide(color: t.accentPrimary, width: t.borderAccent),
+          bottom: BorderSide(color: t.hairlineDivider, width: t.borderHairline),
+          left: BorderSide(color: t.hairlineDivider, width: t.borderHairline),
+          right: BorderSide(color: t.hairlineDivider, width: t.borderHairline),
+        ),
+      ),
+      padding: EdgeInsets.all(t.space400),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              HardwoodFranchiseLogo(identity: identity, size: 46),
+              SizedBox(width: t.space300),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'ACTIVE FRANCHISE',
+                      style: type.secondaryLabel.copyWith(
+                        color: t.textSecondary,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.9,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      career.userTeam.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: type.screenTitle.copyWith(color: t.textPrimary),
+                    ),
+                  ],
+                ),
+              ),
+              if (recordPair != null) ...[
+                SizedBox(width: t.space200),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      recordPair!,
+                      style: type.largeStatistic.copyWith(
+                        color: t.accentPrimary,
+                      ),
+                    ),
+                    Text(
+                      'S${career.currentYear}',
+                      style: type.secondaryLabel.copyWith(
+                        color: t.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+          SizedBox(height: t.space200),
+          Text(
+            summary,
+            style: type.secondaryLabel.copyWith(color: t.textSecondary),
+          ),
+          SizedBox(height: t.space400),
+          HardwoodPrimaryCta(
+            key: const ValueKey('continue-gm-career-button'),
+            label: 'Continue Career',
+            onPressed: onContinue,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MenuActionRow extends StatelessWidget {
+  const _MenuActionRow({
+    super.key,
+    required this.label,
+    required this.accent,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool accent;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final type = context.typeScale;
+    return AppPressable(
+      onPressed: enabled ? onTap : null,
+      enabled: enabled,
+      semanticLabel: label,
+      minHeight: t.touchMin,
+      borderRadius: BorderRadius.circular(t.radiusSharp),
+      child: Container(
+        constraints: BoxConstraints(minHeight: t.touchMin),
+        padding: EdgeInsets.symmetric(vertical: t.space300),
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(color: t.hairlineDivider, width: t.borderHairline),
+            bottom: BorderSide(
+              color: t.hairlineDivider,
+              width: t.borderHairline,
+            ),
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: type.bodyText.copyWith(
+                  color: accent ? t.textPrimary : t.textSecondary,
+                  fontWeight: accent ? FontWeight.w700 : FontWeight.w500,
+                  fontSize: 15,
+                ),
+              ),
+            ),
+            Text(
+              '→',
+              style: type.bodyText.copyWith(
+                color: accent ? t.accentPrimary : t.textMuted,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StorageErrorBanner extends StatelessWidget {
+  const _StorageErrorBanner({
+    required this.error,
+    required this.isLoading,
+    required this.onRetry,
+  });
+
+  final String error;
+  final bool isLoading;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final type = context.typeScale;
+    return Container(
+      key: const ValueKey('main-menu-storage-error'),
+      padding: EdgeInsets.all(t.space300),
+      decoration: BoxDecoration(
+        color: t.statusDangerBg,
+        borderRadius: BorderRadius.circular(t.radiusControl),
+        border: Border.all(color: t.statusDanger, width: t.borderHairline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Save Storage Notice',
+            style: type.sectionHeading.copyWith(color: t.statusDangerFg),
+          ),
+          SizedBox(height: t.space100),
+          Text(error, style: type.bodyText.copyWith(color: t.textPrimary)),
+          SizedBox(height: t.space300),
+          HardwoodSecondaryButton(
+            key: const ValueKey('main-menu-retry-load'),
+            label: 'Retry Load Saved Career',
+            onPressed: isLoading ? null : onRetry,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HardwoodReplaceCareerDialog extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final type = context.typeScale;
+    return Dialog(
+      backgroundColor: t.bgElevated,
+      insetPadding: EdgeInsets.all(t.space400),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(t.radiusControl),
+        side: BorderSide(color: t.borderSubtle),
+      ),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: context.componentTokens.dialogMaxWidth,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(height: 2, color: t.statusDanger),
+            Padding(
+              padding: EdgeInsets.all(t.space400),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Replace Existing Career?',
+                    style: type.screenTitle.copyWith(color: t.textPrimary),
+                  ),
+                  SizedBox(height: t.space200),
+                  Text(
+                    'A saved GM Career already exists. Starting a new franchise will replace your active save when you confirm creation, while retaining a recoverable backup.',
+                    style: type.bodyText.copyWith(color: t.textSecondary),
+                  ),
+                  SizedBox(height: t.space400),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: HardwoodSecondaryButton(
+                          key: const ValueKey('cancel-new-career-replace'),
+                          label: 'Cancel',
+                          onPressed: () => Navigator.of(context).pop(false),
+                        ),
+                      ),
+                      SizedBox(width: t.space200),
+                      Expanded(
+                        child: HardwoodPrimaryCta(
+                          key: const ValueKey('confirm-new-career-replace'),
+                          label: 'Continue',
+                          onPressed: () => Navigator.of(context).pop(true),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

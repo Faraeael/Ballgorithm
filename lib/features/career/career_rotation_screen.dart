@@ -1027,16 +1027,16 @@ class _CareerRotationScreenState extends State<CareerRotationScreen> {
     Map<String, Player> byId,
     Team team,
   ) {
-    final height = width * 1.25;
-    const tokenWidth = 104.0;
+    final height = (width * 1.25).clamp(360.0, 560.0);
+    final tokenWidth = (width * 0.29).clamp(96.0, 148.0);
     // Relative anchors on an original half court (hoop at the top). Wing and
     // point tokens tile the width without overlap down to 300 dp.
     const anchors = <Offset>[
-      Offset(0.5, 0.84), // PG
-      Offset(0.15, 0.6), // SG
-      Offset(0.85, 0.6), // SF
-      Offset(0.27, 0.24), // PF
-      Offset(0.73, 0.24), // C
+      Offset(0.5, 0.86), // PG
+      Offset(0.14, 0.58), // SG
+      Offset(0.86, 0.58), // SF
+      Offset(0.25, 0.23), // PF
+      Offset(0.75, 0.23), // C
     ];
     return SizedBox(
       key: const ValueKey('rotation-five-court'),
@@ -1047,8 +1047,8 @@ class _CareerRotationScreenState extends State<CareerRotationScreen> {
           Positioned.fill(
             child: CustomPaint(
               painter: _HalfCourtPainter(
-                lineColor: t.borderSubtle,
-                paintColor: t.bgElevated,
+                lineColor: t.textMuted.withValues(alpha: 0.45),
+                paintColor: t.teamPrimary.withValues(alpha: 0.26),
                 rimColor: t.accentPrimary,
               ),
             ),
@@ -1059,7 +1059,7 @@ class _CareerRotationScreenState extends State<CareerRotationScreen> {
                 0,
                 width - tokenWidth,
               ),
-              top: (anchors[i].dy * height - 52).clamp(0, height - 116),
+              top: (anchors[i].dy * height - 50).clamp(0, height - 110),
               width: tokenWidth,
               child: _slotToken(
                 t,

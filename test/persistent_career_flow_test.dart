@@ -75,7 +75,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Screen 1: Select Aurora Comets (team-1)
-        expect(find.text('GM Career: Select Team'), findsOneWidget);
+        expect(find.text('Choose Your Franchise'), findsOneWidget);
         await tester.tap(
           find.byKey(const ValueKey('career-team-option-team-1')),
         );
@@ -84,7 +84,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Screen 2: Select Tanking situation
-        expect(find.text('GM Career: Starting Situation'), findsOneWidget);
+        expect(find.text('Starting Situation'), findsOneWidget);
         await tester.tap(find.byKey(const ValueKey('situation-card-tanking')));
         await tester.pumpAndSettle();
         await tester.tap(
@@ -93,7 +93,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Screen 3: Generated Preview
-        expect(find.text('GM Career Setup: Preview'), findsOneWidget);
+        expect(find.text('Franchise Preview'), findsOneWidget);
 
         // Drag down to reveal Start GM Career button
         await tester.drag(
@@ -121,9 +121,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Career Shell + Home Screen is now active (T01A/T01B)
+        // Career Shell + Home Screen is now active
         expect(find.byType(CareerShellScaffold), findsOneWidget);
-        expect(find.text('AURORA COMETS'), findsWidgets);
+        expect(find.text('Aurora Comets'), findsWidgets);
         expect(find.textContaining('Opening Offseason'), findsWidgets);
 
         // Verify Market tab exposes offseason modules
@@ -153,8 +153,22 @@ void main() {
         );
         expect(find.text('Free Agency Pool'), findsOneWidget);
 
-        // Verify Career tab exposes starting situation and finance/exit actions
-        await tester.tap(find.byKey(const ValueKey('nav-tab-career')));
+        // Verify League -> Career History exposes starting situation and finance/exit actions
+        await tester.tap(find.byKey(const ValueKey('nav-tab-league')));
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('league-open-career-history')),
+          200,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const ValueKey('career-league-tab')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        await tester.tap(
+          find.byKey(const ValueKey('league-open-career-history')),
+        );
         await tester.pumpAndSettle();
         final careerScroll = find
             .descendant(
@@ -177,6 +191,8 @@ void main() {
           find.byKey(const ValueKey('career-tab-main-menu-button')),
           findsOneWidget,
         );
+        await tester.pageBack();
+        await tester.pumpAndSettle();
 
         // Verify storage received valid career data
         expect(await careerStorage.hasSave(), isTrue);
@@ -205,28 +221,15 @@ void main() {
         // App reopens directly into the restored Career Shell!
         expect(find.byType(CareerShellScaffold), findsOneWidget);
         expect(find.textContaining('Opening Offseason'), findsWidgets);
-        expect(find.text('AURORA COMETS'), findsWidgets);
+        expect(find.text('Aurora Comets'), findsWidgets);
 
-        // 3. Exit to Main Menu via Career tab
-        await tester.tap(find.byKey(const ValueKey('nav-tab-career')));
-        await tester.pumpAndSettle();
-        final careerScroll2 = find
-            .descendant(
-              of: find.byKey(const ValueKey('career-career-tab')),
-              matching: find.byType(Scrollable),
-            )
-            .first;
-        await tester.scrollUntilVisible(
-          find.byKey(const ValueKey('career-tab-main-menu-button')),
-          200,
-          scrollable: careerScroll2,
-        );
-        expect(
-          find.byKey(const ValueKey('career-tab-main-menu-button')),
-          findsOneWidget,
-        );
+        // 3. Exit to Main Menu via Shell Menu
         await tester.tap(
-          find.byKey(const ValueKey('career-tab-main-menu-button')),
+          find.byKey(const ValueKey('career-shell-menu-button')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('return-to-main-menu-button')),
         );
         await tester.pumpAndSettle();
 
@@ -245,7 +248,7 @@ void main() {
 
         // Returned to Career Shell
         expect(find.byType(CareerShellScaffold), findsOneWidget);
-        expect(find.text('AURORA COMETS'), findsWidgets);
+        expect(find.text('Aurora Comets'), findsWidgets);
       },
     );
 
@@ -280,21 +283,12 @@ void main() {
 
         // Valid existing save loads into CareerShellScaffold; return to Main Menu to start a new career
         expect(find.byType(CareerShellScaffold), findsOneWidget);
-        await tester.tap(find.byKey(const ValueKey('nav-tab-career')));
-        await tester.pumpAndSettle();
-        final existingCareerScroll = find
-            .descendant(
-              of: find.byKey(const ValueKey('career-career-tab')),
-              matching: find.byType(Scrollable),
-            )
-            .first;
-        await tester.scrollUntilVisible(
-          find.byKey(const ValueKey('career-tab-main-menu-button')),
-          200,
-          scrollable: existingCareerScroll,
-        );
         await tester.tap(
-          find.byKey(const ValueKey('career-tab-main-menu-button')),
+          find.byKey(const ValueKey('career-shell-menu-button')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('return-to-main-menu-button')),
         );
         await tester.pumpAndSettle();
 
@@ -350,7 +344,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Still on preview screen, previous save untouched
-        expect(find.text('GM Career Setup: Preview'), findsOneWidget);
+        expect(find.text('Franchise Preview'), findsOneWidget);
         expect(await careerStorage.read(), equals(existingCareerJson));
 
         // Tap Start GM Career again and confirm overwrite
@@ -370,8 +364,22 @@ void main() {
           await tester.pumpAndSettle();
         }
         expect(find.byType(CareerShellScaffold), findsOneWidget);
-        expect(find.text('AURORA COMETS'), findsWidgets);
-        await tester.tap(find.byKey(const ValueKey('nav-tab-career')));
+        expect(find.text('Aurora Comets'), findsWidgets);
+        await tester.tap(find.byKey(const ValueKey('nav-tab-league')));
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('league-open-career-history')),
+          200,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const ValueKey('career-league-tab')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        await tester.tap(
+          find.byKey(const ValueKey('league-open-career-history')),
+        );
         await tester.pumpAndSettle();
         final careerScroll3 = find
             .descendant(

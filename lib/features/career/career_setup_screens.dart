@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:simulation_core/simulation_core.dart';
 
+import '../../theme/hardwood_command_theme.dart';
 import 'career_controller.dart';
 import 'career_seed.dart';
 import 'career_storage.dart';
 import 'offseason_overview_screen.dart';
+import 'widgets/hardwood_artwork.dart';
+import 'widgets/hardwood_components.dart';
+import 'widgets/hardwood_editorial_components.dart';
 
 export 'career_seed.dart' show CareerSeedProvider, generateCareerSeed;
 
@@ -23,6 +27,7 @@ class CareerSelectTeamScreen extends StatefulWidget {
   final CareerSeedProvider seedProvider;
   final GmCareerStorage? careerStorage;
   final GmCareerController? careerController;
+
   @override
   State<CareerSelectTeamScreen> createState() => _CareerSelectTeamScreenState();
 }
@@ -32,141 +37,140 @@ class _CareerSelectTeamScreenState extends State<CareerSelectTeamScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final t = context.tokens;
+    final type = context.typeScale;
+    final selectedIdentity = HardwoodFranchiseCatalog.forTeamId(
+      _selectedTeam.id,
+      fallbackName: _selectedTeam.name,
+      fallbackAbbreviation: _selectedTeam.abbreviation,
+    );
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('GM Career: Select Team')),
-      body: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(16.0),
-            color: theme.colorScheme.surfaceContainerHighest.withValues(
-              alpha: 0.4,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        'PREVIEW',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: theme.colorScheme.onPrimaryContainer,
+    return Theme(
+      data: buildHardwoodCommandTheme(franchise: selectedIdentity),
+      child: Scaffold(
+        backgroundColor: t.bgCanvas,
+        appBar: AppBar(title: const Text('Choose Your Franchise')),
+        body: SafeArea(
+          top: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Column(
+                children: [
+                  HardwoodFranchiseHeader(
+                    identity: selectedIdentity,
+                    subtitle: 'Step 1 of 2 • Select 1 of 30 Franchises',
+                  ),
+                  Expanded(
+                    child: ListView.builder(
+                      key: const ValueKey('career-team-list'),
+                      itemCount: teamCatalog.length,
+                      itemBuilder: (context, index) {
+                        final team = teamCatalog[index];
+                        final isSelected = team.id == _selectedTeam.id;
+                        final identity = HardwoodFranchiseCatalog.forTeamId(
+                          team.id,
+                          fallbackName: team.name,
+                          fallbackAbbreviation: team.abbreviation,
+                        );
+                        return AppPressable(
+                          key: ValueKey('career-team-option-${team.id}'),
+                          onPressed: () => setState(() => _selectedTeam = team),
+                          semanticLabel: 'Select ${team.name}',
+                          minHeight: t.touchMin,
+                          borderRadius: BorderRadius.circular(t.radiusSharp),
+                          child: Container(
+                            constraints: BoxConstraints(minHeight: t.touchMin),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: t.space400,
+                              vertical: t.space200,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? identity.matchupSurface
+                                  : t.bgCanvas,
+                              border: Border(
+                                left: BorderSide(
+                                  color: isSelected
+                                      ? t.accentPrimary
+                                      : Colors.transparent,
+                                  width: 3,
+                                ),
+                                bottom: BorderSide(
+                                  color: t.hairlineDivider,
+                                  width: t.borderHairline,
+                                ),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                HardwoodFranchiseLogo(
+                                  identity: identity,
+                                  size: 36,
+                                ),
+                                SizedBox(width: t.space300),
+                                Expanded(
+                                  child: Text(
+                                    team.name,
+                                    style: type.bodyText.copyWith(
+                                      color: isSelected
+                                          ? t.textPrimary
+                                          : t.textSecondary,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  team.abbreviation,
+                                  style: type.secondaryLabel.copyWith(
+                                    color: isSelected
+                                        ? t.accentPrimary
+                                        : t.textMuted,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  Container(
+                    padding: EdgeInsets.all(t.space400),
+                    decoration: BoxDecoration(
+                      color: t.bgSurface,
+                      border: Border(
+                        top: BorderSide(
+                          color: t.hairlineDivider,
+                          width: t.borderHairline,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Step 1 of 2: Choose Franchise',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Select any of the 30 fictional franchises. Your chosen competitive tier and roster will be configured in the next step.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1),
-          Expanded(
-            child: ListView.separated(
-              key: const ValueKey('career-team-list'),
-              itemCount: teamCatalog.length,
-              separatorBuilder: (_, _) => const Divider(height: 1),
-              itemBuilder: (context, index) {
-                final team = teamCatalog[index];
-                final isSelected = team.id == _selectedTeam.id;
-
-                return ListTile(
-                  key: ValueKey('career-team-option-${team.id}'),
-                  selected: isSelected,
-                  selectedTileColor: theme.colorScheme.primaryContainer
-                      .withValues(alpha: 0.25),
-                  leading: CircleAvatar(
-                    backgroundColor: isSelected
-                        ? theme.colorScheme.primary
-                        : theme.colorScheme.surfaceContainerHighest,
-                    foregroundColor: isSelected
-                        ? theme.colorScheme.onPrimary
-                        : theme.colorScheme.onSurface,
-                    child: Text(
-                      team.abbreviation,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    child: HardwoodPrimaryCta(
+                      key: const ValueKey('next-situation-button'),
+                      label: 'Next: Starting Situation',
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => CareerSelectSituationScreen(
+                              selectedTeam: _selectedTeam,
+                              seedProvider: widget.seedProvider,
+                              careerStorage: widget.careerStorage,
+                              careerController: widget.careerController,
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   ),
-                  title: Text(
-                    team.name,
-                    style: TextStyle(
-                      fontWeight: isSelected
-                          ? FontWeight.bold
-                          : FontWeight.normal,
-                    ),
-                  ),
-                  subtitle: Text(
-                    team.id,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  trailing: isSelected
-                      ? Icon(
-                          Icons.check_circle,
-                          color: theme.colorScheme.primary,
-                        )
-                      : const Icon(Icons.radio_button_unchecked),
-                  onTap: () {
-                    setState(() {
-                      _selectedTeam = team;
-                    });
-                  },
-                );
-              },
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: FilledButton(
-                key: const ValueKey('next-situation-button'),
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => CareerSelectSituationScreen(
-                        selectedTeam: _selectedTeam,
-                        seedProvider: widget.seedProvider,
-                        careerStorage: widget.careerStorage,
-                        careerController: widget.careerController,
-                      ),
-                    ),
-                  );
-                },
-                child: const Text('Next: Choose Starting Situation'),
+                ],
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -198,127 +202,117 @@ class _CareerSelectSituationScreenState
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final t = context.tokens;
+    final type = context.typeScale;
+    final identity = HardwoodFranchiseCatalog.forTeamId(
+      widget.selectedTeam.id,
+      fallbackName: widget.selectedTeam.name,
+      fallbackAbbreviation: widget.selectedTeam.abbreviation,
+    );
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('GM Career: Starting Situation')),
-      body: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(16.0),
-            color: theme.colorScheme.surfaceContainerHighest.withValues(
-              alpha: 0.4,
-            ),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  backgroundColor: theme.colorScheme.primary,
-                  foregroundColor: theme.colorScheme.onPrimary,
-                  child: Text(
-                    widget.selectedTeam.abbreviation,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
+    return Theme(
+      data: buildHardwoodCommandTheme(franchise: identity),
+      child: Scaffold(
+        backgroundColor: t.bgCanvas,
+        appBar: AppBar(title: const Text('Starting Situation')),
+        body: SafeArea(
+          top: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Column(
+                children: [
+                  HardwoodFranchiseHeader(
+                    identity: identity,
+                    subtitle: 'Step 2 of 2 • Set Starting Franchise Tier',
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.selectedTeam.name,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Text(
-                        'Step 2 of 2: Set Starting Franchise Situation',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
+                  Expanded(
+                    child: ListView(
+                      key: const ValueKey('career-situation-list'),
+                      padding: EdgeInsets.all(t.space400),
+                      children: [
+                        for (final situation in FranchiseSituation.values)
+                          _buildSituationRow(
+                            context,
+                            t,
+                            type,
+                            identity,
+                            situation,
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1),
-          Expanded(
-            child: ListView(
-              key: const ValueKey('career-situation-list'),
-              padding: const EdgeInsets.all(16.0),
-              children: [
-                for (final situation in FranchiseSituation.values)
-                  _buildSituationCard(context, theme, situation),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: FilledButton(
-                key: const ValueKey('generate-career-preview-button'),
-                onPressed: () {
-                  final freshSeed = widget.seedProvider();
-                  final request = CareerSetupRequest(
-                    selectedTeamId: TeamId(widget.selectedTeam.id),
-                    selectedSituation: _selectedSituation,
-                    seed: freshSeed,
-                  );
-                  final result = const CareerSetupService().generate(request);
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => CareerLeaguePreviewScreen(
-                        result: result,
-                        careerStorage: widget.careerStorage,
-                        careerController: widget.careerController,
+                  Container(
+                    padding: EdgeInsets.all(t.space400),
+                    decoration: BoxDecoration(
+                      color: t.bgSurface,
+                      border: Border(
+                        top: BorderSide(
+                          color: t.hairlineDivider,
+                          width: t.borderHairline,
+                        ),
                       ),
                     ),
-                  );
-                },
-                child: const Text('Generate League & Preview Roster'),
+                    child: HardwoodPrimaryCta(
+                      key: const ValueKey('generate-career-preview-button'),
+                      label: 'Preview Franchise & Roster',
+                      onPressed: () {
+                        final freshSeed = widget.seedProvider();
+                        final request = CareerSetupRequest(
+                          selectedTeamId: TeamId(widget.selectedTeam.id),
+                          selectedSituation: _selectedSituation,
+                          seed: freshSeed,
+                        );
+                        final result = const CareerSetupService().generate(
+                          request,
+                        );
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => CareerLeaguePreviewScreen(
+                              result: result,
+                              careerStorage: widget.careerStorage,
+                              careerController: widget.careerController,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildSituationCard(
+  Widget _buildSituationRow(
     BuildContext context,
-    ThemeData theme,
+    HardwoodCommandTokens t,
+    HardwoodTypography type,
+    HardwoodFranchiseIdentity identity,
     FranchiseSituation situation,
   ) {
     final isSelected = situation == _selectedSituation;
-
-    return Card(
-      key: ValueKey('situation-card-${situation.jsonValue}'),
-      elevation: isSelected ? 2 : 0,
-      margin: const EdgeInsets.only(bottom: 12.0),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: isSelected
-              ? theme.colorScheme.primary
-              : theme.colorScheme.outlineVariant,
-          width: isSelected ? 2 : 1,
-        ),
-      ),
-      color: isSelected
-          ? theme.colorScheme.primaryContainer.withValues(alpha: 0.25)
-          : null,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () {
-          setState(() {
-            _selectedSituation = situation;
-          });
-        },
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
+    return Padding(
+      padding: EdgeInsets.only(bottom: t.space300),
+      child: AppPressable(
+        key: ValueKey('situation-card-${situation.jsonValue}'),
+        onPressed: () => setState(() => _selectedSituation = situation),
+        semanticLabel: situation.displayName,
+        minHeight: t.touchMin,
+        borderRadius: BorderRadius.circular(t.radiusControl),
+        child: Container(
+          padding: EdgeInsets.all(t.space400),
+          decoration: BoxDecoration(
+            color: isSelected ? identity.matchupSurface : t.bgSurface,
+            borderRadius: BorderRadius.circular(t.radiusControl),
+            border: Border.all(
+              color: isSelected ? t.accentPrimary : t.hairlineDivider,
+              width: isSelected ? t.borderAccent : t.borderHairline,
+            ),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -328,42 +322,35 @@ class _CareerSelectSituationScreenState
                   Expanded(
                     child: Text(
                       situation.displayName,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: isSelected ? theme.colorScheme.primary : null,
+                      style: type.screenTitle.copyWith(
+                        color: isSelected ? t.accentPrimary : t.textPrimary,
                       ),
                     ),
                   ),
+                  SizedBox(width: t.space200),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: t.space200,
+                      vertical: t.space100,
                     ),
                     decoration: BoxDecoration(
-                      color: isSelected
-                          ? theme.colorScheme.primary
-                          : theme.colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(6),
+                      color: isSelected ? t.accentPrimary : t.bgElevated,
+                      borderRadius: BorderRadius.circular(t.radiusSharp),
                     ),
                     child: Text(
-                      'Opening Pick #${situation.userOpeningDraftPick}',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: isSelected
-                            ? theme.colorScheme.onPrimary
-                            : theme.colorScheme.onSurface,
+                      'Pick #${situation.userOpeningDraftPick}',
+                      style: type.secondaryLabel.copyWith(
+                        color: isSelected ? t.accentPrimaryFg : t.textSecondary,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: t.space200),
               Text(
                 situation.description,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+                style: type.bodyText.copyWith(color: t.textSecondary),
               ),
             ],
           ),
@@ -373,7 +360,7 @@ class _CareerSelectSituationScreenState
   }
 }
 
-/// Screen 3: Generated 30-team league and player roster preview.
+/// Screen 3: Generated 30-team league and player roster preview with persistent Start CTA.
 class CareerLeaguePreviewScreen extends StatefulWidget {
   const CareerLeaguePreviewScreen({
     super.key,
@@ -401,308 +388,137 @@ class _CareerLeaguePreviewScreenState extends State<CareerLeaguePreviewScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final t = context.tokens;
+    final type = context.typeScale;
     final team = result.selectedTeam;
     final situation = result.selectedSituation;
     final profiles = result.careerProfiles;
+    final identity = HardwoodFranchiseCatalog.forTeamId(
+      team.id.value,
+      fallbackName: team.name,
+      fallbackAbbreviation: team.abbreviation,
+    );
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('GM Career Setup: Preview')),
-      body: ListView(
-        key: const ValueKey('career-preview-scroll'),
-        padding: const EdgeInsets.all(16.0),
-        children: [
-          // Non-destructive preview notice
-          Container(
-            padding: const EdgeInsets.all(12.0),
-            decoration: BoxDecoration(
-              color: Colors.amber.shade50,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: Colors.amber.shade300),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.info_outline, color: Colors.amber.shade900),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Preview Mode: League generated in memory. Start your career to save this roster and enter the Opening Offseason rookie draft. Season progression is not available.',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.amber.shade900,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Selected Franchise Card
-          Card(
-            elevation: 1,
-            color: theme.colorScheme.primaryContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
+    return Theme(
+      data: buildHardwoodCommandTheme(franchise: identity),
+      child: Scaffold(
+        backgroundColor: t.bgCanvas,
+        appBar: AppBar(title: const Text('Franchise Preview')),
+        body: SafeArea(
+          top: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 24,
-                        backgroundColor: theme.colorScheme.primary,
-                        foregroundColor: theme.colorScheme.onPrimary,
-                        child: Text(
-                          team.abbreviation,
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                  HardwoodFranchiseHeader(
+                    identity: identity,
+                    subtitle:
+                        '${situation.displayName} • Opening Pick #${result.userOpeningDraftPick}',
+                  ),
+                  Expanded(
+                    child: ListView(
+                      key: const ValueKey('career-preview-scroll'),
+                      padding: EdgeInsets.all(t.space400),
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              team.name,
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: theme.colorScheme.onPrimaryContainer,
+                            Expanded(
+                              child: Text(
+                                'Pre-Draft League Generated',
+                                overflow: TextOverflow.ellipsis,
+                                style: type.secondaryLabel.copyWith(
+                                  color: t.accentSecondary,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
+                            SizedBox(width: t.space200),
                             Text(
-                              situation.displayName,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: theme.colorScheme.onPrimaryContainer,
+                              '#${result.seed}',
+                              key: const ValueKey('career-seed-display'),
+                              style: type.secondaryLabel.copyWith(
+                                color: t.textMuted,
                               ),
                             ),
                           ],
                         ),
-                      ),
-                    ],
+                        const HardwoodSectionHeading(
+                          title: 'Initial Roster (12 Players)',
+                        ),
+                        for (var i = 0; i < team.players.length; i++) ...[
+                          () {
+                            final player = team.players[i];
+                            final profile = profiles.forPlayer(player.id);
+                            final overall = player.attributes.overallRating;
+                            return HardwoodRosterRow(
+                              position: player.position.shortName,
+                              playerName: player.fullName,
+                              contractSummary:
+                                  'Age ${profile?.age ?? "-"} • ${profile?.trajectory.displayName ?? "-"}',
+                              overall: overall,
+                              potential: profile?.potential ?? overall,
+                            );
+                          }(),
+                        ],
+                        const HardwoodSectionHeading(
+                          title: '30-Team Competitive Tiers',
+                        ),
+                        HardwoodInfoRow(
+                          label: 'Championship Contenders',
+                          value:
+                              '${result.league.teams.where((tm) => tm.situation == FranchiseSituation.contender).length} / 5',
+                        ),
+                        HardwoodInfoRow(
+                          label: 'Playoff Teams',
+                          value:
+                              '${result.league.teams.where((tm) => tm.situation == FranchiseSituation.playoff).length} / 9',
+                        ),
+                        HardwoodInfoRow(
+                          label: 'Play-In Contenders',
+                          value:
+                              '${result.league.teams.where((tm) => tm.situation == FranchiseSituation.playIn).length} / 9',
+                        ),
+                        HardwoodInfoRow(
+                          label: 'Tanking Teams',
+                          value:
+                              '${result.league.teams.where((tm) => tm.situation == FranchiseSituation.tanking).length} / 7',
+                        ),
+                      ],
+                    ),
                   ),
-                  const Divider(height: 24),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Opening Draft Entitlement:',
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: theme.colorScheme.onPrimaryContainer,
-                            fontWeight: FontWeight.w500,
-                          ),
+                  Container(
+                    padding: EdgeInsets.all(t.space400),
+                    decoration: BoxDecoration(
+                      color: t.bgSurface,
+                      border: Border(
+                        top: BorderSide(
+                          color: t.hairlineDivider,
+                          width: t.borderHairline,
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primary,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          'Pick #${result.userOpeningDraftPick}',
-                          style: TextStyle(
-                            color: theme.colorScheme.onPrimary,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Career Seed:',
-                        style: TextStyle(
-                          color: theme.colorScheme.onPrimaryContainer,
-                          fontSize: 12,
-                        ),
-                      ),
-                      Text(
-                        '#${result.seed}',
-                        key: const ValueKey('career-seed-display'),
-                        style: TextStyle(
-                          color: theme.colorScheme.onPrimaryContainer,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
+                    ),
+                    child: HardwoodPrimaryCta(
+                      key: const ValueKey('start-career-button'),
+                      label: 'Start GM Career',
+                      isBusy: _starting,
+                      onPressed: _starting || _saveFailed
+                          ? null
+                          : () => _handleStartCareer(context),
+                    ),
                   ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 16),
-
-          // Roster Header
-          Text(
-            'Initial Generated Roster (12 Players)',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 8),
-
-          // Player Roster Table
-          Card(
-            clipBehavior: Clip.antiAlias,
-            child: ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: team.players.length,
-              separatorBuilder: (_, _) => const Divider(height: 1),
-              itemBuilder: (context, index) {
-                final player = team.players[index];
-                final profile = profiles.forPlayer(player.id);
-                final overall = player.attributes.overallRating;
-                final isStarter = index < 5;
-
-                return ListTile(
-                  dense: true,
-                  leading: CircleAvatar(
-                    radius: 14,
-                    backgroundColor: isStarter
-                        ? theme.colorScheme.primary
-                        : theme.colorScheme.surfaceContainerHighest,
-                    foregroundColor: isStarter
-                        ? theme.colorScheme.onPrimary
-                        : theme.colorScheme.onSurface,
-                    child: Text(
-                      player.position.shortName,
-                      style: const TextStyle(fontSize: 10),
-                    ),
-                  ),
-                  title: Text(
-                    player.fullName,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  subtitle: Text(
-                    'Age: ${profile?.age ?? "-"} • ${profile?.trajectory.displayName ?? "-"}',
-                    style: const TextStyle(fontSize: 11),
-                  ),
-                  trailing: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        'OVR $overall',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      Text(
-                        'POT ${profile?.potential ?? "-"}',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: theme.colorScheme.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // League Macro Breakdown
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '30-Team Competitive Tier Distribution',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  _buildTierCountRow(
-                    'Championship Contenders',
-                    result.league.teams
-                        .where(
-                          (t) => t.situation == FranchiseSituation.contender,
-                        )
-                        .length,
-                    5,
-                  ),
-                  _buildTierCountRow(
-                    'Playoff Teams',
-                    result.league.teams
-                        .where((t) => t.situation == FranchiseSituation.playoff)
-                        .length,
-                    9,
-                  ),
-                  _buildTierCountRow(
-                    'Play-In Contenders',
-                    result.league.teams
-                        .where((t) => t.situation == FranchiseSituation.playIn)
-                        .length,
-                    9,
-                  ),
-                  _buildTierCountRow(
-                    'Tanking Teams',
-                    result.league.teams
-                        .where((t) => t.situation == FranchiseSituation.tanking)
-                        .length,
-                    7,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 24.0),
-            child: SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: FilledButton.icon(
-                key: const ValueKey('start-career-button'),
-                icon: const Icon(Icons.play_arrow),
-                label: const Text('Start GM Career'),
-                onPressed: _starting || _saveFailed
-                    ? null
-                    : () => _handleStartCareer(context),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTierCountRow(String label, int count, int expected) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4.0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(child: Text(label, overflow: TextOverflow.ellipsis)),
-          const SizedBox(width: 8),
-          Text(
-            '$count / $expected teams',
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-        ],
+        ),
       ),
     );
   }
 
   Future<void> _handleStartCareer(BuildContext context) async {
     if (_starting || _saveFailed) return;
-    setState(() => _starting = true);
     try {
       final storage =
           careerController?.storage ??
@@ -753,6 +569,7 @@ class _CareerLeaguePreviewScreenState extends State<CareerLeaguePreviewScreen> {
         ),
       );
       if (confirmed != true || !context.mounted) return;
+      setState(() => _starting = true);
 
       if (careerController != null) {
         await careerController!.startCareer(result);

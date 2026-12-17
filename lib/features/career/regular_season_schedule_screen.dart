@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:simulation_core/simulation_core.dart';
 
+import '../../theme/hardwood_franchise_theme.dart';
+import 'widgets/hardwood_artwork.dart';
+
 class RegularSeasonScheduleScreen extends StatelessWidget {
   const RegularSeasonScheduleScreen({super.key, required this.career});
 
@@ -42,6 +45,13 @@ class RegularSeasonScheduleScreen extends StatelessWidget {
           return Card(
             key: ValueKey('schedule-fixture-${fixture.id}'),
             child: ListTile(
+              leading: HardwoodFranchiseLogo(
+                identity: HardwoodFranchiseCatalog.forTeamId(
+                  opponentId.value,
+                  fallbackName: opponent?.name,
+                ),
+                size: 32,
+              ),
               title: Text(opponent?.name ?? opponentId.value),
               subtitle: Text(
                 'Round ${fixture.roundNumber} • ${atHome ? 'Home' : 'Away'}',

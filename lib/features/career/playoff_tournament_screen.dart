@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:simulation_core/simulation_core.dart';
+import '../../theme/hardwood_franchise_theme.dart';
 import '../game/game_center_adapters.dart';
 import '../game/game_center_view.dart';
 
 import 'career_controller.dart';
+import 'widgets/hardwood_artwork.dart';
 
 class PlayoffTournamentScreen extends StatefulWidget {
   const PlayoffTournamentScreen({
@@ -270,6 +272,13 @@ class PlayoffBracketContent extends StatelessWidget {
               for (final team in state.qualifiedTeams)
                 ListTile(
                   dense: true,
+                  leading: HardwoodFranchiseLogo(
+                    identity: HardwoodFranchiseCatalog.forTeamId(
+                      team.teamId.value,
+                      fallbackName: names[team.teamId.value],
+                    ),
+                    size: 24,
+                  ),
                   title: Text(
                     'Seed ${team.playoffSeed} · ${_name(team.teamId, names)}',
                   ),

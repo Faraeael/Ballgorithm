@@ -107,6 +107,7 @@ export 'src/career/free_agent_offer_evaluator.dart';
 export 'src/career/free_agent_offer_submission_service.dart';
 export 'src/career/free_agent_market_service.dart';
 export 'src/career/offseason_readiness_gate.dart';
+export 'src/career/offseason_progression_resolver.dart';
 export 'src/career/player_development_service.dart';
 export 'src/career/season_development_record.dart';
 export 'src/career/hardship_settlement_service.dart';

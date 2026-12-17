@@ -7,6 +7,7 @@ import '../../theme/hardwood_command_theme.dart';
 
 import 'career_controller.dart';
 import 'career_trade_screen.dart';
+import 'widgets/hardwood_artwork.dart';
 import 'widgets/hardwood_components.dart';
 
 /// Lists and resolves persisted incoming franchise trade offers.
@@ -284,6 +285,14 @@ class _TradeInboxScreenState extends State<TradeInboxScreen> {
           children: [
             Row(
               children: [
+                HardwoodFranchiseLogo(
+                  identity: HardwoodFranchiseCatalog.forTeamId(
+                    offer.proposingTeamId.value,
+                    fallbackName: proposing,
+                  ),
+                  size: 28,
+                ),
+                SizedBox(width: t.space200),
                 Expanded(
                   child: Text(
                     proposing,
@@ -556,7 +565,7 @@ class _TradeInboxScreenState extends State<TradeInboxScreen> {
         title,
         'Offer snapshot: ${_snapshotPlayerInfo(historical)}\n'
         'Current: $liveInfo · Roster: $rosterCategory · Owner: ${owner?.name ?? 'unavailable'}\n'
-        'Offer direction: $from → $to${liveAvailable ? '' : ' · historical-only details'}',
+        'Offer direction: $from -> $to${liveAvailable ? '' : ' · historical-only details'}',
       );
     }
     if (asset.kind == TradeAssetKind.futurePick) {
@@ -569,7 +578,7 @@ class _TradeInboxScreenState extends State<TradeInboxScreen> {
       return _assetCard(
         t,
         snapshot?.displayName ?? '${asset.draftYear} Round ${asset.round} pick',
-        'Year ${asset.draftYear} · Round ${asset.round} · Original franchise: $original\nCurrent owner: ${pick == null ? from : _teamName(career, pick.currentOwnerTeamId)} · Offer moves $from → $to${pick == null ? ' · Historical snapshot' : ' · Live state'}',
+        'Year ${asset.draftYear} · Round ${asset.round} · Original franchise: $original\nCurrent owner: ${pick == null ? from : _teamName(career, pick.currentOwnerTeamId)} · Offer moves $from -> $to${pick == null ? ' · Historical snapshot' : ' · Live state'}',
       );
     }
     final details = _snapshotFields(snapshot?.details);
@@ -602,7 +611,7 @@ class _TradeInboxScreenState extends State<TradeInboxScreen> {
               ? 1
               : 2)}\n'
       'Original franchise: ${originalOwner == null ? 'Unavailable' : _teamName(career, originalOwner)}\n'
-      'Current owner: ${_teamName(career, currentOwner)} · Offer moves $from → $to · ${livePick == null ? 'Historical snapshot' : 'Live state'}',
+      'Current owner: ${_teamName(career, currentOwner)} · Offer moves $from -> $to · ${livePick == null ? 'Historical snapshot' : 'Live state'}',
     );
   }
 
@@ -636,7 +645,7 @@ class _TradeInboxScreenState extends State<TradeInboxScreen> {
           Text(
             projection == null
                 ? 'Standard ${team.roster.standardCount} · Two-way ${team.roster.twoWayCount} · After-trade roster unavailable'
-                : 'Standard ${team.roster.standardCount} → ${projection.standardPlayersAfter} · Two-way ${team.roster.twoWayCount} → ${projection.twoWayPlayersAfter}',
+                : 'Standard ${team.roster.standardCount} -> ${projection.standardPlayersAfter} · Two-way ${team.roster.twoWayCount} -> ${projection.twoWayPlayersAfter}',
             style: TextStyle(color: t.textPrimary),
           ),
           SizedBox(height: t.space100),
@@ -674,7 +683,7 @@ class _TradeInboxScreenState extends State<TradeInboxScreen> {
           TextSpan(text: '$label: '),
           TextSpan(text: _money(before)),
           TextSpan(
-            text: after == null ? ' → unavailable' : ' → ${_money(after)}',
+            text: after == null ? ' -> unavailable' : ' -> ${_money(after)}',
           ),
         ],
       ),

@@ -10,6 +10,7 @@ import 'career_staff_view.dart';
 import 'career_ui_labels.dart';
 import 'player_development_report_screen.dart';
 import 'widgets/hardwood_components.dart';
+import 'widgets/hardwood_editorial_components.dart';
 
 enum _TeamSubView { rosterAndDepth, capAndContracts, draftAssets, staff }
 
@@ -27,6 +28,21 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
   _TeamSubView _subView = _TeamSubView.rosterAndDepth;
   Position? _selectedPosition; // null == ALL
   bool _showLimitsHelp = false;
+  HardwoodRosterSortColumn _sortColumn = HardwoodRosterSortColumn.position;
+  bool _sortAscending = true;
+
+  void _onSort(HardwoodRosterSortColumn column) {
+    setState(() {
+      if (_sortColumn == column) {
+        _sortAscending = !_sortAscending;
+      } else {
+        _sortColumn = column;
+        _sortAscending =
+            column == HardwoodRosterSortColumn.position ||
+            column == HardwoodRosterSortColumn.name;
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -65,11 +81,21 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
               SizedBox(height: t.space200),
               _buildPositionFilterBar(t, team),
               SizedBox(height: t.space200),
-              for (final pos
-                  in _selectedPosition == null
-                      ? Position.values
-                      : <Position>[_selectedPosition!])
-                _buildPositionGroup(context, t, career, team, pos),
+              HardwoodRosterTableHeader(
+                activeColumn: _sortColumn,
+                ascending: _sortAscending,
+                onSort: _onSort,
+              ),
+              SizedBox(height: t.space200),
+              if (_sortColumn == HardwoodRosterSortColumn.position &&
+                  _sortAscending)
+                for (final pos
+                    in _selectedPosition == null
+                        ? Position.values
+                        : <Position>[_selectedPosition!])
+                  _buildPositionGroup(context, t, career, team, pos)
+              else
+                ..._buildSortedRosterRows(context, t, career, team),
             ] else if (_subView == _TeamSubView.draftAssets) ...[
               CareerDraftAssetsView(controller: widget.controller),
             ] else if (_subView == _TeamSubView.staff) ...[
@@ -508,6 +534,52 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
         ),
       ),
     );
+  }
+
+  List<Widget> _buildSortedRosterRows(
+    BuildContext context,
+    HardwoodCommandTokens t,
+    GmCareer career,
+    Team team,
+  ) {
+    final filtered = team.players
+        .where(
+          (p) => _selectedPosition == null || p.position == _selectedPosition,
+        )
+        .toList();
+    int salaryOf(Player p) {
+      final contract = career.finances.contractForPlayer(p.id);
+      if (contract == null) return 0;
+      return career.finances
+              .scheduleFor(contract.id)
+              ?.salaryForYear(career.currentYear) ??
+          0;
+    }
+
+    int potentialOf(Player p) =>
+        career.careerProfiles.forPlayer(p.id)?.potential ??
+        p.attributes.overallRating;
+
+    filtered.sort((a, b) {
+      final cmp = switch (_sortColumn) {
+        HardwoodRosterSortColumn.position => a.position.index.compareTo(
+          b.position.index,
+        ),
+        HardwoodRosterSortColumn.name => a.fullName.compareTo(b.fullName),
+        HardwoodRosterSortColumn.salary => salaryOf(a).compareTo(salaryOf(b)),
+        HardwoodRosterSortColumn.overall =>
+          a.attributes.overallRating.compareTo(b.attributes.overallRating),
+        HardwoodRosterSortColumn.potential => potentialOf(
+          a,
+        ).compareTo(potentialOf(b)),
+      };
+      return _sortAscending ? cmp : -cmp;
+    });
+
+    return [
+      for (final player in filtered)
+        _buildPlayerRow(context, t, career, team, player),
+    ];
   }
 
   Widget _buildPositionGroup(

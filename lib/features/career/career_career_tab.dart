@@ -5,6 +5,7 @@ import '../../theme/hardwood_command_theme.dart';
 import 'career_controller.dart';
 import 'career_season_detail_screen.dart';
 import 'career_ui_labels.dart';
+import 'widgets/hardwood_artwork.dart';
 import 'widgets/hardwood_components.dart';
 
 /// Career destination showing franchise legacy summary, trophy cabinet,
@@ -413,6 +414,14 @@ class CareerCareerTab extends StatelessWidget {
           ),
           child: Row(
             children: [
+              HardwoodFranchiseLogo(
+                identity: HardwoodFranchiseCatalog.forTeamId(
+                  record.championTeamId.value,
+                  fallbackName: championName,
+                ),
+                size: 28,
+              ),
+              SizedBox(width: t.space200),
               Icon(
                 Icons.emoji_events_rounded,
                 color: userWon ? t.accentPrimary : t.textMuted,

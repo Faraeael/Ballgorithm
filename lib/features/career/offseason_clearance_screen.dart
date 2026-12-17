@@ -36,9 +36,19 @@ class GmOffseasonClearanceScreen extends StatelessWidget {
           hardship.status == HardshipSettlementStatus.notStarted &&
           readiness.belowMinimumCount > 0;
       final theme = Theme.of(context);
+      final statusHeadline = switch (readiness.status) {
+        OffseasonReadinessStatus.offseasonInProgress =>
+          'Offseason Steps Remaining',
+        OffseasonReadinessStatus.clearanceRequired =>
+          'Roster Completion Needed',
+        OffseasonReadinessStatus.financialExceptionRequired =>
+          'Financial & Roster Review',
+        OffseasonReadinessStatus.readyForConfirmation => 'Ready for Tip-Off',
+        OffseasonReadinessStatus.cleared => 'Season Ready',
+      };
       return Scaffold(
         key: const ValueKey('offseason-clearance'),
-        appBar: AppBar(title: const Text('Offseason Clearance')),
+        appBar: AppBar(title: const Text('Team Needs & Season Readiness')),
         body: ListView(
           padding: const EdgeInsets.all(12),
           children: [
@@ -48,19 +58,23 @@ class GmOffseasonClearanceScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      readiness.status.name,
-                      style: theme.textTheme.titleMedium,
-                    ),
+                    Text(statusHeadline, style: theme.textTheme.titleMedium),
                     const SizedBox(height: 4),
                     Text(
-                      'Ready ${readiness.readyCount}/30 • below 14 '
-                      '${readiness.belowMinimumCount} • shortage '
-                      '${readiness.totalShortage} • human shortage '
-                      '${readiness.humanShortage}',
+                      'League Ready: ${readiness.readyCount}/30'
+                      '${readiness.humanShortage > 0 ? ' • Your team needs ${readiness.humanShortage} more player(s)' : ''}',
                     ),
                     for (final reason in readiness.reasons)
                       Text('• $reason', style: theme.textTheme.bodySmall),
+                    if (readiness.status ==
+                        OffseasonReadinessStatus.offseasonInProgress) ...[
+                      const SizedBox(height: 8),
+                      FilledButton(
+                        key: const ValueKey('clearance-return-home'),
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: const Text('Return to Home'),
+                      ),
+                    ],
                   ],
                 ),
               ),

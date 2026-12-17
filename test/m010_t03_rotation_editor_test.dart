@@ -538,22 +538,20 @@ void main() {
       findsOneWidget,
     );
     await _tapKey(tester, 'home-primary-cta');
-    await _tapKey(tester, 'confirm-start-regular-season');
-    expect(
-      find.byKey(const ValueKey('rotation-blocked-dialog')),
-      findsOneWidget,
-    );
+    expect(find.byType(CareerRotationScreen), findsOneWidget);
     expect(controller.career!.phase, CareerPhase.openingOffseason);
     expect(controller.career!.userRotation, obsolete);
-    await _tapKey(tester, 'rotation-blocked-auto');
+    await controller.delegateUserRotationKeepingManual();
+    await tester.pumpAndSettle();
     // M011: switching to AUTO keeps the obsolete plan for later repair.
     expect(
       controller.career!.userRotation,
       CareerRotationSettings.autoRetaining(obsolete),
     );
+    Navigator.of(tester.element(find.byType(CareerRotationScreen))).pop();
+    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('home-rotation-attention')), findsNothing);
     await _tapKey(tester, 'home-primary-cta');
-    await _tapKey(tester, 'confirm-start-regular-season');
     expect(controller.career!.phase, CareerPhase.regularSeason);
   });
 

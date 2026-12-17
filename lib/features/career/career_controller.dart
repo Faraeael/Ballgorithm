@@ -164,6 +164,7 @@ class GmCareerController extends ChangeNotifier {
   bool _batchCancelRequested = false;
   final Set<String> _newIncomingTradeOfferIds = {};
   String? _marketProcessingStatus;
+  String? _preparationStatus;
   static const _draftService = DraftExecutionService();
   static const _signingService = RookieSigningService();
   static const _marketService = FreeAgentMarketService();
@@ -191,6 +192,10 @@ class GmCareerController extends ChangeNotifier {
   /// Current operation-boundary stage while archiving a completed season and
   /// saving the next season, or `null` when idle.
   SeasonTransitionStage? get seasonTransitionStage => _seasonTransitionStage;
+
+  /// Truthful player-facing status while preparing the league for tip-off,
+  /// or `null` when idle.
+  String? get preparationStatus => _preparationStatus;
 
   /// Active regular-season batch simulation progress, or `null` when idle.
   BatchSimulationProgress? get batchProgress => _batchProgress;
@@ -1086,6 +1091,141 @@ class GmCareerController extends ChangeNotifier {
       _regularSeasonEntryService.start(_requireCareer()),
       slot,
     );
+  });
+
+  /// Automatically completes eligible internal league preparation and starts
+  /// the regular season without requiring manual clearance supervision.
+  ///
+  /// Preserves all meaningful human decisions: throws if draft, AI rookie
+  /// signing, free-agency rounds, human roster minimums, or manual rotation
+  /// still require attention.
+  Future<void> prepareAndStartSeason({
+    bool confirmed = true,
+    String slot = 'default',
+  }) => _runCareerCommand(action: 'start season', () async {
+    if (!confirmed) {
+      throw StateError('Explicit human confirmation is required');
+    }
+    var current = _requireCareer();
+    if (current.phase != CareerPhase.openingOffseason) {
+      throw StateError('Career is not in the opening offseason');
+    }
+    final initialState = const OffseasonProgressionResolver().evaluate(
+      current,
+      recoveryRequired: _draftRecoveryRequired,
+    );
+    if (!initialState.readyToStartSeason) {
+      throw StateError(initialState.description);
+    }
+
+    void setPrepStatus(String message) {
+      _preparationStatus = message;
+      if (!_disposed) notifyListeners();
+    }
+
+    try {
+      // Stage 1: Start clearance (AI contract checkpoint + cap relief).
+      if (current.offseasonClearance.status ==
+          OffseasonClearanceStatus.notStarted) {
+        setPrepStatus('Preparing the league for tip-off...');
+        await Future<void>.delayed(Duration.zero);
+        final next = _clearanceService.start(current);
+        await _saveCareerState(next, slot);
+        current = next;
+      }
+
+      // Stage 2: Prepare & resolve AI minimum-roster clearance offers.
+      if (current.offseasonClearance.status ==
+          OffseasonClearanceStatus.collectingHumanOffers) {
+        setPrepStatus('Finalizing team rosters...');
+        await Future<void>.delayed(Duration.zero);
+        final next = _clearanceService.prepare(current);
+        await _saveCareerState(next, slot);
+        current = next;
+      }
+      while (current.offseasonClearance.isResolvable) {
+        setPrepStatus('Finalizing team rosters...');
+        await Future<void>.delayed(Duration.zero);
+        final next = _clearanceService.resolveNext(current);
+        await _saveCareerState(next, slot);
+        current = next;
+      }
+
+      // Stage 3: AI-only hardship & emergency handling when needed.
+      if (current.offseasonClearance.status ==
+          OffseasonClearanceStatus.complete) {
+        var readiness = const OffseasonReadinessGate().evaluate(current);
+        if (current.hardshipSettlement.status ==
+                HardshipSettlementStatus.notStarted &&
+            readiness.belowMinimumCount > 0) {
+          if (readiness.humanShortage > 0) {
+            throw StateError(
+              'Your team needs ${readiness.humanShortage} more standard player(s) before starting the season.',
+            );
+          }
+          setPrepStatus('Finalizing team rosters...');
+          await Future<void>.delayed(Duration.zero);
+          final next = _hardshipService.prepare(
+            current,
+            humanParticipationConfirmed: false,
+          );
+          await _saveCareerState(next, slot);
+          current = next;
+        }
+        while (current.hardshipSettlement.isResolvable) {
+          setPrepStatus('Finalizing team rosters...');
+          await Future<void>.delayed(Duration.zero);
+          final next = _hardshipService.resolveNext(current);
+          await _saveCareerState(next, slot);
+          current = next;
+        }
+        readiness = const OffseasonReadinessGate().evaluate(current);
+        if (readiness.status != OffseasonReadinessStatus.readyForConfirmation &&
+            readiness.status != OffseasonReadinessStatus.cleared &&
+            current.hardshipSettlement.status ==
+                HardshipSettlementStatus.complete) {
+          final plan = const EmergencyRosterService().preview(current);
+          final aiOnlyPlan = plan.offers.every(
+            (o) => o.teamId != current.userFranchiseId,
+          );
+          if (plan.status == EmergencyPlanStatus.optimal && aiOnlyPlan) {
+            setPrepStatus('Finalizing team rosters...');
+            await Future<void>.delayed(Duration.zero);
+            final next = const EmergencyRosterService().execute(
+              current,
+              plan,
+              humanApproved: false,
+            );
+            await _saveCareerState(next, slot);
+            current = next;
+          }
+        }
+      }
+
+      // Stage 4: Mark cleared, enter regular season, and generate schedule.
+      final readiness = const OffseasonReadinessGate().evaluate(current);
+      if (readiness.status == OffseasonReadinessStatus.readyForConfirmation) {
+        setPrepStatus('Verifying league readiness...');
+        await Future<void>.delayed(Duration.zero);
+        final next = _clearanceService.markCleared(current);
+        await _saveCareerState(next, slot);
+        current = next;
+      }
+
+      setPrepStatus('Generating the season schedule...');
+      await Future<void>.delayed(Duration.zero);
+      final entered = _regularSeasonEntryService.start(current);
+      await _saveCareerState(entered, slot);
+      current = entered;
+
+      if (current.regularSeasonState?.schedule == null) {
+        final scheduled = _regularSeasonScheduleService.generate(current);
+        await _saveCareerState(scheduled, slot);
+      }
+    } finally {
+      _preparationStatus = null;
+      if (!_disposed) notifyListeners();
+    }
   });
 
   /// Simulates and persists exactly the confirmed next regular-season round.
