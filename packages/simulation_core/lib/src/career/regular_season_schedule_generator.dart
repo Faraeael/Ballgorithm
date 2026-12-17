@@ -120,6 +120,19 @@ final class RegularSeasonScheduleGenerator {
     List<_RoundSpec> candidates,
     List<List<(int, int)>> pairings,
   ) {
+    final greedy = _orderRoundsGreedy(candidates, pairings);
+    if (greedy != null) {
+      return greedy;
+    }
+    return _orderRoundsBalanced(candidates, pairings);
+  }
+
+  /// Primary greedy pass preserved verbatim so all previously-valid seeds
+  /// produce byte-identical canonical schedules.
+  static List<_RoundSpec>? _orderRoundsGreedy(
+    List<_RoundSpec> candidates,
+    List<List<(int, int)>> pairings,
+  ) {
     final remaining = List<_RoundSpec>.of(candidates);
     final ordered = <_RoundSpec>[];
     int? previousPairingRoundIndex;
@@ -148,11 +161,88 @@ final class RegularSeasonScheduleGenerator {
         }
       }
       if (selectedIndex < 0) {
+        return null;
+      }
+      final selected = remaining.removeAt(selectedIndex);
+      ordered.add(selected);
+      previousPairingRoundIndex = selected.pairingRoundIndex;
+      previousHomeAssignments = _homeAssignments(selected, pairings);
+    }
+    return ordered;
+  }
+
+  /// Deterministic feasibility-preserving fallback used only when the primary
+  /// greedy pass hits a consecutive-rematch dead end.
+  ///
+  /// Maintains the Pigeonhole invariant: at every step with `remaining.length`
+  /// slots left, `2 * count[prev] <= remaining.length` and
+  /// `2 * count[p] <= remaining.length + 1` for all `p != prev`. Whenever a
+  /// pairing round reaches `2 * count[p] == remaining.length + 1`, it must be
+  /// placed immediately; otherwise candidates minimize venue repeats with ties
+  /// broken by higher remaining multiplicity, then candidate order.
+  static List<_RoundSpec> _orderRoundsBalanced(
+    List<_RoundSpec> candidates,
+    List<List<(int, int)>> pairings,
+  ) {
+    final remaining = List<_RoundSpec>.of(candidates);
+    final remainingCounts = <int, int>{};
+    for (final candidate in remaining) {
+      remainingCounts[candidate.pairingRoundIndex] =
+          (remainingCounts[candidate.pairingRoundIndex] ?? 0) + 1;
+    }
+    final ordered = <_RoundSpec>[];
+    int? previousPairingRoundIndex;
+    List<bool>? previousHomeAssignments;
+    while (remaining.isNotEmpty) {
+      int? forcedPairingRoundIndex;
+      for (final entry in remainingCounts.entries) {
+        if (entry.value > 0 &&
+            entry.key != previousPairingRoundIndex &&
+            entry.value * 2 == remaining.length + 1) {
+          forcedPairingRoundIndex = entry.key;
+          break;
+        }
+      }
+
+      var selectedIndex = -1;
+      var lowestVenueRepeats = _teamCount + 1;
+      var highestRemainingCount = -1;
+      for (var index = 0; index < remaining.length; index++) {
+        final candidate = remaining[index];
+        if (candidate.pairingRoundIndex == previousPairingRoundIndex) {
+          continue;
+        }
+        if (forcedPairingRoundIndex != null &&
+            candidate.pairingRoundIndex != forcedPairingRoundIndex) {
+          continue;
+        }
+        final homeAssignments = _homeAssignments(candidate, pairings);
+        var venueRepeats = 0;
+        if (previousHomeAssignments != null) {
+          for (var teamIndex = 0; teamIndex < _teamCount; teamIndex++) {
+            if (homeAssignments[teamIndex] ==
+                previousHomeAssignments[teamIndex]) {
+              venueRepeats++;
+            }
+          }
+        }
+        final count = remainingCounts[candidate.pairingRoundIndex] ?? 0;
+        if (venueRepeats < lowestVenueRepeats ||
+            (venueRepeats == lowestVenueRepeats &&
+                count > highestRemainingCount)) {
+          selectedIndex = index;
+          lowestVenueRepeats = venueRepeats;
+          highestRemainingCount = count;
+        }
+      }
+      if (selectedIndex < 0) {
         throw StateError(
           'Unable to order schedule without a consecutive rematch',
         );
       }
       final selected = remaining.removeAt(selectedIndex);
+      remainingCounts[selected.pairingRoundIndex] =
+          (remainingCounts[selected.pairingRoundIndex] ?? 1) - 1;
       ordered.add(selected);
       previousPairingRoundIndex = selected.pairingRoundIndex;
       previousHomeAssignments = _homeAssignments(selected, pairings);

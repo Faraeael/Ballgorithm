@@ -140,16 +140,21 @@ class GmCareerController extends ChangeNotifier {
     @visibleForTesting
     Future<GmCareer> Function(GmCareer career, int expectedRoundNumber)?
     roundSimulationWorker,
+    @visibleForTesting GmCareer Function(GmCareer career)?
+    regularSeasonScheduleWorker,
   }) : _prepareRolloverWorker =
            prepareRolloverWorker ?? _defaultPrepareRolloverWorker,
        _roundSimulationWorker =
-           roundSimulationWorker ?? _defaultRoundSimulationWorker;
+           roundSimulationWorker ?? _defaultRoundSimulationWorker,
+       _regularSeasonScheduleWorker =
+           regularSeasonScheduleWorker ?? _defaultRegularSeasonScheduleWorker;
 
   final GmCareerStorage storage;
   final Future<RolloverPrepareOutput> Function(RolloverPrepareRequest)
   _prepareRolloverWorker;
   final Future<GmCareer> Function(GmCareer career, int expectedRoundNumber)
   _roundSimulationWorker;
+  final GmCareer Function(GmCareer career) _regularSeasonScheduleWorker;
 
   GmCareer? _career;
   bool _isLoading = false;
@@ -173,6 +178,8 @@ class GmCareerController extends ChangeNotifier {
   static const _hardshipService = HardshipSettlementService();
   static const _regularSeasonEntryService = RegularSeasonEntryService();
   static const _regularSeasonScheduleService = RegularSeasonScheduleService();
+  static GmCareer _defaultRegularSeasonScheduleWorker(GmCareer career) =>
+      _regularSeasonScheduleService.generate(career);
   static const _playInEntryService = PlayInEntryService();
   static const _playoffEntryService = PlayoffEntryService();
   static const _extensionService = ContractExtensionService();
@@ -1215,13 +1222,11 @@ class GmCareerController extends ChangeNotifier {
       setPrepStatus('Generating the season schedule...');
       await Future<void>.delayed(Duration.zero);
       final entered = _regularSeasonEntryService.start(current);
-      await _saveCareerState(entered, slot);
-      current = entered;
-
-      if (current.regularSeasonState?.schedule == null) {
-        final scheduled = _regularSeasonScheduleService.generate(current);
-        await _saveCareerState(scheduled, slot);
-      }
+      final scheduled = entered.regularSeasonState?.schedule == null
+          ? _regularSeasonScheduleWorker(entered)
+          : entered;
+      await _saveCareerState(scheduled, slot);
+      current = scheduled;
     } finally {
       _preparationStatus = null;
       if (!_disposed) notifyListeners();
