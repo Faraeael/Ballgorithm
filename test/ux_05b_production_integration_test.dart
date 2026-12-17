@@ -360,11 +360,33 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.textContaining('Prospects'));
+      var currentDraft = draftController.career!;
+      if (!currentDraft.draftExecutionState.isHumanTurn(
+        order: currentDraft.draftOrder,
+        userTeamId: currentDraft.userFranchiseId,
+      )) {
+        await tester.tap(
+          find.byKey(const ValueKey('draft-sim-to-my-pick-btn')),
+        );
+        await tester.pumpAndSettle();
+        currentDraft = draftController.career!;
+      }
+      final availableProspect = currentDraft.draftExecutionState
+          .availableProspects(currentDraft.draftClass)
+          .first;
+      await tester.tap(find.byKey(const ValueKey('draft-select-player-cta')));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Est. POT'), findsWidgets);
+      expect(find.byKey(const ValueKey('select-player-list')), findsOneWidget);
+      expect(find.text('OVR   POT'), findsOneWidget);
+      expect(find.text(availableProspect.fullName), findsOneWidget);
+      expect(
+        find.text(availableProspect.estimatedPotentialRange),
+        findsNothing,
+      );
       expect(find.byType(HardwoodPlayerHeadshot), findsWidgets);
       await _snap(tester, key, '08-production-draft-qualitative-pot.png');
+      await tester.pageBack();
+      await tester.pumpAndSettle();
 
       // 09 Production Free Agent row with neutral headshot
       await tester.pumpWidget(

@@ -330,27 +330,28 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(openDraft);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Results'));
-      await tester.pumpAndSettle();
 
-      final results = find.byKey(const ValueKey('draft-results'));
-      expect(results, findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.byKey(const ValueKey('draft-owned-rights')),
-        -240,
-        scrollable: find
-            .descendant(of: results, matching: find.byType(Scrollable))
-            .first,
-        maxScrolls: 100,
+      expect(find.byKey(const ValueKey('draft-night-header')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('draft-continue-rookie-signings-cta')),
+        findsOneWidget,
       );
-      expect(_textUnder(tester, 'draft-results'), contains('60 selections'));
-      final header =
-          tester
-              .widget<Text>(find.byKey(const ValueKey('draft-owned-rights')))
-              .data ??
-          '';
-      expect(header, contains('1 unsigned'));
-      expect(header, contains('1 signed'));
+      final order = find.byKey(const ValueKey('draft-order-list'));
+      final row = find.byKey(ValueKey('draft-pick-row-${right.overallPick}'));
+      await tester.scrollUntilVisible(
+        row,
+        240,
+        scrollable: find
+            .descendant(of: order, matching: find.byType(Scrollable))
+            .first,
+      );
+      final selected = fixture.controller.career!.draftClass.byId(
+        right.prospectId,
+      )!;
+      expect(
+        _textUnder(tester, 'draft-pick-row-${right.overallPick}'),
+        contains(selected.fullName),
+      );
     });
 
     testWidgets('17. rapid double confirm signs exactly once', (tester) async {

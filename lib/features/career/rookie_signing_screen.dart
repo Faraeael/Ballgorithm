@@ -385,8 +385,7 @@ class _RookieRightCard extends StatelessWidget {
               style: theme.textTheme.bodySmall,
             ),
             Text(
-              '${entry.sourceLabel} • Est. POT: ${entry.estimatedPotentialGrade} '
-              '(${entry.estimatedPotentialRange})',
+              '${entry.sourceLabel} • Est. POT: ${entry.estimatedPotentialGrade}',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),

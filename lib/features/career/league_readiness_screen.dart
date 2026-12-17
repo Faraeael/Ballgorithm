@@ -438,8 +438,7 @@ class _RookieDetailCard extends StatelessWidget {
           Text(
             '${public.position.shortName} • Age ${public.age} • '
             'OVR ${public.overallRating} • '
-            'Est. POT ${public.estimatedPotentialGrade} '
-            '(${public.estimatedPotentialRange})',
+            'Est. POT ${public.estimatedPotentialGrade}',
             style: theme.textTheme.bodySmall,
           ),
           Text(

@@ -140,8 +140,8 @@ class GmCareerController extends ChangeNotifier {
     @visibleForTesting
     Future<GmCareer> Function(GmCareer career, int expectedRoundNumber)?
     roundSimulationWorker,
-    @visibleForTesting GmCareer Function(GmCareer career)?
-    regularSeasonScheduleWorker,
+    @visibleForTesting
+    GmCareer Function(GmCareer career)? regularSeasonScheduleWorker,
   }) : _prepareRolloverWorker =
            prepareRolloverWorker ?? _defaultPrepareRolloverWorker,
        _roundSimulationWorker =
@@ -452,6 +452,45 @@ class GmCareerController extends ChangeNotifier {
       await _advanceAiSelections(slot);
     },
   );
+
+  /// Starts Draft Night at Pick #1 without auto-advancing AI picks.
+  Future<void> beginDraftNight({String slot = 'default'}) => _runCareerCommand(
+    action: 'execute rookie draft',
+    () async {
+      await _saveCareerState(_draftService.startDraft(_requireCareer()), slot);
+    },
+  );
+
+  /// Executes and persists exactly one AI-owned draft selection.
+  Future<void> simulateNextAiDraftPick({String slot = 'default'}) =>
+      _runCareerCommand(action: 'execute rookie draft', () async {
+        final current = _requireCareer();
+        if (current.draftExecutionState.isNotStarted) {
+          throw StateError('Cannot advance a draft before it starts');
+        }
+        final next = _draftService.executeAiSelection(current);
+        await _saveCareerState(next, slot);
+      });
+
+  /// Commits and persists exactly one human-owned draft selection without
+  /// auto-advancing subsequent AI selections.
+  Future<void> selectDraftProspect({
+    required PlayerId prospectId,
+    String slot = 'default',
+  }) {
+    final submittedCareer = _career;
+    return _runCareerCommand(action: 'execute rookie draft', () async {
+      final current = _requireCareer();
+      if (!identical(current, submittedCareer)) {
+        throw StateError('Career changed before the human selection executed');
+      }
+      final next = _draftService.makeHumanSelection(
+        career: current,
+        prospectId: prospectId,
+      );
+      await _saveCareerState(next, slot);
+    });
+  }
 
   /// Saves one human selection, then saves each following AI selection.
   Future<void> makeHumanSelection({

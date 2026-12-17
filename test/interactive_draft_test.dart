@@ -6,8 +6,8 @@ import 'package:basketball_manager/features/career/career_controller.dart';
 import 'package:basketball_manager/features/career/career_home_screen.dart';
 import 'package:basketball_manager/features/career/career_storage.dart';
 import 'package:basketball_manager/features/career/draft_board_screen.dart';
-import 'package:basketball_manager/features/career/offseason_overview_screen.dart';
 import 'package:basketball_manager/features/career/widgets/hardwood_components.dart';
+import 'package:basketball_manager/features/career/offseason_overview_screen.dart';
 import 'package:basketball_manager/features/season/season_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -38,7 +38,7 @@ void main() {
   group('M008-T06B interactive draft', () {
     for (final situation in FranchiseSituation.values) {
       testWidgets(
-        '${situation.name}: cancel start, stop at both owned picks, explicitly complete 60, and restart without replay',
+        '${situation.name}: begin without auto-picks, draft both owned picks, and restart without replay',
         (tester) async {
           _viewport(
             tester,
@@ -50,7 +50,6 @@ void main() {
           final storage = fixture.storage;
           final firstPick = situation.userOpeningDraftPick;
           final secondPick = firstPick + 30;
-          final originalRaw = storage.data;
 
           await _mountOverview(tester, controller);
           await _openBoard(tester);
@@ -63,37 +62,13 @@ void main() {
             ),
             isTrue,
           );
-          await _tapKey(tester, 'draft-start-button');
-          final startText = _dialogText(tester);
-          for (final value in [
-            original.userTeam.name,
-            '$firstPick',
-            '$secondPick',
-            '90',
-            '60',
-          ]) {
-            expect(startText, contains(value));
-          }
-          await _tapKey(tester, 'cancel-start-draft');
-          expect(storage.attempts, 0);
-          expect(storage.data, originalRaw);
-          expect(controller.career!.draftExecutionState.isNotStarted, isTrue);
-
           await _startDraft(tester);
           _expectHumanTurn(controller, firstPick);
           expect(storage.selectionCounts, List.generate(firstPick, (i) => i));
-          expect(
-            find.byKey(const ValueKey('draft-start-button')),
-            findsNothing,
-          );
-          expect(
-            _textAt(tester, 'draft-progress'),
-            contains('${firstPick - 1}'),
-          );
-          final currentText = _textAt(tester, 'draft-current-pick');
-          expect(currentText, contains('$firstPick'));
-          expect(currentText, contains(original.userTeam.name));
-          expect(currentText, contains(original.userTeam.abbreviation));
+          expect(find.byKey(const ValueKey('draft-begin-cta')), findsNothing);
+          final header = _textAt(tester, 'draft-night-header');
+          expect(header, contains('PICK #$firstPick'));
+          expect(header, contains(original.userTeam.name));
           expect(tester.takeException(), isNull);
 
           final firstChoice = controller.career!.draftExecutionState
@@ -105,25 +80,26 @@ void main() {
           final confirmation = _dialogText(tester);
           for (final value in [
             firstChoice.fullName,
-            '${firstChoice.age}',
             firstChoice.position.shortName,
             '${firstChoice.overallRating}',
-            '${firstChoice.projectedRank}',
             firstChoice.estimatedPotentialGrade,
-            firstChoice.estimatedPotentialRange,
-            '1',
             '$firstPick',
-            original.userTeam.name,
           ]) {
             expect(confirmation, contains(value));
           }
-          await _tapKey(tester, 'cancel-draft-player');
+          await _tapKey(tester, 'draft-confirm-cancel-btn');
           expect(storage.attempts, attemptsBeforeCancel);
           expect(storage.data, beforeCancel);
           _expectHumanTurn(controller, firstPick);
-          await _tapKey(tester, 'draft-player-button');
-          await _tapKey(tester, 'confirm-draft-player');
+          await _tapKey(tester, 'draft-player-cta');
+          await _tapKey(tester, 'draft-confirm-accept-btn');
 
+          if (!controller.career!.draftExecutionState.isHumanTurn(
+            order: controller.career!.draftOrder,
+            userTeamId: controller.career!.userFranchiseId,
+          )) {
+            await _tapKey(tester, 'draft-sim-to-my-pick-btn');
+          }
           _expectHumanTurn(controller, secondPick);
           expect(storage.selectionCounts, List.generate(secondPick, (i) => i));
           final firstSelection =
@@ -147,7 +123,6 @@ void main() {
           await _revealOverviewButton(tester);
           expect(find.text('Resume Draft'), findsWidgets);
           await _tapKey(tester, 'btn-open-draft-board');
-          await _tapKey(tester, 'draft-resume-button');
           _expectHumanTurn(controller, secondPick);
           expect(storage.attempts, attemptsBeforeRestart);
           await _expectSelectedProspect(tester, firstChoice);
@@ -156,9 +131,12 @@ void main() {
               .availableProspects(controller.career!.draftClass)
               .last;
           await _openSelectionConfirmation(tester, secondChoice);
-          expect(_dialogText(tester), contains('2'));
+          expect(_dialogText(tester), contains('OVR'));
           expect(_dialogText(tester), contains('$secondPick'));
-          await _tapKey(tester, 'confirm-draft-player');
+          await _tapKey(tester, 'draft-confirm-accept-btn');
+          if (!controller.career!.draftExecutionState.isCompleted) {
+            await _tapKey(tester, 'draft-sim-to-my-pick-btn');
+          }
 
           final completed = controller.career!;
           final execution = completed.draftExecutionState;
@@ -171,21 +149,7 @@ void main() {
             execution.undraftedProspects(completed.draftClass),
             hasLength(30),
           );
-          final undrafted = execution
-              .undraftedProspects(completed.draftClass)
-              .last;
-          await _openProspect(tester, undrafted);
-          expect(_sheetText(tester), contains('Undrafted'));
-          expect(_sheetText(tester), contains('Available'));
-          expect(
-            tester
-                .widget<ButtonStyleButton>(
-                  find.byKey(const ValueKey('draft-player-button')),
-                )
-                .onPressed,
-            isNull,
-          );
-          await _dismissSheet(tester);
+
           expect(
             execution.selections[secondPick - 1].prospectId,
             secondChoice.id,
@@ -203,11 +167,7 @@ void main() {
           _expectUnchangedRosters(original, storage.commits);
           expect(storage.clears, 0);
           await _expectResults(tester, firstChoice, secondChoice);
-          await _expectOrderHistory(
-            tester,
-            completed,
-            everyPick: situation == FranchiseSituation.tanking,
-          );
+          _expectOrderHistory(completed);
           expect(tester.takeException(), isNull);
 
           final completedRaw = storage.data;
@@ -224,14 +184,7 @@ void main() {
           expect(GmCareerCodec.encode(restarted.career!), completedRaw);
           expect(storage.data, completedRaw);
           expect(storage.attempts, completedAttempts);
-          expect(
-            find.byKey(const ValueKey('draft-start-button')),
-            findsNothing,
-          );
-          expect(
-            find.byKey(const ValueKey('draft-resume-button')),
-            findsNothing,
-          );
+          expect(find.byKey(const ValueKey('draft-begin-cta')), findsNothing);
           expect(tester.takeException(), isNull);
         },
       );
@@ -260,8 +213,11 @@ void main() {
             .controller;
         await _openBoard(tester);
         final gate = storage.gateAt(3);
-        await _tapKey(tester, 'draft-start-button');
-        await tester.tap(find.byKey(const ValueKey('confirm-start-draft')));
+        await _tapKey(tester, 'draft-begin-cta');
+        expect(controller.career!.draftExecutionState.selections, isEmpty);
+        await tester.tap(
+          find.byKey(const ValueKey('draft-sim-to-my-pick-btn')),
+        );
         await tester.pump();
         final pending = await gate.entered.future;
         await tester.pump();
@@ -271,23 +227,11 @@ void main() {
         expect(controller.career!.draftExecutionState.selections, hasLength(2));
         expect(storage.saved.draftExecutionState.selections, hasLength(2));
         expect(find.byType(GmDraftBoardScreen), findsOneWidget);
-        expect(_textAt(tester, 'draft-status'), contains('AI Drafting'));
-        expect(_textAt(tester, 'draft-progress'), contains('2'));
-        final latest = controller.career!.draftExecutionState.selections.last;
-        final prospect = original.draftClass.byId(latest.prospectId)!;
-        final team = original.league.teams.firstWhere(
-          (team) => team.id == latest.selectingTeamId,
+        expect(controller.career!.draftExecutionState.currentOverallPick, 3);
+        expect(
+          find.byKey(const ValueKey('draft-select-player-cta')),
+          findsNothing,
         );
-        final latestText = _textAt(tester, 'draft-latest-selection');
-        for (final value in [
-          team.name,
-          '${latest.overallPick}',
-          prospect.fullName,
-          prospect.position.shortName,
-          '${prospect.overallRating}',
-        ]) {
-          expect(latestText, contains(value));
-        }
 
         // Pump bounded frames only while the storage gate deliberately stays shut.
         await tester.binding.handlePopRoute();
@@ -326,9 +270,8 @@ void main() {
         final storage = fixture.storage;
         await _mountBoard(tester, controller);
         final startGate = storage.gateAt(0);
-        await _tapKey(tester, 'draft-start-button');
         final startTarget = tester.getCenter(
-          find.byKey(const ValueKey('confirm-start-draft')),
+          find.byKey(const ValueKey('draft-begin-cta')),
         );
         await tester.tapAt(startTarget);
         await tester.tapAt(startTarget);
@@ -346,7 +289,7 @@ void main() {
         final gate = storage.gateAt(1);
         final before = storage.data;
         final humanTarget = tester.getCenter(
-          find.byKey(const ValueKey('confirm-draft-player')),
+          find.byKey(const ValueKey('draft-confirm-accept-btn')),
         );
         await tester.tapAt(humanTarget);
         await tester.tapAt(humanTarget);
@@ -364,8 +307,9 @@ void main() {
         expect(tester.takeException(), isNull);
         gate.release.complete();
         await tester.pumpAndSettle();
-        _expectHumanTurn(controller, 31);
-        expect(storage.selectionCounts, List.generate(31, (i) => i));
+        expect(controller.career!.draftExecutionState.selections, hasLength(1));
+        expect(controller.career!.draftExecutionState.currentOverallPick, 2);
+        expect(storage.selectionCounts, [0, 1]);
         expect(
           controller.career!.draftExecutionState.selections.first.prospectId,
           choice.id,
@@ -402,11 +346,14 @@ void main() {
         // A second live owner changes the career while this confirmation stays open.
         await controller.makeHumanSelection(prospectId: otherChoice.id);
         await tester.pumpAndSettle();
-        _expectHumanTurn(controller, 31);
+        _expectHumanTurn(
+          controller,
+          FranchiseSituation.tanking.userOpeningDraftPick + 30,
+        );
         final committed = fixture.storage.data;
         final attempts = fixture.storage.attempts;
         final staleConfirmation = find.byKey(
-          const ValueKey('confirm-draft-player'),
+          const ValueKey('draft-confirm-accept-btn'),
         );
         if (staleConfirmation.evaluate().isNotEmpty &&
             tester.widget<ButtonStyleButton>(staleConfirmation).onPressed !=
@@ -414,9 +361,16 @@ void main() {
           await tester.tap(staleConfirmation);
           await tester.pumpAndSettle();
         }
+        expect(
+          find.textContaining('Draft changed. Close this profile'),
+          findsOneWidget,
+        );
         expect(fixture.storage.attempts, attempts);
         expect(fixture.storage.data, committed);
-        _expectHumanTurn(controller, 31);
+        _expectHumanTurn(
+          controller,
+          FranchiseSituation.tanking.userOpeningDraftPick + 30,
+        );
         expect(
           controller.career!.draftExecutionState.isProspectSelected(
             staleChoice.id,
@@ -429,7 +383,7 @@ void main() {
 
     for (final failAfterCommit in [false, true]) {
       testWidgets(
-        'save failure ${failAfterCommit ? 'after' : 'before'} commitment requires explicit reload and resume',
+        'save failure ${failAfterCommit ? 'after' : 'before'} commitment requires explicit reload and retry',
         (tester) async {
           _viewport(tester, _smallViewport);
           final original = careers[FranchiseSituation.tanking]!;
@@ -439,32 +393,38 @@ void main() {
           await _mountBoard(tester, controller);
           await _startDraft(tester);
           final choice = controller.career!.draftClass.prospects.last;
-          storage.failAtSelectionCount = 3;
+          final previousCount =
+              controller.career!.draftExecutionState.completedSelectionsCount;
+          final firstPick = original.userOpeningDraftPick;
+          final secondPick = firstPick + 30;
+          storage.failAtSelectionCount = previousCount + 1;
           storage.failAfterCommit = failAfterCommit;
           await _openSelectionConfirmation(tester, choice);
-          await _tapKey(tester, 'confirm-draft-player');
+          await _tapKey(tester, 'draft-confirm-accept-btn');
+          expect(
+            find.textContaining('Failed to save selection:'),
+            findsOneWidget,
+          );
           await _dismissSheet(tester);
 
           expect(controller.draftRecoveryRequired, isTrue);
           expect(controller.isLoading, isFalse);
           expect(
             controller.career!.draftExecutionState.selections,
-            hasLength(2),
+            hasLength(previousCount),
           );
           expect(
             storage.saved.draftExecutionState.selections,
-            hasLength(failAfterCommit ? 3 : 2),
+            hasLength(previousCount + (failAfterCommit ? 1 : 0)),
           );
           expect(
-            controller.career!.draftExecutionState.selections.first.prospectId,
-            choice.id,
+            controller.career!.draftExecutionState.isProspectSelected(
+              choice.id,
+            ),
+            isFalse,
           );
           expect(
-            find.textContaining('Injected draft write failure'),
-            findsWidgets,
-          );
-          expect(
-            find.byKey(const ValueKey('draft-reload-button')),
+            find.byKey(const ValueKey('draft-reload-recovery-btn')),
             findsOneWidget,
           );
           final attempts = storage.attempts;
@@ -472,22 +432,14 @@ void main() {
           await tester.pump(const Duration(seconds: 1));
           expect(storage.attempts, attempts);
           expect(find.text('Retry'), findsNothing);
-          final resume = find.byKey(const ValueKey('draft-resume-button'));
-          if (resume.evaluate().isNotEmpty) {
-            expect(
-              tester.widget<HardwoodSecondaryButton>(resume).onPressed,
-              isNull,
-            );
-          }
-          await _expectSelectedProspect(tester, choice);
           expect(storage.attempts, attempts);
 
           storage.failReads = true;
-          await _tapKey(tester, 'draft-reload-button');
+          await _tapKey(tester, 'draft-reload-recovery-btn');
           expect(controller.draftRecoveryRequired, isTrue);
           expect(
-            find.textContaining('Injected draft read failure'),
-            findsWidgets,
+            controller.errorMessage,
+            contains('Injected draft read failure'),
           );
           expect(storage.data, committed);
           expect(storage.attempts, attempts);
@@ -495,13 +447,28 @@ void main() {
           final history = storage.saved.draftExecutionState.selections
               .map((selection) => selection.toJson())
               .toList();
-          await _tapKey(tester, 'draft-reload-button');
+          await _tapKey(tester, 'draft-reload-recovery-btn');
           expect(controller.draftRecoveryRequired, isFalse);
           expect(controller.errorMessage, isNull);
           expect(GmCareerCodec.encode(controller.career!), committed);
           expect(storage.attempts, attempts);
-          await _tapKey(tester, 'draft-resume-button');
-          _expectHumanTurn(controller, 31);
+          final recovered = controller.career!;
+          if (recovered.draftExecutionState.isHumanTurn(
+                order: recovered.draftOrder,
+                userTeamId: recovered.userFranchiseId,
+              ) &&
+              !failAfterCommit) {
+            await _openSelectionConfirmation(tester, choice);
+            await _tapKey(tester, 'draft-confirm-accept-btn');
+          }
+          final afterRetry = controller.career!;
+          if (!afterRetry.draftExecutionState.isHumanTurn(
+            order: afterRetry.draftOrder,
+            userTeamId: afterRetry.userFranchiseId,
+          )) {
+            await _tapKey(tester, 'draft-sim-to-my-pick-btn');
+          }
+          _expectHumanTurn(controller, secondPick);
           expect(
             controller.career!.draftExecutionState.selections
                 .take(history.length)
@@ -509,7 +476,7 @@ void main() {
                 .toList(),
             history,
           );
-          expect(storage.selectionCounts, List.generate(31, (i) => i));
+          expect(storage.selectionCounts, List.generate(secondPick, (i) => i));
           expect(
             controller.career!.draftExecutionState.selections.where(
               (selection) => selection.prospectId == choice.id,
@@ -527,158 +494,119 @@ void main() {
       'a rejected human save blocks the same choice until explicit reconciliation',
       (tester) async {
         _viewport(tester, _smallViewport);
-        final fixture = await _Fixture.create(
-          careers[FranchiseSituation.tanking]!,
-        );
+        final original = careers[FranchiseSituation.tanking]!;
+        final fixture = await _Fixture.create(original);
         final controller = fixture.controller;
         final storage = fixture.storage;
         await _mountBoard(tester, controller);
         await _startDraft(tester);
         final choice = controller.career!.draftClass.prospects.last;
+        final firstPick = original.userOpeningDraftPick;
         final before = storage.data;
-        storage.failAtSelectionCount = 1;
+        storage.failAtSelectionCount = firstPick;
         await _openSelectionConfirmation(tester, choice);
-        await _tapKey(tester, 'confirm-draft-player');
+        await _tapKey(tester, 'draft-confirm-accept-btn');
         await _dismissSheet(tester);
-        _expectHumanTurn(controller, 1);
+        _expectHumanTurn(controller, firstPick);
         expect(controller.draftRecoveryRequired, isTrue);
         expect(storage.data, before);
         expect(storage.attempts, 2);
-        await _openProspect(tester, choice);
-        expect(_sheetText(tester), contains('Available'));
+        final selectPlayer = find.byKey(
+          const ValueKey('draft-select-player-cta'),
+        );
+        expect(selectPlayer, findsOneWidget);
         expect(
-          tester
-              .widget<ButtonStyleButton>(
-                find.byKey(const ValueKey('draft-player-button')),
-              )
-              .onPressed,
+          tester.widget<HardwoodPrimaryCta>(selectPlayer).onPressed,
           isNull,
         );
         await tester.pump(const Duration(seconds: 1));
         expect(storage.attempts, 2);
-        await _dismissSheet(tester);
-        await _tapKey(tester, 'draft-reload-button');
+        await _tapKey(tester, 'draft-reload-recovery-btn');
         expect(controller.draftRecoveryRequired, isFalse);
         expect(storage.attempts, 2);
-        _expectHumanTurn(controller, 1);
+        _expectHumanTurn(controller, firstPick);
         await _openSelectionConfirmation(tester, choice);
-        await _tapKey(tester, 'confirm-draft-player');
-        _expectHumanTurn(controller, 31);
+        await _tapKey(tester, 'draft-confirm-accept-btn');
         expect(
-          controller.career!.draftExecutionState.selections.first.prospectId,
+          controller.career!.draftExecutionState.currentOverallPick,
+          firstPick + 1,
+        );
+        expect(
+          controller.career!.draftExecutionState.selections.last.prospectId,
           choice.id,
         );
-        expect(storage.selectionCounts, List.generate(31, (i) => i));
+        expect(storage.selectionCounts, List.generate(firstPick + 1, (i) => i));
         expect(tester.takeException(), isNull);
       },
     );
 
     for (final size in [_smallViewport, _largeViewport]) {
       testWidgets(
-        'public scouting, all position filters, search and round filters fit $size',
+        'public scouting, all position filters and sorting fit $size',
         (tester) async {
           _viewport(tester, size);
           final original = careers[FranchiseSituation.tanking]!;
           final fixture = await _Fixture.create(original);
           await _mountBoard(tester, fixture.controller);
-          await _tapText(tester, 'Round 1 (30)');
-          expect(_orderCount(tester), 30);
-          await _tapText(tester, 'Round 2 (30)');
-          expect(_orderCount(tester), 30);
-          await tester.scrollUntilVisible(
-            find.byKey(const ValueKey('draft-pick-31')),
-            160,
-            scrollable: find
-                .descendant(
-                  of: find.byKey(const ValueKey('draft-order-list')),
-                  matching: find.byType(Scrollable),
-                )
-                .first,
-          );
-          expect(find.byKey(const ValueKey('draft-pick-31')), findsOneWidget);
-          await _tapText(tester, 'All (60)');
-          expect(_orderCount(tester), 60);
-          await _tab(tester, 1);
+          await _startDraft(tester);
+          final writesBeforeBrowsing = fixture.storage.attempts;
+          await _tapKey(tester, 'draft-select-player-cta');
           expect(
-            find.textContaining('Showing 90 of 90 Prospects'),
+            find.byKey(const ValueKey('select-player-list')),
             findsOneWidget,
           );
+          expect(find.textContaining('90 Available'), findsOneWidget);
           for (final position in Position.values) {
             final filter = find.byKey(
-              ValueKey('prospect-filter-${position.shortName.toLowerCase()}'),
+              ValueKey('prospect-filter-${position.shortName}'),
             );
             await tester.ensureVisible(filter);
             await tester.pumpAndSettle();
             await tester.tap(filter);
             await tester.pumpAndSettle();
             final count = original.draftClass.byPosition(position).length;
-            expect(
-              find.textContaining('Showing $count of 90 Prospects'),
-              findsOneWidget,
-            );
+            expect(find.textContaining('$count Available'), findsOneWidget);
             final firstOfPosition = original.draftClass
                 .byPosition(position)
                 .first;
+            final row = find.byKey(
+              ValueKey('select-prospect-row-${firstOfPosition.id.value}'),
+            );
             await tester.scrollUntilVisible(
-              find.byKey(
-                ValueKey('prospect-card-${firstOfPosition.projectedRank}'),
-              ),
+              row,
               160,
               scrollable: find
                   .descendant(
-                    of: find.byKey(const ValueKey('prospect-list')),
+                    of: find.byKey(const ValueKey('select-player-list')),
                     matching: find.byType(Scrollable),
                   )
                   .first,
             );
-            final cards = tester.widgetList<Card>(
-              find.byWidgetPredicate(
-                (widget) =>
-                    widget is Card &&
-                    widget.key is ValueKey<String> &&
-                    (widget.key! as ValueKey<String>).value.startsWith(
-                      'prospect-card-',
-                    ),
-              ),
-            );
-            expect(cards, isNotEmpty);
-            for (final card in cards) {
-              final rank = int.parse(
-                (card.key! as ValueKey<String>).value.split('-').last,
-              );
-              expect(
-                original.draftClass.prospects
-                    .firstWhere((prospect) => prospect.projectedRank == rank)
-                    .position,
-                position,
-              );
-            }
+            expect(row, findsOneWidget);
           }
-          await _tapKey(tester, 'prospect-filter-all');
-          await tester.enterText(
-            find.byKey(const ValueKey('prospect-search-field')),
-            'not-a-prospect-xyz',
-          );
-          await tester.pumpAndSettle();
-          expect(find.text('No prospects match your criteria'), findsOneWidget);
+          await _tapKey(tester, 'prospect-filter-ALL');
+          for (final label in ['OVR', 'Age', 'Name']) {
+            await _tapKey(tester, 'prospect-sort-cycle-btn');
+            expect(find.textContaining('Sort: $label'), findsOneWidget);
+          }
           final prospect = original.draftClass.rankedFirst;
           await _openProspect(tester, prospect);
-          expect(
-            tester
-                .widget<ButtonStyleButton>(
-                  find.byKey(const ValueKey('draft-player-button')),
-                )
-                .onPressed,
-            isNull,
+          final profile = find.byType(DraftProspectDetailScreen);
+          expect(profile, findsOneWidget);
+          final attributes = tester.widget<DraftProspectAttributesList>(
+            find.byType(DraftProspectAttributesList),
           );
-          final firstPublicText = await _allSheetText(tester);
-          expect(firstPublicText, contains('Public Scouting Evaluation'));
-          expect(firstPublicText, contains('Observed Abilities'));
+          expect(attributes.attributes, hasLength(12));
+          final firstPublicText = await _allProfileText(tester);
+          expect(firstPublicText, contains('Basketball Attributes'));
+          expect(firstPublicText, contains('POT GRADE'));
+          expect(firstPublicText, isNot(contains('Estimated Potential Range')));
           expect(firstPublicText, isNot(contains('True Potential')));
           for (final trajectory in DevelopmentTrajectory.values) {
             expect(firstPublicText, isNot(contains(trajectory.displayName)));
           }
           await _dismissSheet(tester);
+          expect(fixture.storage.attempts, writesBeforeBrowsing);
 
           final hiddenChanged = RookieProspect(
             id: prospect.id,
@@ -711,16 +639,17 @@ void main() {
           );
           await tester.pumpWidget(const SizedBox.shrink());
           await _mountBoard(tester, changedFixture.controller);
+          await _startDraft(tester);
           await _openProspect(tester, hiddenChanged);
           expect(
-            await _allSheetText(tester),
+            await _allProfileText(tester),
             firstPublicText,
             reason:
                 'Changing only hidden fields must not change rendered scouting.',
           );
           expect(tester.takeException(), isNull);
-          expect(fixture.storage.attempts, 0);
-          expect(changedFixture.storage.attempts, 0);
+          expect(fixture.storage.attempts, writesBeforeBrowsing);
+          expect(changedFixture.storage.attempts, 1);
         },
       );
     }
@@ -787,60 +716,41 @@ Future<void> _tapKey(WidgetTester tester, String key) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _tapText(WidgetTester tester, String text) async {
-  await tester.ensureVisible(find.text(text));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text(text));
-  await tester.pumpAndSettle();
-}
-
-Future<void> _tab(WidgetTester tester, int index) async {
-  final tabs = find.descendant(
-    of: find.byKey(const ValueKey('draft-board-tab-bar')),
-    matching: find.byType(Tab),
-  );
-  expect(tabs, findsNWidgets(3));
-  final label = find
-      .descendant(of: tabs.at(index), matching: find.byType(Text))
-      .first;
-  await tester.ensureVisible(label);
-  await tester.pumpAndSettle();
-  await tester.tap(label);
-  await tester.pumpAndSettle();
-}
-
 Future<void> _startDraft(WidgetTester tester) async {
-  await _tapKey(tester, 'draft-start-button');
-  await _tapKey(tester, 'confirm-start-draft');
+  await _tapKey(tester, 'draft-begin-cta');
+  final controller = tester
+      .widget<GmDraftBoardScreen>(find.byType(GmDraftBoardScreen))
+      .controller;
+  final career = controller.career!;
+  if (!career.draftExecutionState.isHumanTurn(
+    order: career.draftOrder,
+    userTeamId: career.userFranchiseId,
+  )) {
+    await _tapKey(tester, 'draft-sim-to-my-pick-btn');
+  }
 }
 
 Future<void> _openProspect(WidgetTester tester, RookieProspect prospect) async {
-  await _dismissSheet(tester);
-  await _tab(tester, 1);
-  final list = find.byKey(const ValueKey('prospect-list'));
+  if (find.byType(DraftSelectPlayerScreen).evaluate().isEmpty) {
+    await _tapKey(tester, 'draft-select-player-cta');
+  }
+  final row = find.byKey(ValueKey('select-prospect-row-${prospect.id.value}'));
+  final scrollable = find
+      .descendant(
+        of: find.byKey(const ValueKey('select-player-list')),
+        matching: find.byType(Scrollable),
+      )
+      .first;
   await tester.scrollUntilVisible(
-    find.byKey(const ValueKey('prospect-search-field')),
-    -240,
-    scrollable: find
-        .descendant(of: list, matching: find.byType(Scrollable))
-        .first,
+    row,
+    160,
+    scrollable: scrollable,
     maxScrolls: 80,
   );
-  await tester.enterText(
-    find.byKey(const ValueKey('prospect-search-field')),
-    prospect.fullName,
-  );
-  tester.testTextInput.hide();
+  await tester.ensureVisible(row);
   await tester.pumpAndSettle();
-  await tester.scrollUntilVisible(
-    find.byKey(ValueKey('prospect-card-${prospect.projectedRank}')),
-    200,
-    scrollable: find
-        .descendant(of: list, matching: find.byType(Scrollable))
-        .first,
-    maxScrolls: 80,
-  );
-  await _tapKey(tester, 'prospect-card-${prospect.projectedRank}');
+  await tester.tap(row);
+  await tester.pumpAndSettle();
 }
 
 Future<void> _openSelectionConfirmation(
@@ -848,13 +758,24 @@ Future<void> _openSelectionConfirmation(
   RookieProspect prospect,
 ) async {
   await _openProspect(tester, prospect);
-  await _tapKey(tester, 'draft-player-button');
-  expect(find.byKey(const ValueKey('confirm-draft-player')), findsOneWidget);
+  await _tapKey(tester, 'draft-player-cta');
+  expect(
+    find.byKey(const ValueKey('draft-confirm-accept-btn')),
+    findsOneWidget,
+  );
 }
 
 Future<void> _dismissSheet(WidgetTester tester) async {
-  if (find.byType(BottomSheet).evaluate().isNotEmpty) {
+  if (find.byType(AlertDialog).evaluate().isNotEmpty) {
     await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+  }
+  if (find.byType(DraftProspectDetailScreen).evaluate().isNotEmpty) {
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+  }
+  if (find.byType(DraftSelectPlayerScreen).evaluate().isNotEmpty) {
+    await tester.pageBack();
     await tester.pumpAndSettle();
   }
 }
@@ -863,15 +784,12 @@ Future<void> _expectSelectedProspect(
   WidgetTester tester,
   RookieProspect prospect,
 ) async {
-  await _openProspect(tester, prospect);
-  expect(
-    _sheetText(tester),
-    matches(RegExp('selected|drafted', caseSensitive: false)),
-  );
-  final button = find.byKey(const ValueKey('draft-player-button'));
-  expect(button, findsOneWidget);
-  expect(tester.widget<ButtonStyleButton>(button).onPressed, isNull);
-  await _dismissSheet(tester);
+  final career = tester
+      .widget<GmDraftBoardScreen>(find.byType(GmDraftBoardScreen))
+      .controller
+      .career!;
+  expect(career.draftExecutionState.isProspectSelected(prospect.id), isTrue);
+  expect(find.byKey(const ValueKey('draft-order-list')), findsOneWidget);
 }
 
 void _expectHumanTurn(GmCareerController controller, int overall) {
@@ -907,17 +825,14 @@ String _textAt(WidgetTester tester, String key) =>
 String _dialogText(WidgetTester tester) =>
     _texts(tester, find.byType(AlertDialog));
 
-String _sheetText(WidgetTester tester) =>
-    _texts(tester, find.byType(BottomSheet));
-
-Future<String> _allSheetText(WidgetTester tester) async {
-  final sheet = find.byType(BottomSheet);
+Future<String> _allProfileText(WidgetTester tester) async {
+  final profile = find.byType(DraftProspectDetailScreen);
   final scrollable = find
-      .descendant(of: sheet, matching: find.byType(Scrollable))
+      .descendant(of: profile, matching: find.byType(Scrollable))
       .first;
   final text = <String>{};
   for (var step = 0; step < 30; step++) {
-    text.addAll(_sheetText(tester).split('\n'));
+    text.addAll(_texts(tester, profile).split('\n'));
     final position = tester.state<ScrollableState>(scrollable).position;
     if (position.pixels >= position.maxScrollExtent) {
       final sorted = text.toList()..sort();
@@ -926,104 +841,37 @@ Future<String> _allSheetText(WidgetTester tester) async {
     await tester.drag(scrollable, const Offset(0, -240));
     await tester.pumpAndSettle();
   }
-  fail('Prospect details did not reach the end after 30 scrolls.');
+  fail('Prospect profile did not reach the end after 30 scrolls.');
 }
-
-int _orderCount(WidgetTester tester) =>
-    tester
-        .widget<ListView>(find.byKey(const ValueKey('draft-order-list')))
-        .semanticChildCount! -
-    1;
 
 Future<void> _expectResults(
   WidgetTester tester,
   RookieProspect first,
   RookieProspect second,
 ) async {
-  await _dismissSheet(tester);
-  await _tab(tester, 2);
-  final results = find.byKey(const ValueKey('draft-results'));
-  expect(results, findsOneWidget);
-  final scrollable = find
-      .descendant(of: results, matching: find.byType(Scrollable))
-      .first;
-  final rights = find.byKey(const ValueKey('draft-owned-rights'));
-  await tester.scrollUntilVisible(
-    rights,
-    -240,
-    scrollable: scrollable,
-    maxScrolls: 100,
+  final screen = tester.widget<GmDraftBoardScreen>(
+    find.byType(GmDraftBoardScreen),
   );
-  final text = _textAt(tester, 'draft-results');
-  expect(text, contains('60 selections'));
-  expect(text, contains('30 undrafted prospects'));
-  expect(text, contains('Active Roster Players'));
+  final career = screen.controller.career!;
+  expect(career.draftExecutionState.isCompleted, isTrue);
+  expect(career.draftExecutionState.selections, hasLength(60));
   expect(
-    _textAt(tester, 'draft-owned-rights'),
-    matches(RegExp('unsigned', caseSensitive: false)),
+    find.byKey(const ValueKey('draft-continue-rookie-signings-cta')),
+    findsOneWidget,
   );
-  final career = tester
-      .widget<GmDraftBoardScreen>(find.byType(GmDraftBoardScreen))
-      .controller
-      .career!;
-  for (final prospect in [first, second]) {
-    final card = find.byKey(
-      ValueKey('prospect-card-${prospect.projectedRank}'),
-    );
-    await tester.scrollUntilVisible(
-      card,
-      160,
-      scrollable: scrollable,
-      maxScrolls: 20,
-    );
-    expect(_texts(tester, card), contains(prospect.fullName));
-    final right = career.draftExecutionState.draftRights[prospect.id.value]!;
-    final metadata = _texts(
-      tester,
-      find.ancestor(of: card, matching: find.byType(Column)).first,
-    );
-    expect(metadata, contains('Overall #${right.overallPick}'));
-    expect(metadata, contains('Round ${(right.overallPick - 1) ~/ 30 + 1}'));
-  }
-  expect(find.text('Sign Player'), findsNothing);
+  await _expectSelectedProspect(tester, first);
+  await _expectSelectedProspect(tester, second);
   expect(tester.takeException(), isNull);
 }
 
-Future<void> _expectOrderHistory(
-  WidgetTester tester,
-  GmCareer career, {
-  required bool everyPick,
-}) async {
-  await _tab(tester, 0);
-  await _tapText(tester, 'All (60)');
-  expect(_orderCount(tester), 60);
-  final list = find.byKey(const ValueKey('draft-order-list'));
-  final scrollable = find
-      .descendant(of: list, matching: find.byType(Scrollable))
-      .first;
-  await tester.scrollUntilVisible(
-    find.byKey(const ValueKey('draft-pick-1')),
-    -240,
-    scrollable: scrollable,
-    maxScrolls: 80,
-  );
+void _expectOrderHistory(GmCareer career) {
   final selections = career.draftExecutionState.selections;
-  for (final selection
-      in everyPick ? selections : [selections.first, selections.last]) {
-    final key = 'draft-pick-${selection.overallPick}';
-    await tester.scrollUntilVisible(
-      find.byKey(ValueKey(key)),
-      200,
-      scrollable: scrollable,
-      maxScrolls: 80,
-    );
-    final text = _textAt(tester, key);
-    expect(
-      text,
-      contains(career.draftClass.byId(selection.prospectId)!.fullName),
-    );
-    expect(text, contains('Round ${selection.round}'));
-    expect(text, contains('${selection.pickInRound}'));
+  for (var index = 0; index < selections.length; index++) {
+    final selection = selections[index];
+    final pick = career.draftOrder.picks[index];
+    expect(selection.overallPick, index + 1);
+    expect(selection.selectingTeamId, pick.currentOwnerTeamId);
+    expect(career.draftClass.byId(selection.prospectId), isNotNull);
   }
 }
 

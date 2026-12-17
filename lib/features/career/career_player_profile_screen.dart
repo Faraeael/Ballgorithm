@@ -503,7 +503,7 @@ class _OverviewTab extends StatelessWidget {
                   _statTile(
                     t,
                     'Scouted Potential',
-                    '${prospect.estimatedPotentialGrade} (${prospect.estimatedPotentialRange})',
+                    prospect.estimatedPotentialGrade,
                   ),
                 ],
               },

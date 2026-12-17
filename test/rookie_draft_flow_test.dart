@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:basketball_manager/app.dart';
+import 'package:basketball_manager/features/career/draft_board_screen.dart';
 import 'package:basketball_manager/features/career/career_shell_scaffold.dart';
 import 'package:basketball_manager/features/career/career_storage.dart';
 import 'package:basketball_manager/features/career/offseason_overview_screen.dart';
@@ -86,9 +87,7 @@ void main() {
             .controller;
         await tester.tap(find.byKey(const ValueKey('card-draft-entitlement')));
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('draft-start-button')));
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('confirm-start-draft')));
+        await tester.tap(find.byKey(const ValueKey('draft-begin-cta')));
         await tester.pump();
         expect(storage.writeStarted.isCompleted, isTrue);
         expect(await storage.read(), originalSave);
@@ -105,14 +104,15 @@ void main() {
         await settled;
         await tester.pumpAndSettle();
         final saved = GmCareerCodec.decode((await storage.read())!);
-        expect(saved.draftExecutionState.completedSelectionsCount, 29);
-        expect(saved.draftExecutionState.currentOverallPick, 30);
+        expect(saved.draftExecutionState.isInProgress, isTrue);
+        expect(saved.draftExecutionState.completedSelectionsCount, 0);
+        expect(saved.draftExecutionState.currentOverallPick, 1);
         expect(
           saved.draftExecutionState.isHumanTurn(
             order: saved.draftOrder,
             userTeamId: saved.userFranchiseId,
           ),
-          isTrue,
+          isFalse,
         );
         expect(tester.takeException(), isNull);
       },
@@ -205,21 +205,43 @@ void main() {
         expect(find.byKey(const ValueKey('home-primary-cta')), findsOneWidget);
         await tester.tap(find.byKey(const ValueKey('home-primary-cta')));
         await tester.pumpAndSettle();
-
-        await tester.tap(find.text('Prospects (90)'));
+        final draft = tester
+            .widget<GmDraftBoardScreen>(find.byType(GmDraftBoardScreen))
+            .controller;
+        expect(
+          draft.career!.draftClass.rankedFirst.fullName,
+          initialTopProspect.fullName,
+        );
+        await tester.tap(find.byKey(const ValueKey('draft-begin-cta')));
         await tester.pumpAndSettle();
+        final current = draft.career!;
+        if (!current.draftExecutionState.isHumanTurn(
+          order: current.draftOrder,
+          userTeamId: current.userFranchiseId,
+        )) {
+          await tester.tap(
+            find.byKey(const ValueKey('draft-sim-to-my-pick-btn')),
+          );
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(find.byKey(const ValueKey('draft-select-player-cta')));
+        await tester.pumpAndSettle();
+        final topProspectRow = find.byKey(
+          ValueKey('select-prospect-row-${initialTopProspect.id.value}'),
+        );
         await tester.scrollUntilVisible(
-          find.text(initialTopProspect.fullName),
+          topProspectRow,
           200,
           scrollable: find
               .descendant(
-                of: find.byKey(const ValueKey('prospect-list')),
+                of: find.byKey(const ValueKey('select-player-list')),
                 matching: find.byType(Scrollable),
               )
               .first,
         );
 
-        // Prospect class was NOT regenerated
+        // Prospect class was NOT regenerated.
+        expect(topProspectRow, findsOneWidget);
         expect(find.text(initialTopProspect.fullName), findsOneWidget);
 
         // 13. Verify M007 save was never touched
