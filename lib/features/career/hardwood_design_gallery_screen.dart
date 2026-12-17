@@ -298,8 +298,8 @@ class _HardwoodDesignGalleryScreenState
                                 playerName: 'Nadir Abernathy',
                                 contractSummary: '1,100 CU • 2y',
                                 overall: 50,
-                                potential: 75,
                                 delta: 3,
+                                showHeadshot: true,
                                 onTap: () {},
                               ),
                               HardwoodRosterRow(
@@ -307,8 +307,8 @@ class _HardwoodDesignGalleryScreenState
                                 playerName: 'Darian Castellan',
                                 contractSummary: '2,400 CU • 3y',
                                 overall: 76,
-                                potential: 81,
                                 delta: 1,
+                                showHeadshot: true,
                                 onTap: () {},
                               ),
                               HardwoodRosterRow(
@@ -316,8 +316,8 @@ class _HardwoodDesignGalleryScreenState
                                 playerName: 'Marcus Benson',
                                 contractSummary: '1,800 CU • 1y',
                                 overall: 66,
-                                potential: 68,
                                 delta: -2,
+                                showHeadshot: true,
                                 onTap: () {},
                               ),
                               const HardwoodSectionHeading(

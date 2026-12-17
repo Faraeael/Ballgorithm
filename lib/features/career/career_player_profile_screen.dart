@@ -249,9 +249,6 @@ class _CareerPlayerProfileScreenState extends State<CareerPlayerProfileScreen> {
       ),
       _ => context.franchiseTheme.identity,
     };
-    final portraitStyle =
-        HardwoodPortraitStyle.values[dossier.playerId.hashCode.abs() %
-            HardwoodPortraitStyle.values.length];
     final jerseyNumber = (dossier.playerId.hashCode.abs() % 98) + 1;
     final subtitleParts = <String>[
       dossier.position.shortName,
@@ -325,11 +322,9 @@ class _CareerPlayerProfileScreenState extends State<CareerPlayerProfileScreen> {
                 ),
               ),
               SizedBox(width: t.space200),
-              HardwoodPlayerPortrait(
-                identity: identity,
-                jerseyNumber: jerseyNumber,
-                style: portraitStyle,
-                size: 46,
+              HardwoodPlayerHeadshot(
+                identity: dossier is RosteredPlayerDossier ? identity : null,
+                size: 48,
               ),
               SizedBox(width: t.space200),
               Expanded(
@@ -483,23 +478,10 @@ class _OverviewTab extends StatelessWidget {
               _statTile(t, 'Age', '${dossier.age}'),
               _statTile(t, 'Overall', '${attrs.overallRating}'),
               ...switch (dossier) {
-                RosteredPlayerDossier(
-                  :final team,
-                  :final category,
-                  :final profile,
-                ) =>
-                  [
-                    _statTile(t, 'Franchise', team.name),
-                    _statTile(t, 'Roster Status', category.displayName),
-                    if (profile != null) ...[
-                      _statTile(t, 'Potential', '${profile.potential}'),
-                      _statTile(
-                        t,
-                        'Trajectory',
-                        profile.trajectory.displayName,
-                      ),
-                    ],
-                  ],
+                RosteredPlayerDossier(:final team, :final category) => [
+                  _statTile(t, 'Franchise', team.name),
+                  _statTile(t, 'Roster Status', category.displayName),
+                ],
                 FreeAgentPlayerDossier(:final valuation) => [
                   _statTile(t, 'Status', 'Free Agent'),
                   if (valuation != null) ...[

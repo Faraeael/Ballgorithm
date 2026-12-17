@@ -975,21 +975,78 @@ class CareerHomeScreen extends StatelessWidget {
       career,
       recoveryRequired: controller.draftRecoveryRequired,
     );
+    final fa = career.freeAgentMarket;
+    final faRoundNote = !p.freeAgencyComplete && fa.roundNumber > 0
+        ? 'Round ${fa.roundNumber} of 2 — fill roster needs and manage cap room'
+        : p.freeAgencyComplete
+        ? 'Free agency complete'
+        : 'Fill roster needs and manage cap room';
 
     final steps = [
-      (label: 'Draft', done: p.draftComplete, active: !p.draftComplete),
+      (
+        label: 'Draft',
+        detail: p.draftComplete
+            ? 'All picks completed'
+            : 'Make your franchise draft selections',
+        done: p.draftComplete,
+        active: !p.draftComplete,
+      ),
       (
         label: 'Sign Rookies',
+        detail: p.rookieSigningsComplete
+            ? 'Rookie decisions resolved'
+            : 'Sign drafted rookies or defer rights',
         done: p.rookieSigningsComplete,
         active: p.draftComplete && !p.rookieSigningsComplete,
       ),
       (
         label: 'Free Agency',
+        detail: faRoundNote,
         done: p.freeAgencyComplete,
         active: p.rookieSigningsComplete && !p.freeAgencyComplete,
       ),
-      (label: 'Tip-Off', done: false, active: p.freeAgencyComplete),
+      (
+        label: 'Tip-Off',
+        detail: p.kind == OffseasonNextActionKind.resolveTeamNeeds
+            ? 'Complete your roster before Tip-Off'
+            : p.kind == OffseasonNextActionKind.repairRotation
+            ? 'Repair your rotation before Tip-Off'
+            : 'Start the 82-game regular season',
+        done: false,
+        active: p.freeAgencyComplete,
+      ),
     ];
+
+    Widget stepCircle(int index, bool done, bool active) => Container(
+      width: 26,
+      height: 26,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: done
+            ? t.statusSuccessBg
+            : active
+            ? t.accentPrimaryTint
+            : t.bgElevated,
+        border: Border.all(
+          color: done
+              ? t.statusSuccess
+              : active
+              ? t.accentPrimary
+              : t.borderSubtle,
+        ),
+      ),
+      child: done
+          ? Icon(Icons.check, size: 15, color: t.statusSuccessFg)
+          : Text(
+              '${index + 1}',
+              style: TextStyle(
+                color: active ? t.accentPrimary : t.textMuted,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+    );
 
     return Container(
       key: const ValueKey('home-offseason-checklist'),
@@ -1003,7 +1060,7 @@ class CareerHomeScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'OFFSEASON CHECKLIST',
+            'OFFSEASON ROADMAP',
             style: TextStyle(
               color: t.textSecondary,
               fontSize: 10.5,
@@ -1012,45 +1069,127 @@ class CareerHomeScreen extends StatelessWidget {
             ),
           ),
           SizedBox(height: t.space200),
-          Wrap(
-            spacing: t.space200,
-            runSpacing: t.space200,
-            children: [
-              for (var i = 0; i < steps.length; i++)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: steps[i].done
-                        ? t.statusSuccessBg
-                        : steps[i].active
-                        ? t.accentPrimaryTint
-                        : t.bgElevated,
-                    borderRadius: BorderRadius.circular(t.radiusSm),
-                    border: Border.all(
-                      color: steps[i].done
-                          ? t.statusSuccess
-                          : steps[i].active
-                          ? t.borderActive
-                          : t.borderSubtle,
+          LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth >= 600) {
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (var i = 0; i < steps.length; i++)
+                      Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.only(
+                            right: i == steps.length - 1 ? 0 : t.space200,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  stepCircle(i, steps[i].done, steps[i].active),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      steps[i].label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: steps[i].active
+                                            ? t.accentPrimary
+                                            : steps[i].done
+                                            ? t.textPrimary
+                                            : t.textMuted,
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                steps[i].detail,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: t.textSecondary,
+                                  fontSize: 11.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              }
+              return Column(
+                children: [
+                  for (var i = 0; i < steps.length; i++)
+                    Padding(
+                      padding: EdgeInsets.only(
+                        bottom: i == steps.length - 1 ? 0 : t.space200,
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          stepCircle(i, steps[i].done, steps[i].active),
+                          SizedBox(width: t.space200),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        steps[i].label,
+                                        style: TextStyle(
+                                          color: steps[i].active
+                                              ? t.accentPrimary
+                                              : steps[i].done
+                                              ? t.textPrimary
+                                              : t.textMuted,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                    Text(
+                                      steps[i].done
+                                          ? 'Done'
+                                          : steps[i].active
+                                          ? 'Current'
+                                          : 'Upcoming',
+                                      style: TextStyle(
+                                        color: steps[i].done
+                                            ? t.statusSuccessFg
+                                            : steps[i].active
+                                            ? t.accentPrimary
+                                            : t.textMuted,
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  steps[i].detail,
+                                  style: TextStyle(
+                                    color: t.textSecondary,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    '${i + 1}. ${steps[i].label}${steps[i].done ? ' (Done)' : ''}',
-                    style: TextStyle(
-                      color: steps[i].done
-                          ? t.statusSuccessFg
-                          : steps[i].active
-                          ? t.accentPrimary
-                          : t.textMuted,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-            ],
+                ],
+              );
+            },
           ),
         ],
       ),
@@ -1291,52 +1430,7 @@ class CareerHomeScreen extends StatelessWidget {
     RegularSeasonState? seasonState,
   ) {
     if (seasonState == null) {
-      final readiness = LeagueReadinessReport.fromCareer(career);
-      return Container(
-        key: const ValueKey('home-standings-empty'),
-        padding: EdgeInsets.all(t.space300),
-        decoration: BoxDecoration(
-          color: t.bgSurface,
-          borderRadius: BorderRadius.circular(t.radiusLg),
-          border: Border.all(color: t.borderSubtle),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    'LEAGUE READINESS (30 TEAMS)',
-                    style: TextStyle(
-                      color: t.textSecondary,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.6,
-                    ),
-                  ),
-                ),
-                SizedBox(width: t.space200),
-                Text(
-                  '${readiness.readyCount}/30 Ready',
-                  style: TextStyle(
-                    color: t.accentSecondary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: t.space200),
-            Text(
-              'Season ${career.currentYear} Regular Season has not tipped off '
-              'yet. League-wide standings will populate after Round 1.',
-              style: TextStyle(color: t.textSecondary, fontSize: 13),
-            ),
-          ],
-        ),
-      );
+      return const SizedBox.shrink();
     }
 
     final ranked = seasonState.standings.ranked;

@@ -991,3 +991,124 @@ class _NavIconPainter extends CustomPainter {
   bool shouldRepaint(covariant _NavIconPainter oldDelegate) =>
       oldDelegate.destination != destination || oldDelegate.color != color;
 }
+
+/// Reusable neutral basketball-player headshot placeholder (UX-05 Alt B).
+///
+/// Uses restrained franchise-color collar/backdrop accents when [identity] is
+/// provided (rostered player), and a neutral slate/ivory appearance when
+/// [identity] is null (free agents and unsigned prospects). Designed as a
+/// replaceable slot so future portraits can drop in without layout changes.
+class HardwoodPlayerHeadshot extends StatelessWidget {
+  const HardwoodPlayerHeadshot({
+    super.key,
+    this.identity,
+    this.size = 36,
+    this.lightSurface = false,
+  });
+
+  final HardwoodFranchiseIdentity? identity;
+  final double size;
+  final bool lightSurface;
+
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: CustomPaint(
+          painter: _PlayerHeadshotPainter(
+            accentColor: identity?.primaryColor,
+            lightSurface: lightSurface,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PlayerHeadshotPainter extends CustomPainter {
+  const _PlayerHeadshotPainter({
+    required this.accentColor,
+    required this.lightSurface,
+  });
+
+  final Color? accentColor;
+  final bool lightSurface;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final rect = Offset.zero & size;
+    final rrect = RRect.fromRectAndRadius(rect, Radius.circular(w * 0.22));
+    final accent = accentColor;
+
+    final bg = accent == null
+        ? (lightSurface ? const Color(0xFFE5E9F0) : const Color(0xFF1A2233))
+        : (lightSurface
+              ? Color.lerp(const Color(0xFFE8EDF5), accent, 0.14)!
+              : Color.lerp(const Color(0xFF141C2B), accent, 0.16)!);
+    canvas.drawRRect(rrect, Paint()..color = bg);
+
+    canvas.save();
+    canvas.clipRRect(rrect);
+
+    final arcPaint = Paint()
+      ..color = (lightSurface ? Colors.black : Colors.white).withValues(
+        alpha: 0.08,
+      )
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (w * 0.04).clamp(1.0, 2.5);
+    canvas.drawCircle(Offset(w * 0.5, h * 0.96), w * 0.56, arcPaint);
+
+    final fg = lightSurface ? const Color(0xFF39465E) : const Color(0xFF9AA7BD);
+    final fgPaint = Paint()..color = fg;
+
+    canvas.drawCircle(Offset(w * 0.5, h * 0.34), w * 0.19, fgPaint);
+
+    final torso = Path()
+      ..moveTo(w * 0.14, h * 1.02)
+      ..quadraticBezierTo(w * 0.18, h * 0.62, w * 0.36, h * 0.58)
+      ..lineTo(w * 0.42, h * 0.66)
+      ..quadraticBezierTo(w * 0.50, h * 0.72, w * 0.58, h * 0.66)
+      ..lineTo(w * 0.64, h * 0.58)
+      ..quadraticBezierTo(w * 0.82, h * 0.62, w * 0.86, h * 1.02)
+      ..close();
+    canvas.drawPath(torso, fgPaint);
+
+    if (accent != null) {
+      final collar = Path()
+        ..moveTo(w * 0.36, h * 0.58)
+        ..lineTo(w * 0.42, h * 0.66)
+        ..quadraticBezierTo(w * 0.50, h * 0.73, w * 0.58, h * 0.66)
+        ..lineTo(w * 0.64, h * 0.58);
+      canvas.drawPath(
+        collar,
+        Paint()
+          ..color = accent
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = (w * 0.075).clamp(1.5, 4.0),
+      );
+    }
+
+    canvas.restore();
+
+    final borderColor = accent != null
+        ? accent.withValues(alpha: lightSurface ? 0.55 : 0.45)
+        : (lightSurface ? const Color(0xFFCBD5E1) : const Color(0xFF2B364B));
+    canvas.drawRRect(
+      rrect.deflate(0.75),
+      Paint()
+        ..color = borderColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _PlayerHeadshotPainter oldDelegate) =>
+      oldDelegate.accentColor != accentColor ||
+      oldDelegate.lightSurface != lightSurface;
+}

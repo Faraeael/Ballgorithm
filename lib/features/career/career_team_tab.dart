@@ -9,6 +9,7 @@ import 'career_rotation_screen.dart';
 import 'career_staff_view.dart';
 import 'career_ui_labels.dart';
 import 'player_development_report_screen.dart';
+import 'widgets/hardwood_artwork.dart';
 import 'widgets/hardwood_components.dart';
 import 'widgets/hardwood_editorial_components.dart';
 
@@ -556,10 +557,6 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
           0;
     }
 
-    int potentialOf(Player p) =>
-        career.careerProfiles.forPlayer(p.id)?.potential ??
-        p.attributes.overallRating;
-
     filtered.sort((a, b) {
       final cmp = switch (_sortColumn) {
         HardwoodRosterSortColumn.position => a.position.index.compareTo(
@@ -569,9 +566,6 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
         HardwoodRosterSortColumn.salary => salaryOf(a).compareTo(salaryOf(b)),
         HardwoodRosterSortColumn.overall =>
           a.attributes.overallRating.compareTo(b.attributes.overallRating),
-        HardwoodRosterSortColumn.potential => potentialOf(
-          a,
-        ).compareTo(potentialOf(b)),
       };
       return _sortAscending ? cmp : -cmp;
     });
@@ -689,7 +683,13 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
                 compact: true,
               ),
               SizedBox(width: t.space200),
-              PlayerMonogramBadge(fullName: player.fullName, size: 34),
+              HardwoodPlayerHeadshot(
+                identity: HardwoodFranchiseCatalog.forTeamId(
+                  team.id.value,
+                  fallbackName: team.name,
+                ),
+                size: 34,
+              ),
               SizedBox(width: t.space200),
               Expanded(
                 child: Column(
@@ -780,10 +780,7 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
                     Text.rich(
                       TextSpan(
                         children: [
-                          TextSpan(
-                            text:
-                                'Age ${profile?.age ?? '-'} • POT ${profile?.potential ?? '-'} • ',
-                          ),
+                          TextSpan(text: 'Age ${profile?.age ?? '-'} • '),
                           salary == null
                               ? const TextSpan(text: 'N/A')
                               : moneySpan(context, salary),
@@ -795,7 +792,7 @@ class _CareerTeamTabState extends State<CareerTeamTab> {
                           if (latestDev != null)
                             TextSpan(
                               text:
-                                  ' • Y${latestDev.seasonYear}→${latestDev.seasonYear + 1}'
+                                  ' • Y${latestDev.seasonYear}->${latestDev.seasonYear + 1}'
                                   '${devFromOtherContext ? (latestDev.entry.population == DevelopmentPopulation.freeAgent ? ' (FA)' : ' (Prev. team)') : ''}',
                             ),
                         ],

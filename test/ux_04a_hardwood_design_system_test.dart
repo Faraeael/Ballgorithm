@@ -198,7 +198,13 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(sortFinder);
         await tester.pumpAndSettle();
-        expect(find.textContaining('CONTRACT ↓'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: sortFinder,
+            matching: find.byIcon(Icons.arrow_drop_down),
+          ),
+          findsOneWidget,
+        );
 
         final ctaFinder = find.byKey(const ValueKey('gallery-primary-cta'));
         await tester.scrollUntilVisible(

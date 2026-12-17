@@ -500,16 +500,15 @@ class GmOffseasonOverviewScreen extends StatelessWidget {
                         'OVR $overall',
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
-                      Text(
-                        rookie == null
-                            ? 'POT ${profile?.potential ?? "-"}'
-                            : 'Est. ${rookie.estimatedPotentialGrade}',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: theme.colorScheme.primary,
-                          fontWeight: FontWeight.w600,
+                      if (rookie != null)
+                        Text(
+                          'Est. ${rookie.estimatedPotentialGrade}',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: theme.colorScheme.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 );

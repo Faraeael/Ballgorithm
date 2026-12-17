@@ -380,13 +380,13 @@ class OverallRatingBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final (Color fg, Color border, String tierGlyph) = overall >= 75
-        ? (t.accentPrimary, t.borderActive, '★')
+    final (Color fg, Color border) = overall >= 75
+        ? (t.accentPrimary, t.borderActive)
         : overall >= 65
-        ? (t.accentSecondaryFg, t.accentSecondary, '▲')
+        ? (t.accentSecondaryFg, t.accentSecondary)
         : overall >= 55
-        ? (t.textPrimary, t.borderSubtle, '')
-        : (t.textSecondary, t.borderSubtle, '');
+        ? (t.textPrimary, t.borderSubtle)
+        : (t.textSecondary, t.borderSubtle);
 
     return Container(
       constraints: BoxConstraints(
@@ -409,7 +409,7 @@ class OverallRatingBadge extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              '$tierGlyph$overall',
+              '$overall',
               style: TextStyle(
                 color: fg,
                 fontSize: compact ? 14.5 : 17.5,

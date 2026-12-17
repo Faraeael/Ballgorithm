@@ -678,7 +678,7 @@ class _StatCell extends StatelessWidget {
 }
 
 /// 10. Sortable roster table header.
-enum HardwoodRosterSortColumn { position, name, salary, overall, potential }
+enum HardwoodRosterSortColumn { position, name, salary, overall }
 
 class HardwoodRosterTableHeader extends StatelessWidget {
   const HardwoodRosterTableHeader({
@@ -748,17 +748,6 @@ class HardwoodRosterTableHeader extends StatelessWidget {
               onTap: () => onSort(HardwoodRosterSortColumn.overall),
             ),
           ),
-          SizedBox(
-            width: 48,
-            child: _HeaderCell(
-              label: 'POT',
-              alignRight: true,
-              column: HardwoodRosterSortColumn.potential,
-              active: activeColumn == HardwoodRosterSortColumn.potential,
-              ascending: ascending,
-              onTap: () => onSort(HardwoodRosterSortColumn.potential),
-            ),
-          ),
         ],
       ),
     );
@@ -788,7 +777,6 @@ class _HeaderCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final type = context.typeScale;
-    final arrow = active ? (ascending ? ' ↑' : ' ↓') : '';
     final child = AppPressable(
       key: ValueKey<String>('roster-sort-${column.name}'),
       onPressed: onTap,
@@ -798,15 +786,28 @@ class _HeaderCell extends StatelessWidget {
       borderRadius: BorderRadius.circular(t.radiusSharp),
       child: Align(
         alignment: alignRight ? Alignment.centerRight : Alignment.centerLeft,
-        child: Text(
-          '$label$arrow',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: type.secondaryLabel.copyWith(
-            color: active ? t.accentPrimary : t.textMuted,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.5,
-          ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: type.secondaryLabel.copyWith(
+                  color: active ? t.accentPrimary : t.textMuted,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.5,
+                ),
+              ),
+            ),
+            if (active)
+              Icon(
+                ascending ? Icons.arrow_drop_up : Icons.arrow_drop_down,
+                size: 16,
+                color: t.accentPrimary,
+              ),
+          ],
         ),
       ),
     );
@@ -814,7 +815,7 @@ class _HeaderCell extends StatelessWidget {
   }
 }
 
-/// 9. Compact roster row with position, name, contract duration, OVR/POT, and delta.
+/// 9. Compact roster row with position, optional headshot, name, contract duration, OVR, and delta.
 class HardwoodRosterRow extends StatelessWidget {
   const HardwoodRosterRow({
     super.key,
@@ -822,8 +823,9 @@ class HardwoodRosterRow extends StatelessWidget {
     required this.playerName,
     required this.contractSummary,
     required this.overall,
-    required this.potential,
     this.delta,
+    this.identity,
+    this.showHeadshot = false,
     this.onTap,
   });
 
@@ -831,8 +833,9 @@ class HardwoodRosterRow extends StatelessWidget {
   final String playerName;
   final String contractSummary;
   final int overall;
-  final int potential;
   final int? delta;
+  final HardwoodFranchiseIdentity? identity;
+  final bool showHeadshot;
   final VoidCallback? onTap;
 
   @override
@@ -863,8 +866,12 @@ class HardwoodRosterRow extends StatelessWidget {
         ),
         child: Row(
           children: [
+            if (showHeadshot) ...[
+              HardwoodPlayerHeadshot(identity: identity, size: 32),
+              SizedBox(width: t.space200),
+            ],
             SizedBox(
-              width: 40,
+              width: 36,
               child: Text(
                 position,
                 style: type.tableData.copyWith(
@@ -912,13 +919,6 @@ class HardwoodRosterRow extends StatelessWidget {
                 child: HardwoodRatingValue(value: overall, highlight: true),
               ),
             ),
-            SizedBox(
-              width: 48,
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: HardwoodRatingValue(value: potential, highlight: false),
-              ),
-            ),
           ],
         ),
       ),
@@ -926,7 +926,7 @@ class HardwoodRosterRow extends StatelessWidget {
   }
 }
 
-/// 11. Overall and potential rating display (color + non-color tier glyph).
+/// 11. Overall rating display using supported typography and tier color.
 class HardwoodRatingValue extends StatelessWidget {
   const HardwoodRatingValue({
     super.key,
@@ -941,22 +941,22 @@ class HardwoodRatingValue extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final type = context.typeScale;
-    final (Color color, String glyph) = !highlight
-        ? (t.accentSecondary, '')
+    final Color color = !highlight
+        ? t.accentSecondary
         : value >= 75
-        ? (t.accentPrimary, '★')
+        ? t.accentPrimary
         : value >= 65
-        ? (t.accentSecondaryFg, '▲')
-        : (t.textPrimary, '');
+        ? t.accentSecondaryFg
+        : t.textPrimary;
 
     return Text(
-      '$glyph$value',
+      '$value',
       style: type.tableData.copyWith(color: color, fontWeight: FontWeight.w800),
     );
   }
 }
 
-/// 12. Development delta indicator with direction symbol + tabular sign.
+/// 12. Development delta indicator using bundled Material icons + tabular sign.
 class HardwoodDevDeltaIndicator extends StatelessWidget {
   const HardwoodDevDeltaIndicator({super.key, required this.delta});
 
@@ -966,20 +966,41 @@ class HardwoodDevDeltaIndicator extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final type = context.typeScale;
-    final (Color color, String prefix, String semantics) = delta > 0
-        ? (t.statusSuccessFg, '▲ +$delta', 'Up $delta overall')
+    final (
+      Color color,
+      IconData? icon,
+      String text,
+      String semantics,
+    ) = delta > 0
+        ? (
+            t.statusSuccessFg,
+            Icons.arrow_drop_up,
+            '+$delta',
+            'Up $delta overall',
+          )
         : delta < 0
-        ? (t.statusDangerFg, '▼ $delta', 'Down ${delta.abs()} overall')
-        : (t.textMuted, '— 0', 'No change');
+        ? (
+            t.statusDangerFg,
+            Icons.arrow_drop_down,
+            '$delta',
+            'Down ${delta.abs()} overall',
+          )
+        : (t.textMuted, null, '- 0', 'No change');
 
     return Semantics(
       label: semantics,
-      child: Text(
-        prefix,
-        style: type.secondaryLabel.copyWith(
-          color: color,
-          fontWeight: FontWeight.w700,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) Icon(icon, size: 16, color: color),
+          Text(
+            text,
+            style: type.secondaryLabel.copyWith(
+              color: color,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
       ),
     );
   }

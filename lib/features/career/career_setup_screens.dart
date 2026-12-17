@@ -399,6 +399,17 @@ class _CareerLeaguePreviewScreenState extends State<CareerLeaguePreviewScreen> {
       fallbackAbbreviation: team.abbreviation,
     );
 
+    final ratings = [for (final p in team.players) p.attributes.overallRating]
+      ..sort((a, b) => b.compareTo(a));
+    final teamAvgOvr = ratings.isEmpty
+        ? 0
+        : (ratings.reduce((a, b) => a + b) / ratings.length).round();
+    final topFiveCount = ratings.length < 5 ? ratings.length : 5;
+    final topFiveOvr = topFiveCount == 0
+        ? 0
+        : (ratings.take(topFiveCount).reduce((a, b) => a + b) / topFiveCount)
+              .round();
+
     return Theme(
       data: buildHardwoodCommandTheme(franchise: identity),
       child: Scaffold(
@@ -416,76 +427,189 @@ class _CareerLeaguePreviewScreenState extends State<CareerLeaguePreviewScreen> {
                     subtitle:
                         '${situation.displayName} • Opening Pick #${result.userOpeningDraftPick}',
                   ),
-                  Expanded(
-                    child: ListView(
-                      key: const ValueKey('career-preview-scroll'),
-                      padding: EdgeInsets.all(t.space400),
+                  Container(
+                    key: const ValueKey('franchise-preview-snapshot'),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: t.space300,
+                      vertical: t.space200,
+                    ),
+                    decoration: BoxDecoration(
+                      color: t.bgSurface,
+                      border: Border(
+                        bottom: BorderSide(
+                          color: t.borderSubtle,
+                          width: t.borderHairline,
+                        ),
+                      ),
+                    ),
+                    child: Row(
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'Pre-Draft League Generated',
-                                overflow: TextOverflow.ellipsis,
-                                style: type.secondaryLabel.copyWith(
-                                  color: t.accentSecondary,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                            SizedBox(width: t.space200),
-                            Text(
-                              '#${result.seed}',
-                              key: const ValueKey('career-seed-display'),
-                              style: type.secondaryLabel.copyWith(
-                                color: t.textMuted,
-                              ),
-                            ),
-                          ],
+                        _snapshotMetric(
+                          context,
+                          label: 'TOP 5 OVR',
+                          value: '$topFiveOvr',
+                          highlight: true,
                         ),
-                        const HardwoodSectionHeading(
-                          title: 'Initial Roster (12 Players)',
+                        _snapshotMetric(
+                          context,
+                          label: 'TEAM OVR',
+                          value: '$teamAvgOvr',
                         ),
-                        for (var i = 0; i < team.players.length; i++) ...[
-                          () {
-                            final player = team.players[i];
-                            final profile = profiles.forPlayer(player.id);
-                            final overall = player.attributes.overallRating;
-                            return HardwoodRosterRow(
-                              position: player.position.shortName,
-                              playerName: player.fullName,
-                              contractSummary:
-                                  'Age ${profile?.age ?? "-"} • ${profile?.trajectory.displayName ?? "-"}',
-                              overall: overall,
-                              potential: profile?.potential ?? overall,
-                            );
-                          }(),
-                        ],
-                        const HardwoodSectionHeading(
-                          title: '30-Team Competitive Tiers',
+                        _snapshotMetric(
+                          context,
+                          label: 'DRAFT PICK',
+                          value: '#${result.userOpeningDraftPick}',
                         ),
-                        HardwoodInfoRow(
-                          label: 'Championship Contenders',
-                          value:
-                              '${result.league.teams.where((tm) => tm.situation == FranchiseSituation.contender).length} / 5',
-                        ),
-                        HardwoodInfoRow(
-                          label: 'Playoff Teams',
-                          value:
-                              '${result.league.teams.where((tm) => tm.situation == FranchiseSituation.playoff).length} / 9',
-                        ),
-                        HardwoodInfoRow(
-                          label: 'Play-In Contenders',
-                          value:
-                              '${result.league.teams.where((tm) => tm.situation == FranchiseSituation.playIn).length} / 9',
-                        ),
-                        HardwoodInfoRow(
-                          label: 'Tanking Teams',
-                          value:
-                              '${result.league.teams.where((tm) => tm.situation == FranchiseSituation.tanking).length} / 7',
+                        _snapshotMetric(
+                          context,
+                          label: 'PLAYERS',
+                          value: '${team.players.length}',
                         ),
                       ],
+                    ),
+                  ),
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: t.space300,
+                      vertical: t.space200,
+                    ),
+                    decoration: BoxDecoration(
+                      color: t.bgElevated,
+                      border: Border(
+                        bottom: BorderSide(
+                          color: t.hairlineDivider,
+                          width: t.borderHairline,
+                        ),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Initial Roster — Tap a player for profile',
+                            maxLines: 2,
+                            softWrap: true,
+                            style: type.secondaryLabel.copyWith(
+                              color: t.textSecondary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        SizedBox(width: t.space200),
+                        SizedBox(
+                          width: 44,
+                          child: Text(
+                            'OVR',
+                            textAlign: TextAlign.right,
+                            style: type.secondaryLabel.copyWith(
+                              color: t.accentPrimary,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 22),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: ListView.builder(
+                      key: const ValueKey('career-preview-scroll'),
+                      padding: EdgeInsets.only(bottom: t.space300),
+                      itemCount: team.players.length,
+                      itemBuilder: (ctx, i) {
+                        final player = team.players[i];
+                        final profile = profiles.forPlayer(player.id);
+                        final overall = player.attributes.overallRating;
+                        return Semantics(
+                          button: true,
+                          label:
+                              '${player.fullName}, ${player.position.shortName}, age ${profile?.age ?? "-"}, overall $overall',
+                          child: InkWell(
+                            key: ValueKey(
+                              'preview-player-row-${player.id.value}',
+                            ),
+                            onTap: () {
+                              Navigator.of(context).push<void>(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => _PreCareerPlayerProfileScreen(
+                                    player: player,
+                                    profile: profile,
+                                    identity: identity,
+                                  ),
+                                ),
+                              );
+                            },
+                            child: Container(
+                              constraints: const BoxConstraints(minHeight: 56),
+                              padding: EdgeInsets.symmetric(
+                                horizontal: t.space300,
+                                vertical: t.space200,
+                              ),
+                              decoration: BoxDecoration(
+                                border: Border(
+                                  bottom: BorderSide(
+                                    color: t.hairlineDivider,
+                                    width: t.borderHairline,
+                                  ),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  HardwoodPlayerHeadshot(
+                                    identity: identity,
+                                    size: 36,
+                                  ),
+                                  SizedBox(width: t.space200),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          player.fullName,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: type.bodyText.copyWith(
+                                            color: t.textPrimary,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '${player.position.shortName} • Age ${profile?.age ?? "-"}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: type.secondaryLabel.copyWith(
+                                            color: t.textSecondary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  SizedBox(width: t.space200),
+                                  SizedBox(
+                                    width: 44,
+                                    child: Align(
+                                      alignment: Alignment.centerRight,
+                                      child: HardwoodRatingValue(
+                                        value: overall,
+                                        highlight: true,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Icon(
+                                    Icons.chevron_right,
+                                    size: 18,
+                                    color: t.textMuted,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   ),
                   Container(
@@ -617,5 +741,208 @@ class _CareerLeaguePreviewScreenState extends State<CareerLeaguePreviewScreen> {
     } finally {
       if (mounted) setState(() => _starting = false);
     }
+  }
+
+  Widget _snapshotMetric(
+    BuildContext context, {
+    required String label,
+    required String value,
+    bool highlight = false,
+  }) {
+    final t = context.tokens;
+    final type = context.typeScale;
+    return Expanded(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            softWrap: true,
+            style: type.secondaryLabel.copyWith(
+              color: t.textMuted,
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            textAlign: TextAlign.center,
+            style: type.tableData.copyWith(
+              color: highlight ? t.accentPrimary : t.textPrimary,
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Read-only pre-career player profile opened from Franchise Preview.
+class _PreCareerPlayerProfileScreen extends StatelessWidget {
+  const _PreCareerPlayerProfileScreen({
+    required this.player,
+    required this.profile,
+    required this.identity,
+  });
+
+  final Player player;
+  final PlayerCareerProfile? profile;
+  final HardwoodFranchiseIdentity identity;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final type = context.typeScale;
+    final a = player.attributes;
+    final attrs = <(String, int)>[
+      ('Inside Scoring', a.insideScoring),
+      ('Mid-Range', a.midrange),
+      ('Three-Point', a.threePoint),
+      ('Free Throw', a.freeThrow),
+      ('Ball Handling', a.ballHandling),
+      ('Passing', a.passing),
+      ('Perimeter Defense', a.perimeterDefense),
+      ('Interior Defense', a.interiorDefense),
+      ('Rebounding', a.rebounding),
+      ('Athleticism', a.athleticism),
+      ('Stamina', a.stamina),
+      ('Basketball IQ', a.basketballIQ),
+    ];
+
+    return Theme(
+      data: buildHardwoodCommandTheme(franchise: identity),
+      child: Scaffold(
+        backgroundColor: t.bgCanvas,
+        appBar: AppBar(title: const Text('Player Profile')),
+        body: SafeArea(
+          top: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: ListView(
+                key: const ValueKey('pre-career-player-profile-scroll'),
+                padding: EdgeInsets.all(t.space300),
+                children: [
+                  Container(
+                    padding: EdgeInsets.all(t.space300),
+                    decoration: BoxDecoration(
+                      color: t.bgSurface,
+                      borderRadius: BorderRadius.circular(t.radiusMd),
+                      border: Border.all(color: t.borderSubtle),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        HardwoodPlayerHeadshot(identity: identity, size: 68),
+                        SizedBox(width: t.space300),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                player.fullName,
+                                softWrap: true,
+                                style: type.bodyText.copyWith(
+                                  color: t.textPrimary,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  HardwoodFranchiseLogo(
+                                    identity: identity,
+                                    size: 18,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      '${identity.name} • ${player.position.shortName} • Age ${profile?.age ?? "-"}',
+                                      maxLines: 2,
+                                      softWrap: true,
+                                      style: type.secondaryLabel.copyWith(
+                                        color: t.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        SizedBox(width: t.space200),
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'OVR',
+                              style: type.secondaryLabel.copyWith(
+                                color: t.accentPrimary,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            HardwoodRatingValue(
+                              value: a.overallRating,
+                              highlight: true,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: t.space300),
+                  const HardwoodSectionHeading(title: 'Basketball Attributes'),
+                  for (final (label, val) in attrs)
+                    Padding(
+                      padding: EdgeInsets.symmetric(vertical: t.space100),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              label,
+                              style: type.bodyText.copyWith(
+                                color: t.textPrimary,
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            width: 110,
+                            child: LinearProgressIndicator(
+                              value: val / 100.0,
+                              minHeight: 6,
+                              backgroundColor: t.bgElevated,
+                              color: val >= 75
+                                  ? t.accentPrimary
+                                  : t.accentSecondary,
+                            ),
+                          ),
+                          SizedBox(width: t.space200),
+                          SizedBox(
+                            width: 32,
+                            child: Text(
+                              '$val',
+                              textAlign: TextAlign.right,
+                              style: type.tableData.copyWith(
+                                color: t.textPrimary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

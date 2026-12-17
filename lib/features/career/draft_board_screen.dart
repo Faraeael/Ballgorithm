@@ -5,6 +5,7 @@ import '../../theme/hardwood_command_theme.dart';
 import 'career_controller.dart';
 import 'career_player_profile_screen.dart';
 import 'rookie_signing_status.dart';
+import 'widgets/hardwood_artwork.dart';
 import 'widgets/hardwood_components.dart';
 
 /// Live draft commands and public scouting, backed only by committed career state.
@@ -924,7 +925,9 @@ class _GmDraftBoardScreenState extends State<GmDraftBoardScreen>
           child: Row(
             children: [
               _tag('#${prospect.projectedRank}', t.accentPrimary, t.bgElevated),
-              SizedBox(width: t.space300),
+              SizedBox(width: t.space200),
+              const HardwoodPlayerHeadshot(size: 34),
+              SizedBox(width: t.space200),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
