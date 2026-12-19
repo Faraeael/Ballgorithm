@@ -373,12 +373,14 @@ abstract final class PlayerTradeService {
     PlayerTradeProposal proposal, {
     bool commandInProgress = false,
     bool recoveryRequired = false,
+    bool allowDraftDay = false,
   }) => _buildCandidate(
     career,
     proposal,
     authorization: _HumanTradeAuthorization(career.userFranchiseId),
     commandInProgress: commandInProgress,
     recoveryRequired: recoveryRequired,
+    allowDraftDay: allowDraftDay,
   );
 
   static GmCareer _buildCandidate(
@@ -387,11 +389,13 @@ abstract final class PlayerTradeService {
     required _TradeAuthorization authorization,
     bool commandInProgress = false,
     bool recoveryRequired = false,
+    bool allowDraftDay = false,
   }) {
     if (!CareerTradeWindowPolicy.evaluate(
       career,
       commandInProgress: commandInProgress,
       recoveryRequired: recoveryRequired,
+      allowDraftDay: allowDraftDay,
     ).isOpen) {
       throw const PlayerTradeRejected(PlayerTradeRejection.windowClosed);
     }
@@ -562,9 +566,14 @@ abstract final class PlayerTradeService {
     resolve(first, second, proposal.fromFirst);
     resolve(second, first, proposal.fromSecond);
     void resolvePicks(Team from, Team to, List<DraftPickTradeAsset> assets) {
+      final draft = career.draftExecutionState;
+      final currentOverallPick = draft.currentOverallPick;
       for (final asset in assets) {
         if (career.currentYear != asset.draftYear ||
-            !career.draftExecutionState.isNotStarted ||
+            draft.isCompleted ||
+            (draft.isInProgress &&
+                (currentOverallPick == null ||
+                    asset.overallPick < currentOverallPick)) ||
             asset.overallPick < 1 ||
             asset.overallPick > career.draftOrder.totalPicks) {
           throw const PlayerTradeRejected(
@@ -607,10 +616,8 @@ abstract final class PlayerTradeService {
           );
         }
         if (asset.draftYear == career.currentYear &&
-            (!career.draftExecutionState.isCompleted ||
-                const RookieAiSigningService()
-                    .pendingRights(career)
-                    .isNotEmpty)) {
+            career.draftExecutionState.isCompleted &&
+            const RookieAiSigningService().pendingRights(career).isNotEmpty) {
           throw const PlayerTradeRejected(PlayerTradeRejection.windowClosed);
         }
         rightsMoves[asset.prospectId.value] = to.id;

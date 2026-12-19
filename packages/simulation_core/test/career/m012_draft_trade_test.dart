@@ -26,6 +26,254 @@ void main() {
     afterDraft = preFreeAgencyOffseason();
   });
 
+  test('active pick trades preserve cursor and grant rights to new owner', () {
+    final running = const DraftExecutionService().startDraft(beforeDraft);
+    final active = running.draftExecutionState.currentPick(running.draftOrder)!;
+    final activeOwner = active.currentOwnerTeamId;
+    final otherTeam = activeOwner == user ? opponent : activeOwner;
+    final otherPick = running.draftOrder.picks.firstWhere(
+      (pick) =>
+          pick.currentOwnerTeamId == otherTeam &&
+          pick.overallPick >= active.overallPick &&
+          pick.overallPick != active.overallPick,
+    );
+    final proposal = PlayerTradeProposal(
+      careerId: running.id,
+      seasonYear: running.currentYear,
+      expectedTradeCount: running.tradeHistory.length,
+      firstTeam: user,
+      secondTeam: otherTeam,
+      picksFromFirst: [
+        if (active.currentOwnerTeamId == user)
+          (
+            draftYear: running.currentYear,
+            overallPick: active.overallPick,
+            expectedOwner: user,
+          )
+        else
+          (
+            draftYear: running.currentYear,
+            overallPick: otherPick.overallPick,
+            expectedOwner: user,
+          ),
+      ],
+      picksFromSecond: [
+        if (active.currentOwnerTeamId == user)
+          (
+            draftYear: running.currentYear,
+            overallPick: otherPick.overallPick,
+            expectedOwner: otherTeam,
+          )
+        else
+          (
+            draftYear: running.currentYear,
+            overallPick: active.overallPick,
+            expectedOwner: otherTeam,
+          ),
+      ],
+    );
+    expect(
+      () => PlayerTradeService.buildCandidate(running, proposal),
+      throwsA(
+        isA<PlayerTradeRejected>().having(
+          (error) => error.reason,
+          'reason',
+          PlayerTradeRejection.windowClosed,
+        ),
+      ),
+    );
+    final traded = PlayerTradeService.buildCandidate(
+      running,
+      proposal,
+      allowDraftDay: true,
+    );
+    expect(traded.draftExecutionState.currentOverallPick, active.overallPick);
+    final activeAfter = traded.draftOrder.pickAt(active.overallPick);
+    expect(
+      activeAfter.currentOwnerTeamId,
+      activeOwner == user ? otherTeam : user,
+    );
+    expect(
+      traded.draftOrder.pickAt(otherPick.overallPick).currentOwnerTeamId,
+      active.currentOwnerTeamId,
+    );
+    final selected = activeAfter.currentOwnerTeamId == user
+        ? const DraftExecutionService().makeHumanSelection(
+            career: traded,
+            prospectId: traded.draftExecutionState
+                .availableProspects(traded.draftClass)
+                .first
+                .id,
+          )
+        : const DraftExecutionService().executeAiSelection(traded);
+    final record = selected.draftExecutionState.selections.single;
+    expect(record.overallPick, active.overallPick);
+    expect(record.originalOwnerTeamId, active.originalOwnerTeamId);
+    expect(record.selectingTeamId, activeOwner == user ? otherTeam : user);
+    expect(
+      GmCareerCodec.decode(
+        GmCareerCodec.encode(selected),
+      ).draftExecutionState.currentOverallPick,
+      active.overallPick + 1,
+    );
+  });
+
+  test(
+    'human can acquire an AI-owned active pick without advancing cursor',
+    () {
+      final setup = const CareerSetupService().generate(
+        const CareerSetupRequest(
+          selectedTeamId: opponent,
+          selectedSituation: FranchiseSituation.contender,
+          seed: 20261028,
+        ),
+      );
+      final career = GmCareer.fromSetupResult(setup);
+      final running = const DraftExecutionService().startDraft(career);
+      final userTeam = career.userFranchiseId;
+      final userPick = running.draftOrder.picks.firstWhere(
+        (pick) => pick.currentOwnerTeamId == userTeam && pick.overallPick > 1,
+      );
+      final active = running.draftOrder.pickAt(1);
+      expect(active.currentOwnerTeamId, isNot(userTeam));
+      final proposal = PlayerTradeProposal(
+        careerId: running.id,
+        seasonYear: running.currentYear,
+        expectedTradeCount: running.tradeHistory.length,
+        firstTeam: userTeam,
+        secondTeam: active.currentOwnerTeamId,
+        picksFromFirst: [
+          (
+            draftYear: running.currentYear,
+            overallPick: userPick.overallPick,
+            expectedOwner: userTeam,
+          ),
+        ],
+        picksFromSecond: [
+          (
+            draftYear: running.currentYear,
+            overallPick: active.overallPick,
+            expectedOwner: active.currentOwnerTeamId,
+          ),
+        ],
+      );
+
+      final traded = PlayerTradeService.buildCandidate(
+        running,
+        proposal,
+        allowDraftDay: true,
+      );
+      expect(traded.draftExecutionState.currentOverallPick, 1);
+      expect(traded.draftOrder.pickAt(1).currentOwnerTeamId, userTeam);
+      final selected = const DraftExecutionService().makeHumanSelection(
+        career: traded,
+        prospectId: traded.draftExecutionState
+            .availableProspects(traded.draftClass)
+            .first
+            .id,
+      );
+      expect(
+        selected.draftExecutionState.selections.single.selectingTeamId,
+        userTeam,
+      );
+      expect(selected.draftExecutionState.selections.single.overallPick, 1);
+    },
+  );
+
+  test('unsigned rookie rights can trade after selection during draft', () {
+    var running = const DraftExecutionService().startDraft(beforeDraft);
+    while (running.draftExecutionState
+            .currentPick(running.draftOrder)!
+            .currentOwnerTeamId !=
+        user) {
+      running = const DraftExecutionService().executeAiSelection(running);
+    }
+    final selected = const DraftExecutionService().makeHumanSelection(
+      career: running,
+      prospectId: running.draftExecutionState
+          .availableProspects(running.draftClass)
+          .first
+          .id,
+    );
+    final selection = selected.draftExecutionState.selections.single;
+    final right =
+        selected.draftExecutionState.draftRights[selection.prospectId.value]!;
+    final oppositePick = selected.draftOrder.picks.firstWhere(
+      (pick) =>
+          pick.currentOwnerTeamId == opponent &&
+          pick.overallPick > selected.draftExecutionState.currentOverallPick!,
+    );
+    final proposal = PlayerTradeProposal(
+      careerId: selected.id,
+      seasonYear: selected.currentYear,
+      expectedTradeCount: selected.tradeHistory.length,
+      firstTeam: user,
+      secondTeam: opponent,
+      rightsFromFirst: [
+        (
+          draftYear: right.seasonYear,
+          prospectId: right.prospectId,
+          overallPick: right.overallPick,
+          expectedOwner: user,
+        ),
+      ],
+      picksFromSecond: [
+        (
+          draftYear: selected.currentYear,
+          overallPick: oppositePick.overallPick,
+          expectedOwner: opponent,
+        ),
+      ],
+    );
+    final fingerprint = TradeOfferService.stateFingerprint(
+      selected,
+      proposal,
+      allowDraftDay: true,
+    );
+
+    final traded = PlayerTradeService.buildCandidate(
+      selected,
+      proposal,
+      allowDraftDay: true,
+    );
+    expect(
+      traded.draftExecutionState.currentOverallPick,
+      selection.overallPick + 1,
+    );
+    expect(traded.draftExecutionState.selections.single, selection);
+    expect(
+      traded
+          .draftExecutionState
+          .draftRights[selection.prospectId.value]!
+          .owningTeamId,
+      opponent,
+    );
+    expect(
+      TradeOfferService.stateFingerprint(traded, proposal, allowDraftDay: true),
+      isNot(fingerprint),
+    );
+    final restored = GmCareerCodec.decode(GmCareerCodec.encode(traded));
+    expect(
+      restored.draftExecutionState.currentOverallPick,
+      selection.overallPick + 1,
+    );
+    final restoredSelection = restored.draftExecutionState.selections.single;
+    expect(restoredSelection.overallPick, selection.overallPick);
+    expect(restoredSelection.prospectId, selection.prospectId);
+    expect(
+      restoredSelection.originalOwnerTeamId,
+      selection.originalOwnerTeamId,
+    );
+    expect(restoredSelection.selectingTeamId, selection.selectingTeamId);
+    expect(
+      restored
+          .draftExecutionState
+          .draftRights[selection.prospectId.value]!
+          .owningTeamId,
+      opponent,
+    );
+  });
+
   test('materialized pick exchange persists and new owner selects', () {
     final userPick = beforeDraft.draftOrder.picks.firstWhere(
       (pick) => pick.currentOwnerTeamId == user,

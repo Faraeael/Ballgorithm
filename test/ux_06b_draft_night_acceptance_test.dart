@@ -421,10 +421,7 @@ void main() {
             find.byKey(const ValueKey('draft-round-separator-1')),
             findsOneWidget,
           );
-          expect(
-            find.byKey(const ValueKey('draft-trade-disabled-1')),
-            findsOneWidget,
-          );
+          expect(find.byKey(const ValueKey('draft-trade-1')), findsOneWidget);
           await _snap(tester, key, '01-draft-before-first-selection.png');
 
           // 04: AI on the clock + 02: Completed selections (simulate 3 AI picks)
@@ -532,15 +529,9 @@ void main() {
             find.byKey(const ValueKey('draft-select-player-cta')),
             findsOneWidget,
           );
-          // No self-trade action on human-owned Pick #1
-          expect(
-            find.byKey(const ValueKey('draft-trade-disabled-1')),
-            findsNothing,
-          );
-          expect(
-            find.byKey(const ValueKey('draft-trade-disabled-2')),
-            findsOneWidget,
-          );
+          // Trade actions use an opposing franchise and remain visible on both rows.
+          expect(find.byKey(const ValueKey('draft-trade-1')), findsOneWidget);
+          expect(find.byKey(const ValueKey('draft-trade-2')), findsOneWidget);
           await _snap(tester, key, '03-draft-human-on-clock.png');
 
           // 08: Paused clock

@@ -3,6 +3,7 @@ import 'package:simulation_core/simulation_core.dart';
 
 import '../../theme/hardwood_command_theme.dart';
 import 'career_controller.dart';
+import 'career_trade_screen.dart';
 import 'draft_clock_controller.dart';
 import 'rookie_signing_screen.dart';
 import 'widgets/hardwood_artwork.dart';
@@ -107,6 +108,7 @@ class _GmDraftBoardScreenState extends State<GmDraftBoardScreen>
   late bool _ownsClock;
   final ScrollController _scrollController = ScrollController();
   bool _busy = false;
+  bool _tradeRouteActive = false;
   int? _lastAutoScrolledPick;
   String? _actionError;
 
@@ -184,6 +186,9 @@ class _GmDraftBoardScreenState extends State<GmDraftBoardScreen>
       ownerTeamId: currentPick?.currentOwnerTeamId.value,
       draftCompleted: draft.isCompleted || draft.isNotStarted,
     );
+    if (_tradeRouteActive) {
+      _clock.pauseForInterruption('Paused during draft-day trade negotiation');
+    }
   }
 
   void _maybeAutoScrollToActivePick() {
@@ -243,6 +248,91 @@ class _GmDraftBoardScreenState extends State<GmDraftBoardScreen>
     );
     if (mounted) {
       _syncClock();
+    }
+  }
+
+  Future<void> _openDraftTrade(
+    GmCareer career, {
+    required TeamId assetOwner,
+    required String assetKey,
+    required String assetLabel,
+  }) async {
+    final partners = career.league.teams
+        .where((team) => team.id != career.userFranchiseId)
+        .toList();
+    final partner = assetOwner == career.userFranchiseId
+        ? (partners.isEmpty ? null : partners.first)
+        : career.league.teams
+              .where((team) => team.id == assetOwner)
+              .firstOrNull;
+    if (partner == null || _tradeRouteActive) return;
+    final tradeAsset = assetOwner == career.userFranchiseId
+        ? 'Trade this $assetLabel'
+        : 'Trade for $assetLabel';
+    final selected = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.all(sheetContext.tokens.space300),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Draft trade • ${partner.name}',
+                style: sheetContext.typeScale.bodyText.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              SizedBox(height: sheetContext.tokens.space200),
+              const Text(
+                'Choose a starting point. Adjust partner and package next.',
+              ),
+              SizedBox(height: sheetContext.tokens.space200),
+              HardwoodSecondaryButton(
+                key: const ValueKey('draft-trade-entry-asset'),
+                label: tradeAsset,
+                icon: Icons.swap_horiz,
+                onPressed: () => Navigator.pop(sheetContext, true),
+              ),
+              SizedBox(height: sheetContext.tokens.space100),
+              HardwoodSecondaryButton(
+                key: const ValueKey('draft-trade-entry-negotiate'),
+                label: 'Negotiate Other Franchise Assets',
+                icon: Icons.handshake_outlined,
+                onPressed: () => Navigator.pop(sheetContext, false),
+              ),
+              SizedBox(height: sheetContext.tokens.space100),
+              TextButton(
+                onPressed: () => Navigator.pop(sheetContext),
+                child: const Text('Cancel'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || selected == null) return;
+    _tradeRouteActive = true;
+    _clock.pauseForInterruption('Paused during draft-day trade negotiation');
+    try {
+      await Navigator.of(context).push<bool>(
+        MaterialPageRoute<bool>(
+          builder: (_) => CareerTradeScreen(
+            controller: widget.controller,
+            initialCounterpartyId: partner.id,
+            initialAssetKey: selected ? assetKey : null,
+            allowDraftDayTrades: true,
+            returnToDraftOnSuccess: true,
+          ),
+        ),
+      );
+    } finally {
+      _tradeRouteActive = false;
+      if (mounted) {
+        _syncClock();
+        setState(() {});
+      }
     }
   }
 
@@ -561,6 +651,22 @@ class _GmDraftBoardScreenState extends State<GmDraftBoardScreen>
           final selectedProspect = isCompleted
               ? career.draftClass.byId(sel.prospectId)
               : null;
+          final tradeWindowOpen =
+              widget.controller
+                  .tradeWindowStatusFor(allowDraftDay: true)
+                  ?.isOpen ==
+              true;
+          final rights = isCompleted
+              ? career.draftExecutionState.draftRights[sel.prospectId.value]
+              : null;
+          final canTradePick =
+              !isCompleted && draft.isInProgress && tradeWindowOpen;
+          final canTradeRights =
+              isCompleted &&
+              !draft.isNotStarted &&
+              rights != null &&
+              !career.rookieSigningLedger.isSigned(rights.prospectId) &&
+              tradeWindowOpen;
 
           return Container(
             key: ValueKey('draft-pick-row-${pick.overallPick}'),
@@ -662,34 +768,25 @@ class _GmDraftBoardScreenState extends State<GmDraftBoardScreen>
                     ),
                   ),
                 ],
-                if (!isHumanOwned) ...[
+                if (canTradePick || canTradeRights) ...[
                   SizedBox(width: t.space100),
-                  Semantics(
-                    enabled: false,
-                    label: 'Draft-day trading unavailable',
-                    child: Container(
-                      key: ValueKey('draft-trade-disabled-${pick.overallPick}'),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: t.bgSurface,
-                        borderRadius: BorderRadius.circular(t.radiusControl),
-                        border: Border.all(
-                          color: t.borderSubtle.withValues(alpha: 0.5),
-                        ),
-                      ),
-                      child: Text(
-                        'Trade unavailable',
-                        textAlign: TextAlign.center,
-                        style: type.secondaryLabel.copyWith(
-                          color: t.textMuted.withValues(alpha: 0.6),
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
+                  TextButton(
+                    key: ValueKey('draft-trade-${pick.overallPick}'),
+                    onPressed: _busy || widget.controller.draftRecoveryRequired
+                        ? null
+                        : () => _openDraftTrade(
+                            career,
+                            assetOwner: canTradeRights
+                                ? rights.owningTeamId
+                                : pick.currentOwnerTeamId,
+                            assetKey: canTradeRights
+                                ? 'rights:${rights.seasonYear}:${rights.prospectId.value}'
+                                : 'pick:${career.currentYear}:${pick.overallPick}',
+                            assetLabel: canTradeRights
+                                ? 'Player Rights'
+                                : 'Pick #${pick.overallPick}',
+                          ),
+                    child: const Text('Trade'),
                   ),
                 ],
               ],

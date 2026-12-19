@@ -24,10 +24,18 @@ class CareerTradeScreen extends StatefulWidget {
     super.key,
     required this.controller,
     this.initialIncomingOfferId,
+    this.initialCounterpartyId,
+    this.initialAssetKey,
+    this.allowDraftDayTrades = false,
+    this.returnToDraftOnSuccess = false,
   });
 
   final GmCareerController controller;
   final String? initialIncomingOfferId;
+  final TeamId? initialCounterpartyId;
+  final String? initialAssetKey;
+  final bool allowDraftDayTrades;
+  final bool returnToDraftOnSuccess;
 
   @override
   State<CareerTradeScreen> createState() => _CareerTradeScreenState();
@@ -55,7 +63,25 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
   void initState() {
     super.initState();
     final offerId = widget.initialIncomingOfferId;
-    if (offerId == null) return;
+    if (offerId == null) {
+      final career = controller.career;
+      final partnerId = widget.initialCounterpartyId;
+      if (career != null &&
+          partnerId != null &&
+          partnerId != career.userFranchiseId &&
+          career.league.teams.any((team) => team.id == partnerId)) {
+        _partner = partnerId;
+        final key = widget.initialAssetKey;
+        if (key != null &&
+            [
+              ..._assets(career, career.userTeam),
+              ..._assets(career, _team(career, partnerId)!),
+            ].any((asset) => asset.key == key && !asset.unavailable)) {
+          _selected.add(key);
+        }
+      }
+      return;
+    }
     _counterofferOfferId = offerId;
     final career = controller.career;
     if (career == null) {
@@ -167,7 +193,13 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
   String _windowStatusMessage(TradeWindowStatus status) {
     if (!status.isOpen) return _windowReason(status)!;
     final roundsRemaining = status.roundsRemaining;
-    if (roundsRemaining == null) return 'OPEN • Eligible offseason window';
+    if (roundsRemaining == null) {
+      return status.reason == null &&
+              widget.allowDraftDayTrades &&
+              controller.career?.draftExecutionState.isInProgress == true
+          ? 'OPEN • Draft-day trading'
+          : 'OPEN • Eligible offseason window';
+    }
     if (roundsRemaining == 0) {
       return 'DEADLINE NOW • Trades close before Round 56.';
     }
@@ -232,8 +264,15 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
         ),
       );
     }
-    if (career.draftExecutionState.isNotStarted) {
+    final activeDraftPick =
+        widget.allowDraftDayTrades && career.draftExecutionState.isInProgress
+        ? career.draftExecutionState.currentOverallPick
+        : null;
+    if (career.draftExecutionState.isNotStarted || activeDraftPick != null) {
       for (final pick in career.draftOrder.picksForTeam(team.id)) {
+        if (activeDraftPick != null && pick.overallPick < activeDraftPick) {
+          continue;
+        }
         final key = 'pick:${career.currentYear}:${pick.overallPick}';
         final logicalKey =
             'logicalPick:${career.currentYear}:r${pick.round}:${pick.originalOwnerTeamId.value}';
@@ -399,6 +438,8 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
       final quote = controller.evaluateTrade(
         proposal,
         counterofferOfferId: _counterofferOfferId,
+        allowDraftDay:
+            widget.allowDraftDayTrades && _counterofferOfferId == null,
       );
       setState(() {
         _proposal = proposal;
@@ -525,6 +566,8 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
         proposal,
         quote,
         counterofferOfferId: _counterofferOfferId,
+        allowDraftDay:
+            widget.allowDraftDayTrades && _counterofferOfferId == null,
       );
       final counterofferId = _counterofferOfferId;
       if (counterofferId != null &&
@@ -536,6 +579,10 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
         throw StateError('Counteroffer receipt did not supersede its source.');
       }
       if (!mounted) return;
+      if (widget.returnToDraftOnSuccess && !controller.draftRecoveryRequired) {
+        Navigator.of(context).pop(true);
+        return;
+      }
       setState(() {
         _selected.clear();
         _invalidate();
@@ -679,7 +726,10 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
           .where((team) => team.id != career.userFranchiseId)
           .toList();
       final other = teams.where((team) => team.id == _partner).firstOrNull;
-      final window = controller.tradeWindowStatus!;
+      final window = controller.tradeWindowStatusFor(
+        allowDraftDay:
+            widget.allowDraftDayTrades && _counterofferOfferId == null,
+      )!;
       final reason = _windowReason(window);
       final statusMessage = _windowStatusMessage(window);
       final counterofferMessage = _counterofferStateMessage(career);
@@ -1048,7 +1098,7 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
           ),
           for (final asset in receipt.assets)
             Text(
-              '${_receiptAsset(career, kind: asset.kind.name, playerId: asset.playerId, draftYear: asset.draftYear, round: asset.round, originalOwner: asset.originalOwner, overallPick: asset.overallPick, contractId: asset.contractId, startYear: asset.startYear, endYear: asset.endYear)}: ${_teamName(career, asset.from)} → ${_teamName(career, asset.to)}',
+              '${_receiptAsset(career, kind: asset.kind.name, playerId: asset.playerId, draftYear: asset.draftYear, round: asset.round, originalOwner: asset.originalOwner, overallPick: asset.overallPick, contractId: asset.contractId, startYear: asset.startYear, endYear: asset.endYear)}: ${_teamName(career, asset.from)} to ${_teamName(career, asset.to)}',
               style: TextStyle(color: t.textSecondary, fontSize: 12.5),
             ),
           SizedBox(height: t.space100),
@@ -1690,11 +1740,11 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
                     after: preview.minimumRosterReserveAfter,
                   ),
                   Text(
-                    'Standard slots: ${preview.standardPlayersBefore} → ${preview.standardPlayersAfter}; two-way: ${preview.twoWayPlayersBefore} → ${preview.twoWayPlayersAfter}',
+                    'Standard slots: ${preview.standardPlayersBefore} to ${preview.standardPlayersAfter}; two-way: ${preview.twoWayPlayersBefore} to ${preview.twoWayPlayersAfter}',
                     style: TextStyle(color: t.textSecondary, fontSize: 12.5),
                   ),
                   Text(
-                    'Missing standard slots: ${missingSlots(preview.standardPlayersBefore)} → ${missingSlots(preview.standardPlayersAfter)}',
+                    'Missing standard slots: ${missingSlots(preview.standardPlayersBefore)} to ${missingSlots(preview.standardPlayersAfter)}',
                     style: TextStyle(color: t.textSecondary, fontSize: 12.5),
                   ),
                   for (final year in preview.payrollByYear)
@@ -1761,7 +1811,7 @@ class _CareerTradeScreenState extends State<CareerTradeScreen> {
     }
 
     return Text(
-      'Missing positions: ${missing(before)} → ${missing(after)}',
+      'Missing positions: ${missing(before)} to ${missing(after)}',
       style: TextStyle(color: t.textSecondary, fontSize: 12.5),
     );
   }

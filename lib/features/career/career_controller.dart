@@ -252,13 +252,16 @@ class GmCareerController extends ChangeNotifier {
       _marketProcessingStatus != null ||
       _seasonTransitionStage != null;
 
-  TradeWindowStatus? get tradeWindowStatus {
+  TradeWindowStatus? get tradeWindowStatus => tradeWindowStatusFor();
+
+  TradeWindowStatus? tradeWindowStatusFor({bool allowDraftDay = false}) {
     final current = _career;
     if (current == null) return null;
     return CareerTradeWindowPolicy.evaluate(
       current,
       commandInProgress: _tradeCommandInProgress,
       recoveryRequired: _draftRecoveryRequired,
+      allowDraftDay: allowDraftDay,
     );
   }
 
@@ -701,12 +704,14 @@ class GmCareerController extends ChangeNotifier {
   TradeOfferQuote evaluateTrade(
     PlayerTradeProposal proposal, {
     String? counterofferOfferId,
+    bool allowDraftDay = false,
   }) => TradeOfferService.evaluate(
     _requireCareer(),
     proposal,
     commandInProgress: _tradeCommandInProgress,
     recoveryRequired: _draftRecoveryRequired,
     counterofferOfferId: counterofferOfferId,
+    allowDraftDay: allowDraftDay,
   );
 
   /// Commits only the accepted quote reviewed against the current career.
@@ -714,6 +719,7 @@ class GmCareerController extends ChangeNotifier {
     PlayerTradeProposal proposal,
     TradeOfferQuote quote, {
     String? counterofferOfferId,
+    bool allowDraftDay = false,
     String slot = 'default',
   }) {
     if (_draftRecoveryRequired) {
@@ -725,7 +731,9 @@ class GmCareerController extends ChangeNotifier {
     }
     final blocked = _exclusiveCommandBlocker('execute trade');
     if (blocked != null) return Future.error(blocked);
-    final status = tradeWindowStatus;
+    final status = tradeWindowStatusFor(
+      allowDraftDay: allowDraftDay && counterofferOfferId == null,
+    );
     if (status == null || !status.isOpen) {
       return Future.error(
         TradeQuoteRejected(
@@ -744,6 +752,7 @@ class GmCareerController extends ChangeNotifier {
               proposal,
               quote,
               recoveryRequired: _draftRecoveryRequired,
+              allowDraftDay: allowDraftDay && counterofferOfferId == null,
             )
           : TradeOfferService.executeAcceptedCounteroffer(
               current,

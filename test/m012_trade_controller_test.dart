@@ -65,6 +65,54 @@ PlayerTradeProposal _offer(GmCareer career) {
   );
 }
 
+PlayerTradeProposal _activePickSwap(GmCareer career) {
+  final active = career.draftExecutionState.currentPick(career.draftOrder)!;
+  final activeOwner = active.currentOwnerTeamId;
+  final counterparty = activeOwner == _user
+      ? career.league.teams.firstWhere((team) => team.id != _user).id
+      : _user;
+  final otherPick = career.draftOrder.picks.firstWhere(
+    (pick) =>
+        pick.currentOwnerTeamId == counterparty &&
+        pick.overallPick > active.overallPick,
+  );
+  return PlayerTradeProposal(
+    careerId: career.id,
+    seasonYear: career.currentYear,
+    expectedTradeCount: career.tradeHistory.length,
+    firstTeam: _user,
+    secondTeam: activeOwner == _user ? counterparty : activeOwner,
+    picksFromFirst: [
+      if (activeOwner == _user)
+        (
+          draftYear: career.currentYear,
+          overallPick: active.overallPick,
+          expectedOwner: _user,
+        )
+      else
+        (
+          draftYear: career.currentYear,
+          overallPick: otherPick.overallPick,
+          expectedOwner: _user,
+        ),
+    ],
+    picksFromSecond: [
+      if (activeOwner == _user)
+        (
+          draftYear: career.currentYear,
+          overallPick: otherPick.overallPick,
+          expectedOwner: counterparty,
+        )
+      else
+        (
+          draftYear: career.currentYear,
+          overallPick: active.overallPick,
+          expectedOwner: activeOwner,
+        ),
+    ],
+  );
+}
+
 void main() {
   late String initial;
   setUpAll(() {
@@ -135,6 +183,116 @@ void main() {
         throwsA(isA<TradeQuoteRejected>()),
       );
       expect(storage.writes, 1);
+    },
+  );
+
+  test('draft-day pick trade persists without advancing cursor', () async {
+    final (controller, storage) = await open();
+    await controller.beginDraftNight();
+    final before = controller.career!;
+    final active = before.draftExecutionState.currentPick(before.draftOrder)!;
+    final proposal = _activePickSwap(before);
+
+    expect(
+      controller.evaluateTrade(proposal).legalReason,
+      PlayerTradeRejection.windowClosed,
+    );
+    final quote = controller.evaluateTrade(proposal, allowDraftDay: true);
+    expect(quote.status, TradeOfferStatus.legalAccepted);
+    expect(before.draftExecutionState.currentOverallPick, active.overallPick);
+    await controller.executeTrade(proposal, quote, allowDraftDay: true);
+    await expectLater(
+      controller.executeTrade(proposal, quote, allowDraftDay: true),
+      throwsA(
+        isA<TradeQuoteRejected>().having(
+          (error) => error.quoteRejectionReason,
+          'reason',
+          TradeQuoteRejectionReason.staleStateFingerprint,
+        ),
+      ),
+    );
+
+    final traded = controller.career!;
+    expect(traded.draftExecutionState.currentOverallPick, active.overallPick);
+    expect(
+      traded.draftOrder.pickAt(active.overallPick).currentOwnerTeamId,
+      active.currentOwnerTeamId == _user ? proposal.secondTeam : _user,
+    );
+    expect(storage.writes, 2);
+    await controller.loadCareer();
+    expect(
+      controller.career!.draftExecutionState.currentOverallPick,
+      active.overallPick,
+    );
+    expect(
+      controller.career!.draftOrder
+          .pickAt(active.overallPick)
+          .currentOwnerTeamId,
+      active.currentOwnerTeamId == _user ? proposal.secondTeam : _user,
+    );
+  });
+
+  test('exercising the quoted pick invalidates its draft-day quote', () async {
+    final (controller, _) = await open();
+    await controller.beginDraftNight();
+    final career = controller.career!;
+    final active = career.draftExecutionState.currentPick(career.draftOrder)!;
+    final proposal = _activePickSwap(career);
+    final quote = controller.evaluateTrade(proposal, allowDraftDay: true);
+    expect(quote.status, TradeOfferStatus.legalAccepted);
+
+    await controller.selectDraftProspect(
+      prospectId: career.draftExecutionState
+          .availableProspects(career.draftClass)
+          .first
+          .id,
+    );
+    await expectLater(
+      controller.executeTrade(proposal, quote, allowDraftDay: true),
+      throwsA(
+        isA<TradeQuoteRejected>().having(
+          (error) => error.quoteRejectionReason,
+          'reason',
+          TradeQuoteRejectionReason.staleStateFingerprint,
+        ),
+      ),
+    );
+    expect(controller.career!.draftExecutionState.selections, hasLength(1));
+    expect(
+      controller.career!.draftOrder
+          .pickAt(active.overallPick)
+          .currentOwnerTeamId,
+      active.currentOwnerTeamId,
+    );
+    expect(controller.career!.tradeHistory, isEmpty);
+  });
+
+  test(
+    'failed draft-day trade save leaves cursor and assets unchanged',
+    () async {
+      final (controller, storage) = await open();
+      await controller.beginDraftNight();
+      final career = controller.career!;
+      final active = career.draftExecutionState.currentPick(career.draftOrder)!;
+      final proposal = _activePickSwap(career);
+      final quote = controller.evaluateTrade(proposal, allowDraftDay: true);
+      expect(quote.status, TradeOfferStatus.legalAccepted);
+      storage.fail = true;
+
+      await expectLater(
+        controller.executeTrade(proposal, quote, allowDraftDay: true),
+        throwsA(isA<StateError>()),
+      );
+      expect(identical(controller.career, career), isTrue);
+      expect(controller.draftRecoveryRequired, isTrue);
+      expect(controller.career!.draftExecutionState.currentOverallPick, 1);
+      expect(
+        controller.career!.draftOrder
+            .pickAt(active.overallPick)
+            .currentOwnerTeamId,
+        active.currentOwnerTeamId,
+      );
+      expect(controller.career!.tradeHistory, isEmpty);
     },
   );
 

@@ -288,11 +288,13 @@ abstract final class TradeOfferService {
     PlayerTradeProposal proposal, {
     bool commandInProgress = false,
     bool recoveryRequired = false,
+    bool allowDraftDay = false,
   }) {
     final window = CareerTradeWindowPolicy.evaluate(
       career,
       commandInProgress: commandInProgress,
       recoveryRequired: recoveryRequired,
+      allowDraftDay: allowDraftDay,
     );
     final currentYearKeys = <String>{};
     for (final record in career.tradeHistory) {
@@ -548,6 +550,7 @@ abstract final class TradeOfferService {
     bool commandInProgress = false,
     bool recoveryRequired = false,
     String? counterofferOfferId,
+    bool allowDraftDay = false,
   }) {
     if (counterofferOfferId != null) {
       IncomingTradeOfferService.validateForCounteroffer(
@@ -556,11 +559,13 @@ abstract final class TradeOfferService {
       );
     }
     final proposalId = canonicalProposalDigest(proposal);
+    final draftDayAllowed = allowDraftDay && counterofferOfferId == null;
     final fingerprint = stateFingerprint(
       career,
       proposal,
       commandInProgress: commandInProgress,
       recoveryRequired: recoveryRequired,
+      allowDraftDay: draftDayAllowed,
     );
     final counterparty = counterpartyFor(career, proposal);
     final context = (
@@ -575,6 +580,7 @@ abstract final class TradeOfferService {
         proposal,
         commandInProgress: commandInProgress,
         recoveryRequired: recoveryRequired,
+        allowDraftDay: draftDayAllowed,
       );
       final valuation = TradeValuationService.evaluate(
         career,
@@ -797,6 +803,7 @@ abstract final class TradeOfferService {
     TradeOfferQuote quote, {
     bool commandInProgress = false,
     bool recoveryRequired = false,
+    bool allowDraftDay = false,
   }) {
     if (quote.counterofferOfferId != null) {
       throw const TradeQuoteRejected(
@@ -811,6 +818,7 @@ abstract final class TradeOfferService {
       expectedCounterofferOfferId: null,
       commandInProgress: commandInProgress,
       recoveryRequired: recoveryRequired,
+      allowDraftDay: allowDraftDay,
     );
   }
 
@@ -821,6 +829,7 @@ abstract final class TradeOfferService {
     required String? expectedCounterofferOfferId,
     bool commandInProgress = false,
     bool recoveryRequired = false,
+    bool allowDraftDay = false,
   }) {
     Never reject(
       TradeOfferStatus status,
@@ -875,11 +884,14 @@ abstract final class TradeOfferService {
     if (quote.careerContext.careerId != current.id) {
       reject(quote.status, TradeQuoteRejectionReason.careerMismatch);
     }
+    final draftDayAllowed =
+        allowDraftDay && expectedCounterofferOfferId == null;
     final currentFingerprint = stateFingerprint(
       current,
       proposal,
       commandInProgress: commandInProgress,
       recoveryRequired: recoveryRequired,
+      allowDraftDay: draftDayAllowed,
     );
     if (quote.stateFingerprint != currentFingerprint) {
       reject(quote.status, TradeQuoteRejectionReason.staleStateFingerprint);
@@ -896,6 +908,7 @@ abstract final class TradeOfferService {
       proposal,
       commandInProgress: commandInProgress,
       recoveryRequired: recoveryRequired,
+      allowDraftDay: draftDayAllowed,
     );
     if (live.status != TradeOfferStatus.legalAccepted ||
         live.stateFingerprint != quote.stateFingerprint ||
@@ -915,6 +928,7 @@ abstract final class TradeOfferService {
       proposal,
       commandInProgress: commandInProgress,
       recoveryRequired: recoveryRequired,
+      allowDraftDay: draftDayAllowed,
     );
   }
 }

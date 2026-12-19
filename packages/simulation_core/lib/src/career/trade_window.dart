@@ -43,6 +43,7 @@ abstract final class CareerTradeWindowPolicy {
     GmCareer career, {
     bool commandInProgress = false,
     bool recoveryRequired = false,
+    bool allowDraftDay = false,
   }) {
     final regularSeason = career.phase == CareerPhase.regularSeason;
     final rounds = regularSeason
@@ -67,7 +68,7 @@ abstract final class CareerTradeWindowPolicy {
     } else if (career.phase == CareerPhase.openingOffseason &&
         career.regularSeasonState == null) {
       final draft = career.draftExecutionState;
-      if (!draft.isNotStarted && !draft.isCompleted) {
+      if (!allowDraftDay && !draft.isNotStarted && !draft.isCompleted) {
         reason = TradeWindowClosureReason.draftInProgress;
       } else if (draft.isCompleted &&
           const RookieAiSigningService().pendingRights(career).isNotEmpty) {
